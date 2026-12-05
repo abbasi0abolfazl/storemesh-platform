@@ -24,11 +24,12 @@ services:
     <<: *postgres
     volumes: ["cloud-db:/var/lib/postgresql/data"]
   iran-site:
-    build: ../storemesh-site-server
+    build: ../apps/site-server
     environment:
       SITE_CODE: IRAN
       NODE_ENV: production
       PORT: 3000
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:8081,http://localhost:8082,http://127.0.0.1:8080,http://127.0.0.1:8081,http://127.0.0.1:8082}"
       AUTH_REQUIRED: "true"
       AUTH_SECRET: "${IRAN_AUTH_SECRET:?IRAN_AUTH_SECRET is required}"
       BOOTSTRAP_ADMIN_USER: "${BOOTSTRAP_ADMIN_USER:-admin}"
@@ -40,11 +41,12 @@ services:
     ports: ["3000:3000"]
     depends_on: {iran-db: {condition: service_healthy}}
   dubai-site:
-    build: ../storemesh-site-server
+    build: ../apps/site-server
     environment:
       SITE_CODE: DUBAI
       NODE_ENV: production
       PORT: 3000
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:8081,http://localhost:8082,http://127.0.0.1:8080,http://127.0.0.1:8081,http://127.0.0.1:8082}"
       AUTH_REQUIRED: "true"
       AUTH_SECRET: "${DUBAI_AUTH_SECRET:?DUBAI_AUTH_SECRET is required}"
       BOOTSTRAP_ADMIN_USER: "${BOOTSTRAP_ADMIN_USER:-admin}"
@@ -56,11 +58,12 @@ services:
     ports: ["3001:3000"]
     depends_on: {dubai-db: {condition: service_healthy}}
   rome-site:
-    build: ../storemesh-site-server
+    build: ../apps/site-server
     environment:
       SITE_CODE: ROME
       NODE_ENV: production
       PORT: 3000
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:8081,http://localhost:8082,http://127.0.0.1:8080,http://127.0.0.1:8081,http://127.0.0.1:8082}"
       AUTH_REQUIRED: "true"
       AUTH_SECRET: "${ROME_AUTH_SECRET:?ROME_AUTH_SECRET is required}"
       BOOTSTRAP_ADMIN_USER: "${BOOTSTRAP_ADMIN_USER:-admin}"
@@ -89,8 +92,14 @@ services:
     volumes: ["./backup/backup.sh:/backup.sh:ro", "rome-backups:/backups"]
     command: ["sh", "-c", "while true; do sh /backup.sh; sleep 86400; done"]
     depends_on: {rome-db: {condition: service_healthy}}
+  cloud-backup:
+    image: postgres:17-alpine
+    environment: {PGHOST: cloud-db, PGDATABASE: storemesh, PGUSER: storemesh, PGPASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}", SITE_CODE: CLOUD, RETENTION_DAYS: 14}
+    volumes: ["./backup/backup.sh:/backup.sh:ro", "cloud-backups:/backups"]
+    command: ["sh", "-c", "while true; do sh /backup.sh; sleep 86400; done"]
+    depends_on: {cloud-db: {condition: service_healthy}}
   cloud:
-    build: ../storemesh-cloud
+    build: ../apps/cloud
     environment:
       NODE_ENV: production
       PORT: 4000
@@ -102,17 +111,17 @@ services:
     depends_on: {cloud-db: {condition: service_healthy}}
     ports: ["4000:4000"]
   web:
-    build: ../storemesh-web
+    build: ../apps/web
     ports: ["8080:80"]
     depends_on:
       iran-site: {condition: service_started}
   terminal-ui:
-    build: ../storemesh-terminal
+    build: ../apps/terminal
     ports: ["8081:80"]
     depends_on:
       iran-site: {condition: service_started}
   pda-ui:
-    build: ../storemesh-pda
+    build: ../apps/pda
     ports: ["8082:80"]
     depends_on:
       iran-site: {condition: service_started}
@@ -127,4 +136,5 @@ volumes:
   iran-backups:
   dubai-backups:
   rome-backups:
+  cloud-backups:
   cloud-db:

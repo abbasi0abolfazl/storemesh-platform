@@ -14,6 +14,11 @@ const REQUEST_ID_MAX_LENGTH=128;
 const requestIdFromHeader=value=>{const candidate=String(value??'').trim();return candidate&&candidate.length<=REQUEST_ID_MAX_LENGTH?candidate:randomUUID()};
 // Current JSON APIs carry identifiers, metadata, and item arrays (not file/base64 uploads); 2 MiB leaves ample headroom.
 const REQUEST_BODY_MAX_BYTES=2*1024*1024;
+// Browser clients are served from the web/terminal/pda dev+compose ports. Only these
+// origins are reflected by default; deployments override with CORS_ALLOWED_ORIGINS
+// (comma-separated). Non-browser clients send no Origin and are unaffected.
+const DEFAULT_CORS_ORIGINS=['http://localhost:8080','http://localhost:8081','http://localhost:8082','http://127.0.0.1:8080','http://127.0.0.1:8081','http://127.0.0.1:8082'];
+export const corsAllowedOrigins=(env=process.env)=>{const configured=String(env.CORS_ALLOWED_ORIGINS??'').split(',').map(x=>x.trim()).filter(Boolean);return configured.length?configured:DEFAULT_CORS_ORIGINS};
 
 const receivingContainerInput=input=>{
   const allowedFields=new Set(['type','capacityKg','tareWeightKg','zone','designatedZones']);
@@ -39,7 +44,7 @@ export function createServer({ app = new StoreMesh({ site: process.env.SITE_CODE
     const auditContext={requestId:requestIdFromHeader(req.headers['x-request-id']),ipAddress:String(trustProxy?(req.headers['x-forwarded-for']??req.socket.remoteAddress??''):(req.socket.remoteAddress??'')).split(',')[0].trim()||null,userId:null,username:null,deviceId:null};
     return app.withAuditContext(auditContext,async()=>{
     stats.requests++;
-    res.setHeader('Access-Control-Allow-Origin','*'); res.setHeader('Access-Control-Allow-Headers','Content-Type,Idempotency-Key,Authorization,X-Request-Id'); res.setHeader('Access-Control-Allow-Methods','GET,POST,DELETE,OPTIONS');res.setHeader('X-Request-Id',auditContext.requestId);
+    const requestOrigin=req.headers.origin;if(requestOrigin&&corsAllowedOrigins().includes(requestOrigin)){res.setHeader('Access-Control-Allow-Origin',requestOrigin);res.setHeader('Vary','Origin');} res.setHeader('Access-Control-Allow-Headers','Content-Type,Idempotency-Key,Authorization,X-Request-Id'); res.setHeader('Access-Control-Allow-Methods','GET,POST,PATCH,DELETE,OPTIONS');res.setHeader('X-Request-Id',auditContext.requestId);
     if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}
     const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data));};
     const body=()=>new Promise((resolve,reject)=>{const chunks=[];let bytes=0,settled=false;const cleanup=()=>{req.off('data',onData);req.off('end',onEnd);req.off('error',onError)},finish=(error,value)=>{if(settled)return;settled=true;cleanup();error?reject(error):resolve(value)},onData=chunk=>{bytes+=chunk.length;if(bytes>REQUEST_BODY_MAX_BYTES){finish(new DomainError('PAYLOAD_TOO_LARGE',`Request body must not exceed ${REQUEST_BODY_MAX_BYTES} bytes`,413));req.resume();return}chunks.push(chunk)},onEnd=()=>{try{const raw=Buffer.concat(chunks,bytes).toString('utf8');finish(null,raw?JSON.parse(raw):{})}catch(error){finish(error)}},onError=error=>finish(error);req.on('data',onData);req.on('end',onEnd);req.on('error',onError)});

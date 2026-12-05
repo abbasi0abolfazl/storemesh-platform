@@ -1,7 +1,7 @@
 export const EVENT_EXPORT_COLUMNS=['id','site','sequence','type','category','entityType','entityId','userId','actorUsername','sessionId','deviceId','requestId','ipAddress','result','beforeState','afterState','actorRoles','actorStation','payload','schemaVersion','occurredAt','receivedAt'];
 
 const printable=value=>value==null?'':typeof value==='object'?JSON.stringify(value):String(value);
-export const csvCell=value=>{const text=printable(value);return /[",\r\n]/.test(text)?`"${text.replaceAll('"','""')}"`:text};
+export const csvCell=value=>{let text=printable(value);if(typeof value==='string'&&/^[=+\-@\t]/.test(text))text=`'${text}`;return /[",\r\n]/.test(text)?`"${text.replaceAll('"','""')}"`:text};
 export const csvRow=event=>EVENT_EXPORT_COLUMNS.map(column=>csvCell(event[column])).join(',')+'\n';
 
 export async function streamEventExport(app,res,filters,format){

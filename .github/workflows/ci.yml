@@ -1,0 +1,77 @@
+name: backend-ci
+
+# Backend-only CI: site-server, cloud and the shared API contracts.
+# Frontend apps (apps/web, apps/terminal, apps/pda, apps/figma-make-ui) are
+# owned by the frontend team and are intentionally not built here.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/site-server/**"
+      - "apps/cloud/**"
+      - "packages/contracts/**"
+      - "infrastructure/**"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "apps/site-server/**"
+      - "apps/cloud/**"
+      - "packages/contracts/**"
+      - "infrastructure/**"
+      - ".github/workflows/ci.yml"
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: storemesh
+          POSTGRES_USER: storemesh
+          POSTGRES_PASSWORD: ci-postgres-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U storemesh -d storemesh"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://storemesh:ci-postgres-password@localhost:5432/storemesh
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Contracts tests
+        working-directory: packages/contracts
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm test
+      - name: Site-server tests
+        working-directory: apps/site-server
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm test
+      - name: Cloud tests
+        working-directory: apps/cloud
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm test
+      - name: Validate docker-compose.yml
+        working-directory: infrastructure
+        env:
+          POSTGRES_PASSWORD: ci-postgres-password
+          IRAN_AUTH_SECRET: ci-iran-auth-secret
+          DUBAI_AUTH_SECRET: ci-dubai-auth-secret
+          ROME_AUTH_SECRET: ci-rome-auth-secret
+          IRAN_SITE_KEY: ci-iran-site-key
+          DUBAI_SITE_KEY: ci-dubai-site-key
+          ROME_SITE_KEY: ci-rome-site-key
+          TRANSFER_MANIFEST_KEY: ci-transfer-manifest-key-32-chars-minimum
+          CLOUD_REPORT_KEY: ci-cloud-report-key
+          BOOTSTRAP_ADMIN_PASSWORD: ci-bootstrap-admin-password
+        run: docker compose config --quiet
