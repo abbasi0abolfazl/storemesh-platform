@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const canonical = path => path.replace(/\{[^}]+\}/g,'{}');
 const key = ({method,path}) => `${method.toUpperCase()} ${canonical(path)}`;
@@ -98,9 +98,11 @@ export function assertCriticalOperationContracts(openapi){
 }
 
 async function main(){
-  const serverPath=process.env.SITE_SERVER_SOURCE||resolve('..','storemesh-site-server','src','server.js');
-  const cloudPath=process.env.CLOUD_SERVER_SOURCE||resolve('..','storemesh-cloud','src','server.js');
-  const [server,openapi,cloud,cloudOpenapi]=await Promise.all([readFile(serverPath,'utf8'),readFile(resolve('openapi','storemesh.yaml'),'utf8'),readFile(cloudPath,'utf8'),readFile(resolve('openapi','storemesh-cloud.yaml'),'utf8')]);
+  const contractsRoot=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+  const repoRoot=resolve(contractsRoot,'..','..');
+  const serverPath=process.env.SITE_SERVER_SOURCE||resolve(repoRoot,'apps','site-server','src','server.js');
+  const cloudPath=process.env.CLOUD_SERVER_SOURCE||resolve(repoRoot,'apps','cloud','src','server.js');
+  const [server,openapi,cloud,cloudOpenapi]=await Promise.all([readFile(serverPath,'utf8'),readFile(resolve(contractsRoot,'openapi','storemesh.yaml'),'utf8'),readFile(cloudPath,'utf8'),readFile(resolve(contractsRoot,'openapi','storemesh-cloud.yaml'),'utf8')]);
   const count=assertRouteParity(server,openapi);
   const cloudCount=assertRouteParity(cloud,cloudOpenapi);
   assertCriticalOperationContracts(openapi);

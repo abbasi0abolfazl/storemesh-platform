@@ -4,7 +4,7 @@ import{readFile}from'node:fs/promises';
 import{assertRouteParity}from'../scripts/route-parity.mjs';
 
 const [server,contract]=await Promise.all([
-  readFile(new URL('../../storemesh-cloud/src/server.js',import.meta.url),'utf8'),
+  readFile(new URL('../../../apps/cloud/src/server.js',import.meta.url),'utf8'),
   readFile(new URL('../openapi/storemesh-cloud.yaml',import.meta.url),'utf8')
 ]);
 
