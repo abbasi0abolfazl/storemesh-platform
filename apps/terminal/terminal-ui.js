@@ -103,6 +103,52 @@ function renderBasketList(){
   });
 }
 
+async function renderCompletedBaskets(deliveryId){
+  const listEl=$('#completedBasketsList'),boxEl=$('#completedFulfillmentBox');
+  if(!listEl)return;
+  const configs=await runtime.configurations().catch(()=>[]);
+  const recCfg=configs.find(x=>x.scope==='RECEIVING'&&x.status==='ACTIVE')?.values||{};
+  const allowedRoles=Array.isArray(recCfg.postConfirmEditAllowedRoles)&&recCfg.postConfirmEditAllowedRoles.length?recCfg.postConfirmEditAllowedRoles:['RECEIVING_OPERATOR','STORAGE_OPERATOR','SUPERVISOR','MANAGER','ADMIN'];
+  const requireReason=recCfg.requirePostConfirmEditReason===true;
+  const myRoles=[...new Set([...(runtime.roles()||[]),selectedRole].filter(Boolean))];
+  const canEdit=myRoles.includes('ADMIN')||myRoles.some(r=>allowedRoles.includes(r));
+  listEl.innerHTML=baskets.map((b,i)=>`<div class="basket-row"><div><b>#${i+1} ${esc(b.rootBatchCode||b.code)}</b><small>${esc(b.code)} · گرید ${esc(b.grade)} / ${esc(b.size)} · ${faKg(b.weightKg)} kg</small></div>${canEdit?`<button type="button" class="ghost" data-post-edit-basket="${esc(b.id)}">ویرایش پس از تأیید</button>`:''}</div>`).join('');
+  if(boxEl&&deliveryId){
+    const scorecard=await runtime.deliveryFulfillment(deliveryId).catch(()=>null);
+    if(scorecard){
+      boxEl.className='fulfillment-card';
+      boxEl.innerHTML=`<b>تطابق تأمین‌کننده (${esc(scorecard.supplierName)}):</b> <small>وزن واقعی دریافتی: ${faKg(scorecard.receivedTotalKg)} kg ${scorecard.expectedTotalKg!=null?`از ${faKg(scorecard.expectedTotalKg)} kg (${scorecard.receivingFulfillmentPercent??'—'}%)`:''}</small>`;
+    }else{boxEl.className='hidden';boxEl.innerHTML=''}
+  }
+  listEl.querySelectorAll('[data-post-edit-basket]').forEach(btn=>btn.onclick=async()=>{
+    const item=baskets.find(x=>x.id===btn.dataset.postEditBasket);
+    if(!item)return;
+    const grade=prompt('گرید جدید را وارد کنید (خالی یعنی بدون تغییر):',item.grade);
+    if(grade===null)return;
+    const wInput=prompt('وزن جدید (kg):',String(item.weightKg));
+    if(wInput===null)return;
+    const nextWeight=Number(wInput);
+    if(!(nextWeight>0)){status('وزن معتبر نیست');return}
+    const reason=prompt(`دلیل اصلاح (${requireReason?'الزامی':'اختیاری'}):`,'')||'';
+    if(requireReason&&!reason.trim()){status('طبق تنظیم مدیر، نوشتن دلیل اصلاح الزامی است');return}
+    try{
+      const updated=await runtime.editConfirmedReceivingBasket(item.id,{
+        product:item.product,
+        grade:grade.trim()||item.grade,
+        size:item.size,
+        weightKg:nextWeight,
+        reweigh:nextWeight!==item.weightKg,
+        containerId:item.containerId,
+        reason:reason.trim(),
+        scaleId:$('#scaleSelect')?.value||runtime.scaleId
+      });
+      baskets=baskets.map(x=>x.id===item.id?updated:x);
+      await renderCompletedBaskets(deliveryId);
+      status(`سبد ${updated.code} پس از تأیید اصلاح شد`);
+    }catch(err){status('خطا: '+err.message)}
+  });
+}
+
 function show(id,{recordHistory=true}={}){
   shell.closeModules();
   for(const x of['roleScreen','deliveryScreen','weighScreen','completeScreen'])$('#'+x).classList.toggle('hidden',x!==id);
@@ -193,7 +239,7 @@ $('#cancelOpenDelivery')?.addEventListener('click',async()=>{try{if(!delivery||b
 const scaleController=globalThis.storemeshScaleController,updateScale=reading=>{weight=Number(reading.weightKg);$('#weight').textContent=weight.toFixed(3)};for(const id of['zero','tare'])$('#'+id).disabled=!scaleController?.[id];$('#zero').onclick=async()=>{try{await scaleController.zero();updateScale(await scaleController.readStable());status('فرمان ZERO توسط ترازوی فیزیکی تأیید شد')}catch(x){status('خطای ZERO: '+x.message)}};$('#tare').onclick=async()=>{try{await scaleController.tare();updateScale(await scaleController.readStable());status('فرمان TARE توسط ترازوی فیزیکی تأیید شد')}catch(x){status('خطای TARE: '+x.message)}};
 let draftTimer;$('#receive').oninput=e=>{clearTimeout(draftTimer);draftTimer=setTimeout(async()=>{if(!runtime.token)return;const draft={step:'DELIVERY_BASKET',deliveryId:delivery?.id,values:Object.fromEntries(new FormData(e.currentTarget)),weightKg:weight};try{const id=await runtime.session(restore,selectedRole);await runtime.request(`/api/sessions/${id}/draft`,{method:'POST',body:{draft}});status('پیش‌نویس ذخیره شد')}catch{status('ذخیره پیش‌نویس ناموفق') }},500)};
 $('#receive').onsubmit=async e=>{e.preventDefault();try{if(!delivery)throw Error('ابتدا تحویل را شروع کنید');const v=Object.fromEntries(new FormData(e.target)),field=e.target.elements.containerCode,editingId=v.editingBatchId;if(editingId){for(const name of['product','grade','size'])if(!v[name])throw Error(`${name} را انتخاب کنید`);const hasNewScan=Boolean(field.value?.trim());if(hasNewScan&&!scanner.isVerified(field))throw Error('اسکن سخت‌افزاری ظرف الزامی است');const updated=await runtime.updateReceivingBasket(editingId,{product:v.product,grade:v.grade,size:v.size,containerCode:hasNewScan?field.value:'',scanVerified:hasNewScan,weightKg:weight,reweigh:hasNewScan});baskets=baskets.map(x=>x.id===editingId?updated:x);exitEditBasketMode();renderBasketList();e.target.elements.containerCode.value='';e.target.elements.containerCode.dataset.scanVerified='false';status(`سبد ${updated.code} ویرایش شد`);return}if(!scanner.isVerified(field))throw Error('اسکن سخت‌افزاری ظرف الزامی است');for(const name of['product','grade','size'])if(!v[name])throw Error(`${name} را انتخاب کنید`);const batch=await runtime.receive({...v,supplier:delivery.supplierCode,deliveryId:delivery.id,scanVerified:true,weightKg:weight,scaleId:$('#scaleSelect')?.value||runtime.scaleId});baskets.push(batch);renderBasketList();e.target.elements.containerCode.value='';e.target.elements.containerCode.dataset.scanVerified='false';status(batch.printRequired?'سبد ثبت شد؛ برچسب در صف چاپ است':'سبد ثبت شد؛ برچسب دائمی ظرف موجود است')}catch(x){status('خطا: '+x.message)}};
-$('#finishDelivery').onclick=async()=>{try{const result=await runtime.completeDelivery(delivery.id);show('completeScreen');$('#completionSummary').textContent=`${result.delivery.code} با ${result.baskets.length} سبد و وزن کل ${faKg(result.receivingBatch.weightKg)} کیلوگرم تکمیل شد. تسک انتقال به سردخانه ایجاد شد.`;status('تحویل تکمیل و تسک سردخانه ایجاد شد')}catch(x){status('خطا: '+x.message)}};
+$('#finishDelivery').onclick=async()=>{try{const result=await runtime.completeDelivery(delivery.id);baskets=result.baskets||baskets;show('completeScreen');$('#completionSummary').textContent=`${result.delivery.code} (${result.delivery.rootBatchCode||''}) با ${result.baskets.length} سبد مستقل و مجموع وزن ${faKg(result.delivery.receivedTotalKg??result.receivingBatch?.weightKg??0)} کیلوگرم تکمیل شد. تسک انتقال به سردخانه ایجاد شد.`;const alertEl=$('#completionShortageAlert');if(alertEl){if(result.criticalShortage){alertEl.textContent=`هشدار کمبود بحرانی (${result.criticalShortage.nonBlocking?'غیرمسدودکننده':'مسدودکننده'}): ${result.criticalShortage.note||''}`;alertEl.className='shortage-alert'}else{alertEl.className='hidden';alertEl.textContent=''}}await renderCompletedBaskets(result.delivery.id);status('تحویل تکمیل و تسک سردخانه ایجاد شد')}catch(x){status('خطا: '+x.message)}};
 $('#nextDelivery').onclick=()=>{delivery=null;baskets=[];exitEditBasketMode();show('deliveryScreen');status('تحویل بعدی را شروع کنید')};
 setInterval(()=>$('#clock').textContent=dtTehran(new Date()),1000);
 syncAuthButtons();

@@ -99,3 +99,13 @@ dialog{border:0;padding:0;border-radius:22px;box-shadow:0 30px 100px #061a1466;w
   cursor: not-allowed;
 }
 /* END UI-CORE TOKENS */
+
+.shortage-alert-list{display:grid;gap:10px}
+.shortage-alert{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;border:1px solid #f0b4b4;background:#fff4f4;color:#8a1c1c}
+.shortage-alert.non-blocking{border-color:#f4cf8d;background:#fff9ed;color:#7a4b00}
+.shortage-alert small,.shortage-alert span{display:block;font-size:12px;margin-top:3px}
+.fulfillment-card{border:1px solid #d9e3dd;border-radius:12px;padding:14px;margin-bottom:12px;background:#fafdfb}
+.fulfillment-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.fulfillment-head small{display:block;color:#52655c}
+.fulfillment-kpis{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
+

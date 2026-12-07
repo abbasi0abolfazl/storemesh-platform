@@ -96,3 +96,7 @@ footer{background:#fff;border-top:1px solid #dce6e1;padding:0 16px;display:flex;
   cursor: not-allowed;
 }
 /* END UI-CORE TOKENS */
+
+.shortage-alert{padding:12px 14px;border-radius:10px;border:1px solid #f0b4b4;background:#fff4f4;color:#8a1c1c;margin:10px 0;font-weight:600}
+.fulfillment-card{padding:12px 14px;border-radius:10px;border:1px solid #d9e3dd;background:#fafdfb;margin:10px 0}
+
