@@ -16,6 +16,7 @@ import { resolveApiBase, browserUuid, apiRequest } from '../http.js';
 import { createNavigationHistory } from '../nav-history.js';
 import { bindScannerInputs } from '../scanner-capture.js';
 import { createTerminalShell } from '../terminal-shell.js';
+import { activeScales, resolveSelectedScale, stageBadgeInfo } from '../scale-selector.js';
 
 const run = promisify(execFile);
 
@@ -197,6 +198,19 @@ test('createTerminalShell manages single active module host, Back and Logout cle
 
   shell.triggerBack();
   assert.equal(backCalls, 1);
+});
+
+test('scale selector and stage badges resolve preferred scale and stage codes', () => {
+  const devices = [
+    { id: 'd1', code: 'SCALE-01', type: 'SCALE', status: 'ACTIVE', assignedStation: 'RECEIVING' },
+    { id: 'd2', code: 'SCALE-02', type: 'SCALE', status: 'ACTIVE', assignedStation: 'RECEIVING' },
+    { id: 'd3', code: 'SCALE-OLD', type: 'SCALE', status: 'RETIRED', assignedStation: 'RECEIVING' },
+  ];
+  assert.equal(activeScales(devices, 'RECEIVING').length, 2);
+  assert.equal(resolveSelectedScale(devices, { preferredId: 'SCALE-02', station: 'RECEIVING' })?.code, 'SCALE-02');
+  assert.equal(resolveSelectedScale(devices, { preferredId: 'SCALE-OLD', station: 'RECEIVING' })?.code, 'SCALE-01');
+  assert.deepEqual(stageBadgeInfo({ stageCode: 'WS' }), { code: 'WS', label: 'شست‌وشو' });
+  assert.deepEqual(stageBadgeInfo({ status: 'SORTED', zone: 'SORTING' }), { code: 'ST', label: 'سورت' });
 });
 
 test('synced ui-core copies in web and terminal match packages/ui-core', async () => {

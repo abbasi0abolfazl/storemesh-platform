@@ -16,6 +16,12 @@ dialog{border:0;padding:0;border-radius:22px;box-shadow:0 30px 100px #061a1466;w
 @media(max-width:430px){.kpis,.kpis.compact{grid-template-columns:1fr}.hero{display:block}.hero .primary{margin-top:18px}.form-row{grid-template-columns:1fr}.header-actions{gap:4px}.content{padding:12px 9px}.panel{padding:15px}}
 .task-overdue{border-inline-start:4px solid #dc2626!important;background:#fff7f7!important}
 .task-blocked{border-inline-start:4px solid #7c3aed!important;background:#faf5ff!important}
+.expected-grade-row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:8px;padding:10px;background:#f6f9f7;border:1px solid var(--line);border-radius:10px}
+.expected-summary{margin-bottom:12px;padding:10px 12px;background:#f4f8f6;border:1px solid var(--line);border-radius:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.stage-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:#e4f2ec;color:#113a31;font-size:11px;font-weight:700}
+.editing-row{border-color:#176b50!important;box-shadow:0 0 0 2px #176b5028}
+.sort-input-row{grid-template-columns:1fr 1fr auto 44px}
+.sort-output-row{grid-template-columns:repeat(4,minmax(120px,1fr)) 1.5fr auto 44px}
 /* BEGIN UI-CORE TOKENS */
 :root {
   --sm-green: #176b50;

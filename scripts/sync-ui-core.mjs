@@ -10,10 +10,12 @@ const FILE_SYNC_MAP = [
   ['packages/ui-core/format.js', 'apps/web/ui-core-format.js'],
   ['packages/ui-core/http.js', 'apps/web/ui-core-http.js'],
   ['packages/ui-core/nav-history.js', 'apps/web/ui-core-nav.js'],
+  ['packages/ui-core/scale-selector.js', 'apps/web/ui-core-scale.js'],
   ['packages/ui-core/scanner-capture.js', 'apps/web/scanner-capture.js'],
   ['packages/ui-core/format.js', 'apps/terminal/src/ui-core-format.js'],
   ['packages/ui-core/http.js', 'apps/terminal/src/ui-core-http.js'],
   ['packages/ui-core/nav-history.js', 'apps/terminal/src/ui-core-nav.js'],
+  ['packages/ui-core/scale-selector.js', 'apps/terminal/src/ui-core-scale.js'],
   ['packages/ui-core/terminal-shell.js', 'apps/terminal/src/terminal-shell.js'],
   ['packages/ui-core/scanner-capture.js', 'apps/terminal/scanner-capture.js'],
 ];
