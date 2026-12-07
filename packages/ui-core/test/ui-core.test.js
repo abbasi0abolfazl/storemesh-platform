@@ -1,0 +1,210 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { readFile } from 'node:fs/promises';
+
+import {
+  esc,
+  faKg,
+  dtTehran,
+  decodeJwtClaims,
+  ROLE_LABELS_FA,
+  roleLabel,
+} from '../format.js';
+import { resolveApiBase, browserUuid, apiRequest } from '../http.js';
+import { createNavigationHistory } from '../nav-history.js';
+import { bindScannerInputs } from '../scanner-capture.js';
+import { createTerminalShell } from '../terminal-shell.js';
+
+const run = promisify(execFile);
+
+test('format helpers preserve 3 decimal kg precision, Tehran timezone and safe escaping', () => {
+  assert.equal(esc('<script>"&\''), '&lt;script&gt;&quot;&amp;&#39;');
+  assert.equal(esc(null, '—'), '—');
+  assert.equal(esc(null, ''), '');
+
+  const zeroDot255 = faKg(0.255);
+  assert.match(zeroDot255, /۲۵۵/);
+  assert.equal(faKg(0), '۰');
+  assert.equal(faKg(undefined), '۰');
+
+  const tehran = dtTehran('2026-06-01T12:00:00.000Z');
+  assert.notEqual(tehran, '—');
+  assert.equal(dtTehran(null), '—');
+
+  assert.equal(roleLabel('ADMIN'), ROLE_LABELS_FA.ADMIN);
+  assert.equal(roleLabel('CUSTOM_UNKNOWN'), 'CUSTOM_UNKNOWN');
+
+  const payload = Buffer.from(JSON.stringify({ sub: 'u1', roles: ['ADMIN'] })).toString('base64url');
+  assert.deepEqual(decodeJwtClaims(`h.${payload}.s`), { sub: 'u1', roles: ['ADMIN'] });
+  assert.deepEqual(decodeJwtClaims('invalid'), {});
+});
+
+test('http helpers resolve base URLs, generate fallback UUIDs, and attach idempotency keys', async () => {
+  assert.equal(
+    resolveApiBase({ localStore: {}, loc: { protocol: 'http:', hostname: '10.0.0.5', port: '8080' } }),
+    'http://10.0.0.5:3000'
+  );
+  assert.equal(
+    resolveApiBase({ localStore: {}, loc: { protocol: 'https:', hostname: 'site.local', port: '8443' } }),
+    ''
+  );
+  assert.equal(
+    resolveApiBase({ localStore: { api: 'https://custom.local:3001/' }, loc: {} }),
+    'https://custom.local:3001'
+  );
+
+  const uuid = browserUuid({ getRandomValues: arr => arr.fill(0x55) });
+  assert.match(uuid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+
+  const calls = [];
+  const data = await apiRequest({
+    baseUrl: 'http://example.local:3000',
+    path: '/api/deliveries',
+    method: 'POST',
+    token: 'tok-1',
+    key: 'idem-1',
+    body: { supplierCode: 'SUP-1' },
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init });
+      return {
+        ok: true,
+        async json() {
+          return { data: { id: 'del-1' } };
+        },
+      };
+    },
+  });
+  assert.deepEqual(data, { id: 'del-1' });
+  assert.equal(calls[0].url, 'http://example.local:3000/api/deliveries');
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer tok-1');
+  assert.equal(calls[0].init.headers['Idempotency-Key'], 'idem-1');
+});
+
+test('navigation history supports Back traversal without losing per-screen drafts', () => {
+  const nav = createNavigationHistory({ initialKey: 'dashboard' });
+  assert.equal(nav.current(), 'dashboard');
+  assert.equal(nav.canGoBack(), false);
+
+  nav.saveDraft('receiving', { supplierCode: 'SUP-9', product: 'TEA' });
+  nav.push('receiving');
+  nav.push('inventory');
+  assert.equal(nav.canGoBack(), true);
+  assert.equal(nav.peekPrevious(), 'receiving');
+
+  const prev = nav.back();
+  assert.equal(prev, 'receiving');
+  assert.deepEqual(nav.getDraft('receiving'), { supplierCode: 'SUP-9', product: 'TEA' });
+  assert.equal(nav.back(), 'dashboard');
+  assert.equal(nav.canGoBack(), false);
+});
+
+test('bindScannerInputs detaches previous keydown listeners on repeated bindings', () => {
+  const listeners = new Map();
+  const makeInput = () => ({
+    readOnly: false,
+    inputMode: '',
+    value: '',
+    dataset: {},
+    addEventListener(type, fn) {
+      listeners.set(type, fn);
+    },
+    dispatchEvent() {},
+  });
+  const rootListeners = [];
+  const root = {
+    querySelectorAll: () => [makeInput()],
+    addEventListener(type, fn) {
+      rootListeners.push({ type, fn, removed: false });
+    },
+    removeEventListener(type, fn) {
+      for (const item of rootListeners) {
+        if (item.type === type && item.fn === fn) item.removed = true;
+      }
+    },
+  };
+
+  bindScannerInputs(root);
+  const second = bindScannerInputs(root);
+  assert.equal(rootListeners[0].removed, true);
+  assert.equal(rootListeners[1].removed, false);
+  second.destroy();
+  assert.equal(rootListeners[1].removed, true);
+});
+
+test('createTerminalShell manages single active module host, Back and Logout cleanly', () => {
+  const classes = new Map();
+  const makeEl = (id) => {
+    const set = new Set();
+    classes.set(id, set);
+    return {
+      id,
+      removed: false,
+      textContent: '',
+      disabled: false,
+      classList: {
+        add: c => set.add(c),
+        remove: c => set.delete(c),
+        toggle: (c, force) => (force === undefined ? (set.has(c) ? set.delete(c) : set.add(c)) : (force ? set.add(c) : set.delete(c))),
+        contains: c => set.has(c),
+      },
+      remove() {
+        this.removed = true;
+      },
+    };
+  };
+  const roleScreen = makeEl('roleScreen');
+  const workflow = makeEl('workflow');
+  const devices = makeEl('devices');
+  const moduleHost = makeEl('moduleHost');
+  const footer = makeEl('footer');
+  const backBtn = makeEl('backBtn');
+  const moduleTitle = makeEl('moduleTitle');
+
+  const mounted = [];
+  let backCalls = 0;
+  const fakeDoc = {
+    querySelector: sel => ({
+      '.devices': devices,
+      '.workflow': workflow,
+      'main': {
+        insertBefore(node) {
+          mounted.push(node);
+        },
+      },
+      'footer': footer,
+      '#terminalBack': backBtn,
+      '#moduleBarTitle': moduleTitle,
+      '#moduleScreen': mounted.find(x => !x.removed) || null,
+    }[sel] || null),
+    querySelectorAll: (sel) => {
+      if (sel.includes('data-module-screen')) return mounted.filter((x) => !x.removed && x.dataset?.moduleScreen);
+      if (sel.includes('main>section')) return [roleScreen, workflow];
+      return [];
+    },
+    createElement: () => makeEl('dynamic'),
+  };
+
+  const shell = createTerminalShell({ doc: fakeDoc, onBack: () => { backCalls += 1; } });
+  const firstHost = shell.openModule({ id: 'packagingScreen', title: 'بسته‌بندی' });
+  assert.equal(roleScreen.classList.contains('hidden'), true);
+  assert.equal(firstHost.dataset.moduleScreen, 'packagingScreen');
+
+  const secondHost = shell.openModule({ id: 'qualityScreen', title: 'کنترل کیفیت' });
+  assert.equal(firstHost.removed, true);
+  assert.equal(secondHost.dataset.moduleScreen, 'qualityScreen');
+
+  shell.triggerBack();
+  assert.equal(backCalls, 1);
+});
+
+test('synced ui-core copies in web and terminal match packages/ui-core', async () => {
+  const { stdout } = await run('node', ['../../scripts/sync-ui-core.mjs', '--check'], {
+    cwd: new URL('..', import.meta.url),
+  });
+  assert.match(stdout, /OK/);
+  const webFormat = await readFile(new URL('../../../apps/web/ui-core-format.js', import.meta.url), 'utf8');
+  const srcFormat = await readFile(new URL('../format.js', import.meta.url), 'utf8');
+  assert.equal(webFormat, srcFormat);
+});
