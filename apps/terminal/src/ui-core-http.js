@@ -62,3 +62,28 @@ export async function apiRequest({
   }
   return parsed.data ?? parsed;
 }
+
+export async function withSubmitLock(target, task) {
+  const buttons = [];
+  if (target?.tagName === 'FORM' && target.querySelectorAll) {
+    target.querySelectorAll('button[type="submit"], button:not([type]), button.primary').forEach((b) => buttons.push(b));
+  } else if (target && 'disabled' in target) {
+    buttons.push(target);
+  }
+  const prev = buttons.map((b) => [b, Boolean(b.disabled), b.dataset?.loading]);
+  for (const b of buttons) {
+    b.disabled = true;
+    if (b.dataset) b.dataset.loading = 'true';
+  }
+  try {
+    return await task();
+  } finally {
+    for (const [b, wasDisabled, prevLoading] of prev) {
+      b.disabled = wasDisabled;
+      if (b.dataset) {
+        if (prevLoading === undefined) delete b.dataset.loading;
+        else b.dataset.loading = prevLoading;
+      }
+    }
+  }
+}

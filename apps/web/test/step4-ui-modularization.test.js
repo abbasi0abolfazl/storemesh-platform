@@ -36,3 +36,27 @@ test('web app exposes Admin/Manager EXCEPTIONAL_OVERRIDES settings, modal overri
     assert.equal(source.includes(token), true, `Missing exceptional override UI token: ${token}`);
   }
 });
+
+test('web app fixes Section 5 bugs and wires shared receiving ui-core modules and submit locks', async () => {
+  const source = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+  assert.equal(source.includes("'harvest-periods'"), true);
+  assert.equal(source.includes("d['shipment-carton-scans']?.items"), true);
+  assert.equal(source.includes('d.shipmentCartonScans'), false);
+  assert.equal(source.includes('data-zone=""'), true);
+  assert.equal(source.includes("b.dataset.zone?all.filter(x=>x.zone===b.dataset.zone):all"), true);
+
+  for (const token of [
+    './ui-core-rows.js',
+    'bindDynamicRows',
+    'readExpectedGradeRows',
+    'sumExpectedWeightKg',
+    'bindProductDimensionFilters',
+    'captureScaleMeasurement',
+    'scaleSelectOptionsHtml',
+    'renderReferenceOptionsHtml',
+    'withSubmitLock',
+    'data-expected-total',
+  ]) {
+    assert.equal(source.includes(token), true, `Missing modular receiving token: ${token}`);
+  }
+});

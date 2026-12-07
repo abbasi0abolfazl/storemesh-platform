@@ -12,13 +12,14 @@ import {
   ROLE_LABELS_FA,
   roleLabel,
 } from '../format.js';
-import { resolveApiBase, browserUuid, apiRequest } from '../http.js';
+import { resolveApiBase, browserUuid, apiRequest, withSubmitLock } from '../http.js';
 import { createNavigationHistory } from '../nav-history.js';
 import { bindScannerInputs } from '../scanner-capture.js';
 import { createTerminalShell } from '../terminal-shell.js';
-import { activeScales, resolveSelectedScale, stageBadgeInfo } from '../scale-selector.js';
+import { activeScales, resolveSelectedScale, stageBadgeInfo, scaleSelectOptionsHtml, captureScaleMeasurement } from '../scale-selector.js';
 import { buildFieldMarkup } from '../dialog.js';
-import { filterSelectOptions } from '../entity-select.js';
+import { filterSelectOptions, filterItemsByProduct, renderReferenceOptionsHtml } from '../entity-select.js';
+import { renderExpectedGradeRowsHtml, sumExpectedWeightKg } from '../dynamic-rows.js';
 import {
   exceptionalPolicyFromConfigs,
   roleCanExceptionalOverride,
@@ -303,4 +304,70 @@ test('shared operations helpers build exceptional overrides, post-confirm edits,
     normalizeReprintPayload({ labelId: 'lb-1', reasonCode: 'printer_error', printerId: 'pr-1' }),
     { labelId: 'lb-1', reasonCode: 'PRINTER_ERROR', printerId: 'pr-1' },
   );
+});
+
+test('receiving ui-core modules: dynamic rows, dependent product filtering, measurement helper, and submit lock', async () => {
+  assert.equal(sumExpectedWeightKg([{ grade: 'A', weightKg: 12.125 }, { grade: 'B', weightKg: 7.5 }]), 19.625);
+  const rowsHtml = renderExpectedGradeRowsHtml(
+    [
+      { code: 'A', name: 'درجه یک', status: 'ACTIVE' },
+      { code: 'OLD', name: 'قدیمی', status: 'INACTIVE' },
+    ],
+    [{ grade: 'A', weightKg: 5.5 }],
+  );
+  assert.match(rowsHtml, /value="A" selected>درجه یک</);
+  assert.doesNotMatch(rowsHtml, /OLD/);
+
+  const validForTea = filterItemsByProduct(
+    [
+      { code: 'G1', name: 'درجه ۱', status: 'ACTIVE', productCodes: ['TEA'] },
+      { code: 'G2', name: 'درجه ۲', status: 'ACTIVE', productCodes: ['FRUIT'] },
+      { code: 'G3', name: 'عمومی', status: 'ACTIVE', productCodes: [] },
+    ],
+    'TEA',
+  );
+  assert.deepEqual(validForTea.map((x) => x.code), ['G1', 'G3']);
+
+  const refHtml = renderReferenceOptionsHtml(
+    [{ code: 'P1', name: 'چای', productCodes: ['P1'], status: 'ACTIVE' }],
+    { selected: 'P1', includeProductsAttr: true },
+  );
+  assert.match(refHtml, /data-products="P1" selected>چای</);
+
+  const scaleOpts = scaleSelectOptionsHtml(
+    [{ id: 's1', code: 'SCALE-01', type: 'SCALE', status: 'ACTIVE', assignedStation: 'RECEIVING' }],
+    { station: 'RECEIVING', preferredId: 's1', useCodeAsValue: true },
+  );
+  assert.match(scaleOpts, /value="SCALE-01" selected>/);
+
+  let posted = null;
+  await captureScaleMeasurement({
+    post: async (path, body) => {
+      posted = { path, body };
+      return { id: 'm-1' };
+    },
+    devices: [{ id: 's1', code: 'SCALE-01', type: 'SCALE', status: 'ACTIVE', assignedStation: 'RECEIVING' }],
+    sessionId: 'sess-1',
+    purpose: 'RECEIVING',
+    rawReadingKg: 14.325,
+    containerId: 'c-1',
+    requireContainer: true,
+    station: 'RECEIVING',
+  });
+  assert.equal(posted.path, '/api/measurements');
+  assert.equal(posted.body.scaleId, 's1');
+  assert.equal(posted.body.containerId, 'c-1');
+  assert.equal(posted.body.requireContainer, true);
+
+  const btn = { disabled: false, dataset: {} };
+  await assert.rejects(
+    withSubmitLock(btn, async () => {
+      assert.equal(btn.disabled, true);
+      assert.equal(btn.dataset.loading, 'true');
+      throw Error('boom');
+    }),
+    /boom/,
+  );
+  assert.equal(btn.disabled, false);
+  assert.equal(btn.dataset.loading, undefined);
 });

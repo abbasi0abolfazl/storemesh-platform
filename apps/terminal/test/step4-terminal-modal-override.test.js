@@ -23,3 +23,23 @@ test('terminal UI eliminates native prompt/confirm dialogs, enables SUPERVISOR, 
   }
   assert.equal(runtime.includes('exceptionalOverrideBatch'), true);
 });
+
+test('terminal receiving wires dynamic rows, product-dependent picker filter, scale helper, and submit locks', async () => {
+  const ui = await readFile(new URL('../terminal-ui.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+
+  assert.equal(html.includes('id="expectedTotalBadge"'), true);
+  for (const token of [
+    './src/ui-core-rows.js',
+    'renderExpectedGradeRowsHtml',
+    'readExpectedGradeRows',
+    'sumExpectedWeightKg',
+    'bindDynamicRows',
+    'filterItemsByProduct',
+    'scaleSelectOptionsHtml',
+    'withSubmitLock',
+    'expectedTotalBadge',
+  ]) {
+    assert.equal(ui.includes(token), true, `Missing terminal receiving token: ${token}`);
+  }
+});

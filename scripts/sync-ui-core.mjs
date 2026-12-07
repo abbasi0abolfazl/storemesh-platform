@@ -14,6 +14,7 @@ const FILE_SYNC_MAP = [
   ['packages/ui-core/dialog.js', 'apps/web/ui-core-dialog.js'],
   ['packages/ui-core/entity-select.js', 'apps/web/ui-core-select.js'],
   ['packages/ui-core/operations.js', 'apps/web/ui-core-operations.js'],
+  ['packages/ui-core/dynamic-rows.js', 'apps/web/ui-core-rows.js'],
   ['packages/ui-core/scanner-capture.js', 'apps/web/scanner-capture.js'],
   ['packages/ui-core/format.js', 'apps/terminal/src/ui-core-format.js'],
   ['packages/ui-core/http.js', 'apps/terminal/src/ui-core-http.js'],
@@ -22,6 +23,7 @@ const FILE_SYNC_MAP = [
   ['packages/ui-core/dialog.js', 'apps/terminal/src/ui-core-dialog.js'],
   ['packages/ui-core/entity-select.js', 'apps/terminal/src/ui-core-select.js'],
   ['packages/ui-core/operations.js', 'apps/terminal/src/ui-core-operations.js'],
+  ['packages/ui-core/dynamic-rows.js', 'apps/terminal/src/ui-core-rows.js'],
   ['packages/ui-core/terminal-shell.js', 'apps/terminal/src/terminal-shell.js'],
   ['packages/ui-core/scanner-capture.js', 'apps/terminal/scanner-capture.js'],
 ];

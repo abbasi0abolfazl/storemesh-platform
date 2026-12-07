@@ -51,3 +51,59 @@ export function resolveSelectedScale(devices = [], { preferredId = '', station =
   }
   return list[0];
 }
+
+const escapeScale = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (ch) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])
+  );
+
+export function scaleSelectOptionsHtml(
+  devices = [],
+  { station = '', preferredId = '', useCodeAsValue = false, emptyLabel = 'باسکول فعالی ثبت نشده' } = {}
+) {
+  const scales = activeScales(devices, station);
+  const selected = resolveSelectedScale(devices, { preferredId, station });
+  if (!scales.length) {
+    return `<option value="">${escapeScale(emptyLabel)}</option>`;
+  }
+  return scales
+    .map((s) => {
+      const value = useCodeAsValue ? s.code : s.id;
+      const isSelected = selected && selected.id === s.id ? ' selected' : '';
+      return `<option value="${escapeScale(value)}"${isSelected}>${escapeScale(s.code)} · ${escapeScale(s.assignedStation || 'عمومی')}</option>`;
+    })
+    .join('');
+}
+
+export async function captureScaleMeasurement({
+  post,
+  devices = [],
+  sessionId,
+  purpose,
+  rawReadingKg,
+  batchId = null,
+  preferredScaleId = '',
+  scaleId = '',
+  station = '',
+  containerId = '',
+  containerCode = '',
+  requireContainer = false,
+} = {}) {
+  const scale = resolveSelectedScale(devices, {
+    preferredId: scaleId || preferredScaleId,
+    station,
+  });
+  if (!scale) {
+    throw Error('ترازوی فعال در رجیستری دستگاه‌ها تعریف نشده است');
+  }
+  return post('/api/measurements', {
+    sessionId,
+    scaleId: scale.id,
+    purpose,
+    rawReadingKg: Number(rawReadingKg),
+    ...(batchId ? { batchId } : {}),
+    ...(containerId ? { containerId } : {}),
+    ...(containerCode ? { containerCode } : {}),
+    ...(requireContainer ? { requireContainer: true } : {}),
+  });
+}
