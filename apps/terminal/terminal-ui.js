@@ -10,6 +10,8 @@ import{openConfirmDialog,openPromptDialog,openFormDialog}from'./src/ui-core-dial
 import{enhanceAllEntitySelects,filterItemsByProduct}from'./src/ui-core-select.js';
 import{renderExpectedGradeRowsHtml,readExpectedGradeRows,sumExpectedWeightKg,bindDynamicRows}from'./src/ui-core-rows.js';
 import{EXCEPTIONAL_ROUTE_STATUSES,EXCEPTIONAL_DESTINATIONS,exceptionalPolicyFromConfigs,roleCanExceptionalOverride,buildExceptionalOverridePayload,buildPostConfirmBasketEditPayload}from'./src/ui-core-operations.js';
+import{terminalDeviceStatusBar}from'./src/ui-core-widgets.js';
+import{validatePasswordChangeInput,validateBadgeLoginInput,performLogout,translateOperationalError}from'./src/ui-core-workflows.js';
 
 const API=resolveApiBase(),$=s=>document.querySelector(s),runtime=new BrowserTerminalRuntime({baseUrl:API});
 let weight=12.5,selectedRole=null,delivery=null,baskets=[],catalog={supplierCode:[],product:[],grade:[],size:[]};
@@ -23,7 +25,18 @@ const scanner=bindScannerInputs(document);
 function syncAuthButtons(){
   const loggedIn=Boolean(runtime.token);
   $('#login')?.classList.toggle('hidden',loggedIn);
+  $('#changePassword')?.classList.toggle('hidden',!loggedIn);
   $('#logout')?.classList.toggle('hidden',!loggedIn);
+}
+
+function updateHardwareStatusBar(devices=[]){
+  const bar=terminalDeviceStatusBar(devices,{scaleConnected:Boolean(globalThis.storemeshScaleController)});
+  for(const item of bar){
+    const pill=$(`[data-device-status="${item.key}"]`);
+    if(!pill)continue;
+    pill.textContent=item.label;
+    pill.style.color=item.ok?'#77dda9':'#fca5a5';
+  }
 }
 
 function syncDeliveryControls(){
@@ -59,8 +72,9 @@ function readExpectedGradeWeights(){
 
 async function loadScaleOptions(){
   const select=$('#scaleSelect');
-  if(!select)return;
   const devices=await runtime.devices().catch(()=>[]);
+  updateHardwareStatusBar(devices);
+  if(!select)return;
   const selected=resolveSelectedScale(devices,{preferredId:localStorage.scaleId||runtime.scaleId,station:'RECEIVING'});
   if(selected){await runtime.setScaleId(selected.code);select.innerHTML=scaleSelectOptionsHtml(devices,{station:'RECEIVING',preferredId:selected.code,useCodeAsValue:true})}
   else{select.innerHTML=`<option value="${esc(runtime.scaleId)}">${esc(runtime.scaleId)}</option>`}
@@ -241,26 +255,47 @@ async function chooseRole({recordHistory=true}={}){
 }
 
 $('#login').onclick=()=>$('#auth').showModal();
-$('#logout')?.addEventListener('click',async()=>{
-  const jti=decodeJwtClaims(runtime.token).jti;
-  try{if(jti)await runtime.request(`/api/auth/sessions/${jti}/revoke`,{method:'POST'})}catch{}
-  sessionStorage.clear();
-  runtime.token='';runtime.sessionId='';
-  selectedRole=null;delivery=null;baskets=[];exitEditBasketMode();
-  navHistory.reset('roleScreen');
-  shell.closeModules();
-  syncAuthButtons();
-  $('#operator').textContent='اپراتور: وارد نشده';
-  $('#stationLabel').textContent='ترمینال عملیاتی';
-  for(const x of['roleScreen','deliveryScreen','weighScreen','completeScreen'])$('#'+x).classList.add('hidden');
-  shell.syncBackButton({visible:false});
-  status('خروج اپراتور انجام شد');
-  $('#auth').showModal();
+$('#changePassword')?.addEventListener('click',async()=>{
+  const v=await openFormDialog({
+    title:'تغییر رمز عبور اپراتور',
+    submitLabel:'ذخیره رمز جدید',
+    fields:[
+      {name:'currentPassword',label:'رمز عبور فعلی',type:'password',required:true},
+      {name:'newPassword',label:'رمز عبور جدید (حداقل ۸ کاراکتر)',type:'password',required:true},
+      {name:'confirmPassword',label:'تکرار رمز عبور جدید',type:'password',required:true},
+    ],
+    validate:vals=>{try{validatePasswordChangeInput(vals);return null}catch(err){return err.message}},
+  });
+  if(!v)return;
+  try{
+    const body=validatePasswordChangeInput(v);
+    await runtime.request('/api/auth/password/change',{method:'POST',key:runtime.key(),body});
+    status('رمز عبور با موفقیت تغییر یافت');
+  }catch(err){status('خطا: '+translateOperationalError(err))}
 });
+$('#logout')?.addEventListener('click',()=>performLogout({
+  token:runtime.token,
+  jti:decodeJwtClaims(runtime.token).jti,
+  request:(path,opts)=>runtime.request(path,opts),
+  onDone:()=>{
+    sessionStorage.clear();
+    runtime.token='';runtime.sessionId='';
+    selectedRole=null;delivery=null;baskets=[];exitEditBasketMode();
+    navHistory.reset('roleScreen');
+    shell.closeModules();
+    syncAuthButtons();
+    $('#operator').textContent='اپراتور: وارد نشده';
+    $('#stationLabel').textContent='ترمینال عملیاتی';
+    for(const x of['roleScreen','deliveryScreen','weighScreen','completeScreen'])$('#'+x).classList.add('hidden');
+    shell.syncBackButton({visible:false});
+    status('خروج اپراتور انجام شد');
+    $('#auth').showModal();
+  },
+}));
 
 document.querySelectorAll('[data-auth]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-auth]').forEach(x=>x.classList.toggle('active',x===b));$('#authForm').classList.toggle('hidden',b.dataset.auth!=='password');$('#badgeForm').classList.toggle('hidden',b.dataset.auth!=='badge')});
 $('#authForm').onsubmit=async e=>{e.preventDefault();try{const v=Object.fromEntries(new FormData(e.target));await runtime.login(v.username,v.password);$('#operator').textContent='اپراتور: '+v.username;$('#auth').close();chooseRole()}catch(x){$('#authError').textContent=x.message}};
-$('#badgeForm').onsubmit=async e=>{e.preventDefault();try{const field=e.target.elements.badgeCode,pin=e.target.elements.pin.value;if(!scanner.isVerified(field))throw Error('اسکن سخت‌افزاری کارت الزامی است');if(!/^\d{6}$/.test(pin))throw Error('PIN شش‌رقمی الزامی است');await runtime.loginBadge(field.value,pin);$('#operator').textContent='اپراتور: '+runtime.claims().username;$('#auth').close();chooseRole()}catch(x){$('#badgeError').textContent=x.message}};
+$('#badgeForm').onsubmit=async e=>{e.preventDefault();try{const field=e.target.elements.badgeCode,pin=e.target.elements.pin.value;validateBadgeLoginInput({badgeCode:field.value,pin,badgeVerified:scanner.isVerified(field)});await runtime.loginBadge(field.value,pin);$('#operator').textContent='اپراتور: '+runtime.claims().username;$('#auth').close();chooseRole()}catch(x){$('#badgeError').textContent=translateOperationalError(x)}};
 
 $('#startDelivery').onclick=e=>withSubmitLock(e.currentTarget,async()=>{try{const supplierCode=$('#supplierCode').value;if(!supplierCode)throw Error('تأمین‌کننده را انتخاب کنید');const expectedGradeWeights=readExpectedGradeWeights();delivery=await runtime.startDelivery(supplierCode,expectedGradeWeights);baskets=[];exitEditBasketMode();$('#deliveryCode').textContent=delivery.code;renderBasketList();show('weighScreen');status('باسکول فعال و آماده اسکن سبد اول')}catch(x){status('خطا: '+x.message)}});
 $('#resumeDelivery')?.addEventListener('click',()=>{if(!delivery)return;show('weighScreen');status(`ادامه تحویل باز ${delivery.code}`)});

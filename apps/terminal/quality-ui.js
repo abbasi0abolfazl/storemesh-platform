@@ -3,7 +3,8 @@ import { QualityControlWorkflow } from './src/quality-control.js';
 import { bindScannerInputs } from './scanner-capture.js';
 import { esc } from './src/view-html.js';
 import { getTerminalShell } from './src/terminal-shell.js';
-import { resolveApiBase } from './src/ui-core-http.js';
+import { resolveApiBase, withSubmitLock } from './src/ui-core-http.js';
+import { translateOperationalError } from './src/ui-core-workflows.js';
 
 const launch = document.createElement('button');
 launch.id = 'qualityLaunch';
@@ -51,7 +52,7 @@ launch.onclick = () => {
     }
   };
 
-  host.querySelector('#qualitySubmit').onclick = async () => {
+  host.querySelector('#qualitySubmit').onclick = (e) => withSubmitLock(e.currentTarget, async () => {
     try {
       if (!host.querySelector('#qualityConfirmed').checked) throw Error('تأیید و امضای صریح الزامی است');
       const checklist = lists.find((x) => x.id === host.querySelector('#qualityChecklist').value);
@@ -64,12 +65,12 @@ launch.onclick = () => {
         signingRole: host.querySelector('#qualityRole').value,
       });
       message('بازرسی و attestation ثبت شد');
-    } catch (e) {
-      message('خطا: ' + e.message);
+    } catch (err) {
+      message('خطا: ' + translateOperationalError(err));
     }
-  };
+  });
 
-  host.querySelector('#qualityRelease').onclick = async () => {
+  host.querySelector('#qualityRelease').onclick = (e) => withSubmitLock(e.currentTarget, async () => {
     try {
       if (!host.querySelector('#qualityConfirmed').checked) throw Error('تأیید و امضای صریح الزامی است');
       await flow.release({
@@ -78,8 +79,8 @@ launch.onclick = () => {
         signingRole: host.querySelector('#qualityRole').value,
       });
       message('آزادسازی با کنترل نقش سرور ثبت شد');
-    } catch (e) {
-      message('خطا: ' + e.message);
+    } catch (err) {
+      message('خطا: ' + translateOperationalError(err));
     }
-  };
+  });
 };

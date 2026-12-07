@@ -3,7 +3,9 @@ import { PackagingWorkflow } from './src/packaging.js';
 import { bindScannerInputs } from './scanner-capture.js';
 import { esc } from './src/view-html.js';
 import { getTerminalShell } from './src/terminal-shell.js';
-import { resolveApiBase } from './src/ui-core-http.js';
+import { resolveApiBase, withSubmitLock } from './src/ui-core-http.js';
+import { enhanceAllEntitySelects } from './src/ui-core-select.js';
+import { translateOperationalError } from './src/ui-core-workflows.js';
 
 const launch = document.createElement('button');
 launch.id = 'packagingLaunch';
@@ -42,22 +44,23 @@ launch.onclick = async () => {
       .join('');
   };
 
-  const run = async (fn, ok) => {
+  const run = async (btn, fn, ok) => withSubmitLock(btn, async () => {
     try {
       await fn();
       await refresh();
       message(ok);
     } catch (e) {
-      message('خطا: ' + e.message);
+      message('خطا: ' + translateOperationalError(e));
     }
-  };
+  });
 
-  host.querySelector('#packagingPrepare').onclick = () => run(() => flow.prepareBatch(host.querySelector('#packagingBatch')), 'Batch با Measurement رسمی آماده شد');
-  host.querySelector('#packagingUnit').onclick = () => run(() => flow.createUnit(host.querySelector('#packagingBatch'), host.querySelector('#packagingType').value), 'UNIT با Measurement رسمی ساخته شد');
-  host.querySelector('#packagingCarton').onclick = () => run(() => flow.createCarton(), 'Carton خالی ساخته شد');
-  host.querySelector('#packagingScan').onclick = () => run(() => flow.scanUnit(host.querySelector('#packagingCartonId').value, host.querySelector('#packagingUnitCode')), 'UNIT اسکن‌شده به Carton اضافه شد');
-  host.querySelector('#packagingRetry').onclick = () =>
-    run(() => flow.retryFailedLabel(jobs.find((x) => x.id === host.querySelector('#packagingFailedJob').value), host.querySelector('#packagingLabel'), host.querySelector('#packagingRetryReason').value), 'چاپ ناموفق با احراز لیبل دوباره در صف قرار گرفت');
+  host.querySelector('#packagingPrepare').onclick = (e) => run(e.currentTarget, () => flow.prepareBatch(host.querySelector('#packagingBatch')), 'Batch با Measurement رسمی آماده شد');
+  host.querySelector('#packagingUnit').onclick = (e) => run(e.currentTarget, () => flow.createUnit(host.querySelector('#packagingBatch'), host.querySelector('#packagingType').value), 'UNIT با Measurement رسمی ساخته شد');
+  host.querySelector('#packagingCarton').onclick = (e) => run(e.currentTarget, () => flow.createCarton(), 'Carton خالی ساخته شد');
+  host.querySelector('#packagingScan').onclick = (e) => run(e.currentTarget, () => flow.scanUnit(host.querySelector('#packagingCartonId').value, host.querySelector('#packagingUnitCode')), 'UNIT اسکن‌شده به Carton اضافه شد');
+  host.querySelector('#packagingRetry').onclick = (e) =>
+    run(e.currentTarget, () => flow.retryFailedLabel(jobs.find((x) => x.id === host.querySelector('#packagingFailedJob').value), host.querySelector('#packagingLabel'), host.querySelector('#packagingRetryReason').value), 'چاپ ناموفق با احراز لیبل دوباره در صف قرار گرفت');
 
-  await refresh().catch((e) => message('خطا: ' + e.message));
+  enhanceAllEntitySelects(host, { threshold: 6 });
+  await refresh().catch((e) => message('خطا: ' + translateOperationalError(e)));
 };

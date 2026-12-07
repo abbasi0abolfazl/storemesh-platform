@@ -15,11 +15,13 @@ test('terminal shell exposes Back button, Logout button, and module bar in HTML'
 
 test('terminal main UI supports Back across role, delivery, weigh and complete while preserving open delivery', async () => {
   const ui = await readTerminal('terminal-ui.js');
+  const workflows = await readTerminal('src/ui-core-workflows.js');
   assert.match(ui, /getTerminalShell/);
   assert.match(ui, /createNavigationHistory/);
   assert.match(ui, /handleBack/);
   assert.match(ui, /\/api\/deliveries\/\$\{delivery\.id\}\/cancel/);
-  assert.match(ui, /\/api\/auth\/sessions\/\$\{.*jti\}\/revoke/);
+  assert.match(ui, /performLogout/);
+  assert.match(workflows, /\/api\/auth\/sessions\/\$\{encodeURIComponent\(sessionTokenId\)\}\/revoke/);
 });
 
 test('all 4 terminal tool modules mount cleanly through unified getTerminalShell launcher', async () => {

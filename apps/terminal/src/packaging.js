@@ -1,3 +1,5 @@
+import { verifiedReprintScan, submitVerifiedReprint } from './ui-core-workflows.js';
+
 export class PackagingWorkflow {
   constructor({runtime, scanner, scale, role = 'PACKAGING_OPERATOR'}) { this.runtime = runtime; this.scanner = scanner; this.scale = scale; this.role = role }
   async session() { return this.runtime.session(() => {}, this.role) }
@@ -8,5 +10,5 @@ export class PackagingWorkflow {
   async createUnit(field, type) { if (!type?.trim()) throw Error('نوع بسته UNIT الزامی است'); const batch = await this.scannedBatch(field), measurement = await this.measurement('PACKAGE_UNIT', batch.id); return this.runtime.request('/api/packages', {method:'POST', key:this.runtime.key(), body:{type:type.trim(), level:'UNIT', sessionId:await this.session(), measurementId:measurement.id, items:[{batchId:batch.id}]}}) }
   async createCarton() { return this.runtime.request('/api/packages', {method:'POST', key:this.runtime.key(), body:{type:'CARTON', level:'CARTON', sessionId:await this.session()}}) }
   async scanUnit(cartonId, field) { if (!cartonId) throw Error('کارتن باز الزامی است'); if (!this.scanner.isVerified(field) || !field.value?.trim()) throw Error('اسکن سخت‌افزاری UNIT الزامی است'); return this.runtime.request(`/api/packages/${cartonId}/scans`, {method:'POST', key:this.runtime.key(), body:{unitPackageCode:field.value.trim(), sessionId:await this.session()}}) }
-  async retryFailedLabel(job, field, reason) { if (!job || job.status !== 'FAILED') throw Error('فقط چاپ ناموفق قابل تکرار است'); if (!this.scanner.isVerified(field) || field.value?.trim() !== job.label) throw Error('اسکن فیزیکی همان لیبل ناموفق الزامی است'); if (!reason?.trim()) throw Error('علت چاپ مجدد الزامی است'); return this.runtime.request(`/api/print-jobs/${job.id}/retry`, {method:'POST', key:this.runtime.key(), body:{verifiedScan:field.value.trim(), reason:reason.trim(), sessionId:await this.session()}}) }
+  async retryFailedLabel(job, field, reason) { if (!job || job.status !== 'FAILED') throw Error('فقط چاپ ناموفق قابل تکرار است'); if (!this.scanner.isVerified(field)) throw Error('اسکن فیزیکی همان لیبل ناموفق الزامی است'); try { verifiedReprintScan(field.value, job.label); } catch { throw Error('اسکن فیزیکی همان لیبل ناموفق الزامی است'); } return submitVerifiedReprint({ jobId: job.id, scannedValue: field.value, expectedIdentity: job.label, sessionId: await this.session(), reason, send: (path, opts) => this.runtime.request(path, { method: opts.method, key: this.runtime.key(), body: JSON.parse(opts.body) }) }); }
 }

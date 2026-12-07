@@ -221,6 +221,75 @@ dialog{border:0;padding:0;border-radius:22px;box-shadow:0 30px 100px #061a1466;w
   opacity: 0.65;
   cursor: progress;
 }
+
+.sm-ledger-dialog .sm-ledger-card {
+  width: min(760px, 94vw);
+  max-height: 85vh;
+  overflow: auto;
+  background: #ffffff;
+}
+
+.sm-ledger-body h4 {
+  margin: 14px 0 8px;
+  color: var(--sm-dark);
+  font-size: 0.95rem;
+}
+
+.sm-attestation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--sm-line);
+  border-radius: 10px;
+  background: #f6faf8;
+  cursor: pointer;
+}
+
+.sm-attestation input {
+  width: auto;
+}
+
+.sm-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sm-list-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.sm-checklist {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sm-check-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sm-check-item {
+  background: #edf5f1;
+  color: var(--sm-dark);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.device-chip.good {
+  background: #e2f5ec;
+  color: #147d55;
+}
+
+.device-chip.bad {
+  background: var(--sm-bad-bg);
+  color: var(--sm-bad-fg);
+}
 /* END UI-CORE TOKENS */
 
 .shortage-alert-list{display:grid;gap:10px}

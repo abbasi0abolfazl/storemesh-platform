@@ -3,7 +3,9 @@ import { InternalTransferWorkflow } from './src/internal-transfer.js';
 import { bindScannerInputs } from './scanner-capture.js';
 import { esc } from './src/view-html.js';
 import { getTerminalShell } from './src/terminal-shell.js';
-import { resolveApiBase } from './src/ui-core-http.js';
+import { resolveApiBase, withSubmitLock } from './src/ui-core-http.js';
+import { manifestChecklistHtml } from './src/ui-core-widgets.js';
+import { translateOperationalError } from './src/ui-core-workflows.js';
 
 const launch = document.createElement('button');
 launch.id = 'transferLaunch';
@@ -24,19 +26,22 @@ launch.onclick = () => {
   const flow = new InternalTransferWorkflow({ runtime, scanner, role });
   const message = (x) => (host.querySelector('#transferMessage').textContent = x);
   const render = () =>
-    (host.querySelector('#transferPackages').innerHTML = (flow.detail?.packages ?? [])
-      .map((x) => `<p>${flow.scanned.has(x.code) ? '✓' : '○'} ${esc(x.code)} · ${esc(x.status)}</p>`)
-      .join(''));
+    (host.querySelector('#transferPackages').innerHTML = manifestChecklistHtml({
+      id: flow.detail?.shipment?.id || '',
+      expectedCodes: (flow.detail?.packages ?? []).map((x) => `${x.code} (${x.status})`),
+      scannedCodes: new Set((flow.detail?.packages ?? []).filter((x) => flow.scanned.has(x.code)).map((x) => `${x.code} (${x.status})`)),
+      statusText: '',
+    }));
 
-  host.querySelector('#transferFetch').onclick = async () => {
+  host.querySelector('#transferFetch').onclick = (e) => withSubmitLock(e.currentTarget, async () => {
     try {
       await flow.fetch(host.querySelector('#transferId').value);
       render();
       message('فهرست مورد انتظار دریافت شد');
-    } catch (e) {
-      message(e.message);
+    } catch (err) {
+      message(translateOperationalError(err));
     }
-  };
+  });
   host.querySelector('#transferScan').onclick = () => {
     try {
       flow.scan(host.querySelector('#transferPackage'));

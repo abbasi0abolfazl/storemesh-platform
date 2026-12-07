@@ -15,6 +15,8 @@ const FILE_SYNC_MAP = [
   ['packages/ui-core/entity-select.js', 'apps/web/ui-core-select.js'],
   ['packages/ui-core/operations.js', 'apps/web/ui-core-operations.js'],
   ['packages/ui-core/dynamic-rows.js', 'apps/web/ui-core-rows.js'],
+  ['packages/ui-core/widgets.js', 'apps/web/ui-core-widgets.js'],
+  ['packages/ui-core/workflows.js', 'apps/web/ui-core-workflows.js'],
   ['packages/ui-core/scanner-capture.js', 'apps/web/scanner-capture.js'],
   ['packages/ui-core/format.js', 'apps/terminal/src/ui-core-format.js'],
   ['packages/ui-core/http.js', 'apps/terminal/src/ui-core-http.js'],
@@ -24,13 +26,22 @@ const FILE_SYNC_MAP = [
   ['packages/ui-core/entity-select.js', 'apps/terminal/src/ui-core-select.js'],
   ['packages/ui-core/operations.js', 'apps/terminal/src/ui-core-operations.js'],
   ['packages/ui-core/dynamic-rows.js', 'apps/terminal/src/ui-core-rows.js'],
+  ['packages/ui-core/widgets.js', 'apps/terminal/src/ui-core-widgets.js'],
+  ['packages/ui-core/workflows.js', 'apps/terminal/src/ui-core-workflows.js'],
   ['packages/ui-core/terminal-shell.js', 'apps/terminal/src/terminal-shell.js'],
   ['packages/ui-core/scanner-capture.js', 'apps/terminal/scanner-capture.js'],
+  ['packages/ui-core/format.js', 'apps/pda/ui-core-format.js'],
+  ['packages/ui-core/http.js', 'apps/pda/ui-core-http.js'],
+  ['packages/ui-core/dialog.js', 'apps/pda/ui-core-dialog.js'],
+  ['packages/ui-core/widgets.js', 'apps/pda/ui-core-widgets.js'],
+  ['packages/ui-core/workflows.js', 'apps/pda/ui-core-workflows.js'],
+  ['packages/ui-core/scanner-capture.js', 'apps/pda/scanner-capture.js'],
 ];
 
 const CSS_TARGETS = [
   'apps/web/style.css',
   'apps/terminal/style.css',
+  'apps/pda/style.css',
 ];
 
 const START_MARKER = '/* BEGIN UI-CORE TOKENS */';

@@ -2,7 +2,8 @@ import { BrowserTerminalRuntime } from './src/browser-runtime.js';
 import { ConsumablesWorkflow } from './src/consumables.js';
 import { esc, dtTehran } from './src/ui-core-format.js';
 import { getTerminalShell } from './src/terminal-shell.js';
-import { resolveApiBase } from './src/ui-core-http.js';
+import { resolveApiBase, withSubmitLock } from './src/ui-core-http.js';
+import { translateOperationalError } from './src/ui-core-workflows.js';
 
 const launch = document.createElement('button');
 launch.id = 'consumablesLaunch';
@@ -42,7 +43,7 @@ launch.onclick = async () => {
   };
 
   host.querySelector('#consumableId').onchange = () => details().catch((e) => message('خطا: ' + e.message));
-  host.querySelector('#consumableReceive').onclick = async () => {
+  host.querySelector('#consumableReceive').onclick = (e) => withSubmitLock(e.currentTarget, async () => {
     try {
       await flow.receive(host.querySelector('#consumableId').value, {
         quantity: host.querySelector('#consumableQuantity').value,
@@ -51,10 +52,10 @@ launch.onclick = async () => {
       });
       await render();
       message('دریافت ثبت و شمارش به‌روزرسانی شد');
-    } catch (e) {
-      message('خطا: ' + e.message);
+    } catch (err) {
+      message('خطا: ' + translateOperationalError(err));
     }
-  };
+  });
 
   await render().catch((e) => message('خطا: ' + e.message));
 };

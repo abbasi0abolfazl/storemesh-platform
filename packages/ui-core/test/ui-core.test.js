@@ -16,6 +16,36 @@ import { resolveApiBase, browserUuid, apiRequest, withSubmitLock } from '../http
 import { createNavigationHistory } from '../nav-history.js';
 import { bindScannerInputs } from '../scanner-capture.js';
 import { createTerminalShell } from '../terminal-shell.js';
+import {
+  scannerFieldHtml,
+  movableItemsSelectHtml,
+  weightMeasurementFieldHtml,
+  alertsTableHtml,
+  kpiCardsHtml,
+  pageIntroHtml,
+  liveServiceGridHtml,
+  terminalDeviceStatusBar,
+  zoneBarChartHtml,
+  capacityMeterHtml,
+  approvalFlowHtml,
+  filterToolbarHtml,
+  attestationBlockHtml,
+  openLedgerDialog,
+  listRowHtml,
+  manifestChecklistHtml,
+  taskCardListHtml,
+} from '../widgets.js';
+import {
+  translateOperationalError,
+  extractActiveZoneCodes,
+  prepareQcSubmission,
+  verifiedReprintScan,
+  submitVerifiedReprint,
+  SharedInternalTransferWorkflow,
+  validatePasswordChangeInput,
+  validateBadgeLoginInput,
+  renderTouchOptionsHtml,
+} from '../workflows.js';
 import { activeScales, resolveSelectedScale, stageBadgeInfo, scaleSelectOptionsHtml, captureScaleMeasurement } from '../scale-selector.js';
 import { buildFieldMarkup } from '../dialog.js';
 import { filterSelectOptions, filterItemsByProduct, renderReferenceOptionsHtml } from '../entity-select.js';
@@ -370,4 +400,109 @@ test('receiving ui-core modules: dynamic rows, dependent product filtering, meas
   );
   assert.equal(btn.disabled, false);
   assert.equal(btn.dataset.loading, undefined);
+});
+
+test('widgets render opaque ledger dialog, alerts, KPIs, hardware bar, checklists, and list rows', async () => {
+  const scan = scannerFieldHtml({ label: 'اسکن لیبل', validationType: 'label', multiline: true });
+  assert.match(scan, /data-scanner-input/);
+  assert.match(scan, /data-scan-type="label"/);
+  assert.match(scan, /<textarea/);
+
+  const movable = movableItemsSelectHtml({
+    items: [{ id: 'c1', code: 'BSK-1', itemType: 'CONTAINER', zone: 'SORTING' }],
+    selectedValue: 'CONTAINER:c1',
+  });
+  assert.match(movable, /value="CONTAINER:c1" selected/);
+
+  const weight = weightMeasurementFieldHtml({ purpose: 'PACKAGING', scaleRequired: true });
+  assert.match(weight, /data-measurement-purpose="PACKAGING"/);
+  assert.match(weight, /data-scale-required="true"/);
+
+  const alerts = alertsTableHtml([
+    { type: 'SHORTAGE', entityId: 'd1', severity: 'CRITICAL', status: 'OPEN' },
+  ]);
+  assert.match(alerts, /SHORTAGE/);
+  assert.match(alerts, /status bad/);
+
+  assert.match(kpiCardsHtml([['تست', 5, '✓', 'green']], { compact: true }), /kpis compact/);
+  assert.match(pageIntroHtml({ title: 'عنوان', chipText: '● آنلاین', chipTone: 'ok' }), /device-chip good/);
+  assert.match(liveServiceGridHtml({ outboxDead: 2, onlineDevices: 1, totalDevices: 3 }), /Dead Letter Alert/);
+  const hw = terminalDeviceStatusBar([{ type: 'SCALE', status: 'ACTIVE', presence: 'ONLINE' }]);
+  assert.equal(hw.find((x) => x.key === 'scale').ok, true);
+  assert.match(zoneBarChartHtml([{ zone: 'SORTING', weightKg: 12 }]), /SORTING/);
+  assert.match(capacityMeterHtml({ used: 25, capacity: 100 }), /width:25\.0%/);
+  assert.match(approvalFlowHtml(), /DRAFT/);
+  assert.match(filterToolbarHtml({ exportAction: 'inventory' }), /data-export="inventory"/);
+  assert.match(attestationBlockHtml({ roles: ['MANAGER'] }), /sm-attestation/);
+  assert.match(listRowHtml({ title: 'S1', subtitle: 'Z1', badge: 'OK' }), /sm-list-row/);
+  assert.match(
+    manifestChecklistHtml({ expectedCodes: ['PKG-1', 'PKG-2'], scannedCodes: ['PKG-1'] }),
+    /✓ PKG-1/,
+  );
+  assert.match(taskCardListHtml([{ id: 't1', title: 'Work', zone: 'Z1', status: 'OPEN' }], { compact: true }), /sm-list-row/);
+
+  const dlg = {
+    innerHTML: '',
+    shown: false,
+    removed: false,
+    setAttribute() {},
+    querySelectorAll: () => [{ onclick: null }],
+    showModal() { this.shown = true; },
+    close() {},
+    remove() { this.removed = true; },
+  };
+  await openLedgerDialog({
+    doc: { createElement: () => dlg, body: { append() {} } },
+    title: 'دفتر <گردش>',
+    sections: [{ title: 'تراکنش', headers: ['زمان', 'مقدار'], rows: ['<tr><td>1</td><td>2</td></tr>'] }],
+  });
+  assert.equal(dlg.shown, true);
+  assert.match(dlg.innerHTML, /sm-modal-card sm-ledger-card/);
+  assert.match(dlg.innerHTML, /data-close/);
+});
+
+test('workflows validate QC, reprint verification, badge PIN, transfers, errors, and zones', async () => {
+  assert.equal(translateOperationalError({ code: 'SHIPMENT_VEHICLE_REQUIRED' }), 'شناسه خودرو الزامی است');
+  assert.deepEqual(
+    extractActiveZoneCodes({ items: [{ code: 'Z1', status: 'ACTIVE' }, { code: 'Z2', status: 'INACTIVE' }] }, ['FALLBACK']),
+    ['Z1'],
+  );
+  assert.deepEqual(extractActiveZoneCodes({ items: [] }, ['FALLBACK']), ['FALLBACK']);
+
+  const qc = prepareQcSubmission(
+    { items: [{ code: 'C1', required: true }] },
+    [{ itemCode: 'C1', value: 'fail' }],
+    'APPROVED',
+  );
+  assert.equal(qc.responses[0].value, 'FAIL');
+  assert.ok(qc.warning.length > 0);
+
+  assert.throws(() => verifiedReprintScan('WRONG', 'LBL-1'), /مطابقت ندارد/);
+  let sentUrl = '';
+  await submitVerifiedReprint({
+    jobId: 'j1',
+    scannedValue: 'LBL-1',
+    expectedIdentity: 'LBL-1',
+    sessionId: 's1',
+    reason: 'damaged',
+    send: async (u) => { sentUrl = u; return { ok: true }; },
+  });
+  assert.equal(sentUrl, '/api/print-jobs/j1/retry');
+
+  assert.throws(() => validatePasswordChangeInput({ currentPassword: '1', newPassword: 'short', confirmPassword: 'short' }), /۸ کاراکتر/);
+  assert.deepEqual(validateBadgeLoginInput({ badgeCode: 'B1', pin: '123456', badgeVerified: true }), {
+    badgeCode: 'B1',
+    pin: '123456',
+  });
+  assert.match(renderTouchOptionsHtml(['COLD_ROOM'], { dataAttr: 'zone' }), /data-zone="COLD_ROOM"/);
+
+  const flow = new SharedInternalTransferWorkflow({
+    request: async () => ({ shipment: { id: 'sh-1' }, packages: [{ code: 'PK-1' }] }),
+    getSessionId: async () => 'sess-1',
+    scanner: { isVerified: () => true },
+    nextKey: () => 'k-1',
+  });
+  await flow.fetch('sh-1');
+  flow.scan({ value: 'PK-1' });
+  assert.deepEqual(flow.expected(), ['PK-1']);
 });
