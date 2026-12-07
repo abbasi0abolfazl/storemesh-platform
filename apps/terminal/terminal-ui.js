@@ -6,6 +6,9 @@ import{createNavigationHistory}from'./src/ui-core-nav.js';
 import{resolveApiBase}from'./src/ui-core-http.js';
 import{dtTehran,decodeJwtClaims,ROLE_LABELS_FA,roleLabel,faKg,esc}from'./src/ui-core-format.js';
 import{activeScales,resolveSelectedScale}from'./src/ui-core-scale.js';
+import{openConfirmDialog,openPromptDialog,openFormDialog}from'./src/ui-core-dialog.js';
+import{enhanceAllEntitySelects}from'./src/ui-core-select.js';
+import{EXCEPTIONAL_ROUTE_STATUSES,EXCEPTIONAL_DESTINATIONS,exceptionalPolicyFromConfigs,roleCanExceptionalOverride,buildExceptionalOverridePayload,buildPostConfirmBasketEditPayload}from'./src/ui-core-operations.js';
 
 const API=resolveApiBase(),$=s=>document.querySelector(s),runtime=new BrowserTerminalRuntime({baseUrl:API});
 let weight=12.5,selectedRole=null,delivery=null,baskets=[],catalog={supplierCode:[],product:[],grade:[],size:[]};
@@ -93,7 +96,9 @@ function renderBasketList(){
   $('#basketList').querySelectorAll('[data-edit-basket]').forEach(b=>b.onclick=()=>enterEditBasketMode(b.dataset.editBasket));
   $('#basketList').querySelectorAll('[data-delete-basket]').forEach(b=>b.onclick=async()=>{
     try{
-      const reason=prompt('دلیل حذف/لغو این سبد را ثبت کنید:')||'حذف توسط اپراتور ترمینال';
+      const reasonInput=await openPromptDialog({title:'حذف / لغو سبد دریافتی',label:'دلیل حذف/لغو این سبد را ثبت کنید',placeholder:'ثبت توسط اپراتور ترمینال'});
+      if(reasonInput===null)return;
+      const reason=reasonInput||'حذف توسط اپراتور ترمینال';
       await runtime.cancelReceivingBasket(b.dataset.deleteBasket,reason.trim());
       baskets=baskets.filter(x=>x.id!==b.dataset.deleteBasket);
       if($('#editingBatchId').value===b.dataset.deleteBasket)exitEditBasketMode();
@@ -108,11 +113,13 @@ async function renderCompletedBaskets(deliveryId){
   if(!listEl)return;
   const configs=await runtime.configurations().catch(()=>[]);
   const recCfg=configs.find(x=>x.scope==='RECEIVING'&&x.status==='ACTIVE')?.values||{};
+  const excPol=exceptionalPolicyFromConfigs(configs);
   const allowedRoles=Array.isArray(recCfg.postConfirmEditAllowedRoles)&&recCfg.postConfirmEditAllowedRoles.length?recCfg.postConfirmEditAllowedRoles:['RECEIVING_OPERATOR','STORAGE_OPERATOR','SUPERVISOR','MANAGER','ADMIN'];
   const requireReason=recCfg.requirePostConfirmEditReason===true;
   const myRoles=[...new Set([...(runtime.roles()||[]),selectedRole].filter(Boolean))];
   const canEdit=myRoles.includes('ADMIN')||myRoles.some(r=>allowedRoles.includes(r));
-  listEl.innerHTML=baskets.map((b,i)=>`<div class="basket-row"><div><b>#${i+1} ${esc(b.rootBatchCode||b.code)}</b><small>${esc(b.code)} · گرید ${esc(b.grade)} / ${esc(b.size)} · ${faKg(b.weightKg)} kg</small></div>${canEdit?`<button type="button" class="ghost" data-post-edit-basket="${esc(b.id)}">ویرایش پس از تأیید</button>`:''}</div>`).join('');
+  const canExceptional=roleCanExceptionalOverride(excPol,myRoles);
+  listEl.innerHTML=baskets.map((b,i)=>`<div class="basket-row"><div><b>#${i+1} ${esc(b.rootBatchCode||b.code)}</b><small>${esc(b.code)} · گرید ${esc(b.grade)} / ${esc(b.size)} · ${faKg(b.weightKg)} kg</small></div><div class="actions">${canEdit?`<button type="button" class="ghost" data-post-edit-basket="${esc(b.id)}">ویرایش پس از تأیید</button>`:''}${canExceptional?`<button type="button" class="secondary" data-terminal-exceptional-override="${esc(b.id)}">تغییر دستی (مبدا/مسیر/مقصد)</button>`:''}</div></div>`).join('');
   if(boxEl&&deliveryId){
     const scorecard=await runtime.deliveryFulfillment(deliveryId).catch(()=>null);
     if(scorecard){
@@ -123,28 +130,48 @@ async function renderCompletedBaskets(deliveryId){
   listEl.querySelectorAll('[data-post-edit-basket]').forEach(btn=>btn.onclick=async()=>{
     const item=baskets.find(x=>x.id===btn.dataset.postEditBasket);
     if(!item)return;
-    const grade=prompt('گرید جدید را وارد کنید (خالی یعنی بدون تغییر):',item.grade);
-    if(grade===null)return;
-    const wInput=prompt('وزن جدید (kg):',String(item.weightKg));
-    if(wInput===null)return;
-    const nextWeight=Number(wInput);
-    if(!(nextWeight>0)){status('وزن معتبر نیست');return}
-    const reason=prompt(`دلیل اصلاح (${requireReason?'الزامی':'اختیاری'}):`,'')||'';
-    if(requireReason&&!reason.trim()){status('طبق تنظیم مدیر، نوشتن دلیل اصلاح الزامی است');return}
+    const grades=(catalog.grade||[]).map(g=>({value:g.code,label:`${g.name} (${g.code})`}));
+    const v=await openFormDialog({
+      title:`ویرایش سبد تأییدشده ${item.code}`,
+      fields:[
+        grades.length?{name:'grade',label:'گرید جدید',type:'select',value:item.grade,options:grades,required:true}:{name:'grade',label:'گرید جدید',value:item.grade,required:true},
+        {name:'weightKg',label:'وزن جدید (kg)',type:'number',min:0.001,step:'0.001',value:item.weightKg,required:true},
+        {name:'reason',label:`دلیل اصلاح (${requireReason?'الزامی طبق تنظیم مدیر':'اختیاری'})`,required:requireReason},
+      ],
+    });
+    if(!v)return;
     try{
-      const updated=await runtime.editConfirmedReceivingBasket(item.id,{
-        product:item.product,
-        grade:grade.trim()||item.grade,
-        size:item.size,
-        weightKg:nextWeight,
-        reweigh:nextWeight!==item.weightKg,
-        containerId:item.containerId,
-        reason:reason.trim(),
-        scaleId:$('#scaleSelect')?.value||runtime.scaleId
-      });
+      const body=buildPostConfirmBasketEditPayload({item,grade:v.grade,weightKg:v.weightKg,reason:v.reason,scaleId:$('#scaleSelect')?.value||runtime.scaleId});
+      const updated=await runtime.editConfirmedReceivingBasket(item.id,body);
       baskets=baskets.map(x=>x.id===item.id?updated:x);
       await renderCompletedBaskets(deliveryId);
       status(`سبد ${updated.code} پس از تأیید اصلاح شد`);
+    }catch(err){status('خطا: '+err.message)}
+  });
+  listEl.querySelectorAll('[data-terminal-exceptional-override]').forEach(btn=>btn.onclick=async()=>{
+    const item=baskets.find(x=>x.id===btn.dataset.terminalExceptionalOverride);
+    if(!item)return;
+    const suppliers=(catalog.supplierCode||[]);
+    const zones=await runtime.masterData('zones').catch(()=>[]);
+    const v=await openFormDialog({
+      title:`تغییر دستی استثنایی — ${item.code}`,
+      fields:[
+        {name:'supplier',label:'تغییر تأمین‌کننده / مبدا (اختیاری)',type:'select',value:'',options:[{value:'',label:'بدون تغییر'},...suppliers.map(s=>({value:s.code,label:`${s.name} (${s.code})`}))]},
+        {name:'rootBatchCode',label:'اصلاح کد ریشه بچ (اختیاری)',value:''},
+        {name:'targetStatus',label:'پرش مرحله / مسیر فرآیند (اختیاری)',type:'select',value:'',options:[{value:'',label:'بدون تغییر'},...EXCEPTIONAL_ROUTE_STATUSES]},
+        {name:'targetZone',label:'زون مقصد مسیر (اختیاری)',type:'select',value:'',options:[{value:'',label:'خودکار بر اساس مرحله / بدون تغییر'},...zones.map(z=>({value:z.code,label:`${z.name} (${z.code})`}))]},
+        {name:'destination',label:'تغییر مقصد نهایی (اختیاری)',type:'select',value:'',options:[{value:'',label:'بدون تغییر'},...EXCEPTIONAL_DESTINATIONS]},
+        {name:'reason',label:`دلیل تغییر (${excPol.requireReason?'الزامی':'اختیاری'})`,required:excPol.requireReason},
+      ],
+      validate:vals=>(!vals.supplier&&!vals.rootBatchCode&&!vals.targetStatus&&!vals.targetZone&&!vals.destination)?'حداقل یکی از موارد مبدا، مسیر یا مقصد را مشخص کنید':null,
+    });
+    if(!v)return;
+    try{
+      const body=buildExceptionalOverridePayload(v);
+      const res=await runtime.exceptionalOverrideBatch(item.id,body);
+      if(res?.batch)baskets=baskets.map(x=>x.id===item.id?res.batch:x);
+      await renderCompletedBaskets(deliveryId);
+      status(res?.mode==='PENDING_APPROVAL'?'درخواست تغییر استثنایی برای تأیید ارسال شد':`تغییر استثنایی روی ${item.code} اعمال شد`);
     }catch(err){status('خطا: '+err.message)}
   });
 }
@@ -183,7 +210,7 @@ function handleBack(){
 
 const shell=getTerminalShell({doc:document,onBack:handleBack});
 
-async function loadCatalog(){const[suppliers,products,grades,sizes]=await Promise.all(['suppliers','products','grades','sizes'].map(x=>runtime.masterData(x)));catalog={supplierCode:suppliers,product:products,grade:grades,size:sizes};renderExpectedGradeRows();await loadScaleOptions()}
+async function loadCatalog(){const[suppliers,products,grades,sizes]=await Promise.all(['suppliers','products','grades','sizes'].map(x=>runtime.masterData(x)));catalog={supplierCode:suppliers,product:products,grade:grades,size:sizes};renderExpectedGradeRows();await loadScaleOptions();enhanceAllEntitySelects(document,{threshold:6})}
 function openPicker(name){const field=document.querySelector(`[name="${name}"]`),items=catalog[name]??[];$('#pickerTitle').textContent={supplierCode:'تأمین‌کننده',product:'محصول',grade:'گرید',size:'اندازه'}[name]??'انتخاب';$('#pickerOptions').innerHTML=pickerOptionsHtml(items);$('#pickerOptions').querySelectorAll('button').forEach(b=>b.onclick=()=>{field.value=b.dataset.value;document.querySelector(`[data-picker="${name}"]`).textContent=b.textContent;$('#picker').close()});$('#picker').showModal()}
 document.querySelectorAll('.picker-trigger').forEach(b=>b.onclick=()=>openPicker(b.dataset.picker));$('#closePicker').onclick=()=>$('#picker').close();
 $('#addExpectedGradeRow')?.addEventListener('click',()=>{const rows=readExpectedGradeWeights();renderExpectedGradeRows([...rows,{grade:'',weightKg:''}])});
@@ -198,10 +225,10 @@ async function chooseRole({recordHistory=true}={}){
   const tasks=await runtime.myTasks().catch(()=>[]);
   $('#taskOptions').innerHTML=taskOptionsHtml(tasks,taskActions);
   $('#taskOptions').querySelectorAll('[data-task]').forEach(b=>b.onclick=async()=>{await runtime.claimTask(b.dataset.task);status('وظیفه به شما تخصیص یافت');chooseRole()});
-  $('#taskOptions').querySelectorAll('[data-task-action]').forEach(b=>b.onclick=async()=>{const reason=['fail','pause'].includes(b.dataset.taskAction)?prompt('علت را ثبت کنید')||'ثبت توسط اپراتور':undefined;await runtime.transitionTask(b.dataset.taskId,b.dataset.taskAction,reason);status('وضعیت وظیفه ثبت شد');chooseRole()});
+  $('#taskOptions').querySelectorAll('[data-task-action]').forEach(b=>b.onclick=async()=>{const reason=['fail','pause'].includes(b.dataset.taskAction)?((await openPromptDialog({title:'ثبت علت تغییر وضعیت وظیفه',label:'علت'}))||'ثبت توسط اپراتور'):undefined;await runtime.transitionTask(b.dataset.taskId,b.dataset.taskAction,reason);status('وضعیت وظیفه ثبت شد');chooseRole()});
   $('#roleOptions').querySelectorAll('button').forEach(b=>b.onclick=async()=>{
     selectedRole=b.dataset.role;
-    if(!['RECEIVING_OPERATOR','ADMIN','MANAGER'].includes(selectedRole)){status(`گردش ${roleLabel(selectedRole)} هنوز روی این دستگاه فعال نیست`);return}
+    if(!['RECEIVING_OPERATOR','SUPERVISOR','ADMIN','MANAGER'].includes(selectedRole)){status(`گردش ${roleLabel(selectedRole)} هنوز روی این دستگاه فعال نیست`);return}
     await runtime.session(restore,selectedRole);
     await loadCatalog();
     show('deliveryScreen');

@@ -17,6 +17,15 @@ import { createNavigationHistory } from '../nav-history.js';
 import { bindScannerInputs } from '../scanner-capture.js';
 import { createTerminalShell } from '../terminal-shell.js';
 import { activeScales, resolveSelectedScale, stageBadgeInfo } from '../scale-selector.js';
+import { buildFieldMarkup } from '../dialog.js';
+import { filterSelectOptions } from '../entity-select.js';
+import {
+  exceptionalPolicyFromConfigs,
+  roleCanExceptionalOverride,
+  buildExceptionalOverridePayload,
+  buildPostConfirmBasketEditPayload,
+  normalizeReprintPayload,
+} from '../operations.js';
 
 const run = promisify(execFile);
 
@@ -221,4 +230,77 @@ test('synced ui-core copies in web and terminal match packages/ui-core', async (
   const webFormat = await readFile(new URL('../../../apps/web/ui-core-format.js', import.meta.url), 'utf8');
   const srcFormat = await readFile(new URL('../format.js', import.meta.url), 'utf8');
   assert.equal(webFormat, srcFormat);
+});
+
+test('dialog field markup escapes unsafe HTML and entity-select filter narrows matching items', () => {
+  const selectHtml = buildFieldMarkup({
+    name: 'supplier',
+    label: '<تامین‌کننده>',
+    type: 'select',
+    value: 'S2',
+    options: [
+      { value: 'S1', label: 'باغ شمال' },
+      { value: 'S2', label: 'باغ <جنوب>' },
+    ],
+  });
+  assert.match(selectHtml, /&lt;تامین‌کننده&gt;/);
+  assert.match(selectHtml, /value="S2" selected>باغ &lt;جنوب&gt;</);
+
+  const filtered = filterSelectOptions(
+    [
+      { value: 'SUP-01', label: 'شالیزار گیلان' },
+      { value: 'SUP-02', label: 'باغ لاهیجان' },
+    ],
+    'لاهیج',
+  );
+  assert.equal(filtered[0].matched, false);
+  assert.equal(filtered[1].matched, true);
+});
+
+test('shared operations helpers build exceptional overrides, post-confirm edits, and policy checks', () => {
+  const policy = exceptionalPolicyFromConfigs([
+    {
+      scope: 'EXCEPTIONAL_OVERRIDES',
+      status: 'ACTIVE',
+      values: {
+        allowedRoles: ['MANAGER', 'SUPERVISOR', 'SORTING_OPERATOR'],
+        requireTwoStepApproval: true,
+        approvalRoles: ['ADMIN', 'MANAGER'],
+        requireReason: false,
+        raiseExceptionAlert: true,
+        includeInAlertReport: false,
+      },
+    },
+  ]);
+  assert.equal(roleCanExceptionalOverride(policy, ['SORTING_OPERATOR']), true);
+  assert.equal(roleCanExceptionalOverride(policy, ['VIEWER']), false);
+
+  const payload = buildExceptionalOverridePayload({
+    supplier: 'SUP-9',
+    targetStatus: 'WASHED',
+    targetZone: 'WASHING',
+    destination: 'DRYING',
+    reason: '',
+  });
+  assert.deepEqual(payload, {
+    origin: { supplier: 'SUP-9' },
+    route: { targetStatus: 'WASHED', targetZone: 'WASHING' },
+    destination: 'DRYING',
+    reason: '',
+  });
+
+  const editPayload = buildPostConfirmBasketEditPayload({
+    item: { product: 'TEA', grade: 'A', size: 'L', weightKg: 10, containerId: 'c-1' },
+    grade: 'B',
+    weightKg: 12.5,
+    reason: 'اصلاح',
+    scaleId: 'sc-1',
+  });
+  assert.equal(editPayload.reweigh, true);
+  assert.equal(editPayload.grade, 'B');
+
+  assert.deepEqual(
+    normalizeReprintPayload({ labelId: 'lb-1', reasonCode: 'printer_error', printerId: 'pr-1' }),
+    { labelId: 'lb-1', reasonCode: 'PRINTER_ERROR', printerId: 'pr-1' },
+  );
 });

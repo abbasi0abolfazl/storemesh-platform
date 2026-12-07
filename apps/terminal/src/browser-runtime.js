@@ -21,5 +21,6 @@ export class BrowserTerminalRuntime{
   async cancelReceivingBasket(batchId,reason){return this.request(`/api/batches/${batchId}/cancel-receiving`,{method:'POST',key:this.key(),body:{sessionId:await this.session(),reason}})}
   async configurations(){return(await this.request('/api/configurations')).items??[]}
   async deliveryFulfillment(deliveryId){return this.request(`/api/deliveries/${deliveryId}/fulfillment`)}
+  async exceptionalOverrideBatch(batchId,payload){return this.request(`/api/batches/${batchId}/exceptional-override`,{method:'POST',key:this.key(),body:payload})}
   async editConfirmedReceivingBasket(batchId,{weightKg,reweigh=false,reason='',containerId,scaleId,...values}){const sessionId=await this.session(),payload={...values,sessionId,reason};if(reweigh&&Number(weightKg)>0){const measurement=await this.request('/api/measurements',{method:'POST',key:this.key(),body:{sessionId,scaleId:scaleId||this.scaleId,purpose:'RECEIVING',rawReadingKg:weightKg,...(containerId?{containerId}:{}),requireContainer:!!containerId}});payload.measurementId=measurement.id}else if(Number(weightKg)>0){payload.weightKg=Number(weightKg)}return this.request(`/api/receiving/baskets/${batchId}/post-confirm-edit`,{method:'POST',key:this.key(),body:payload})}
 }
