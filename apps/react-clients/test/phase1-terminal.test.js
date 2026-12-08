@@ -88,3 +88,13 @@ test('Terminal exports the exact 13 Figma stations without subtitles or unasked-
   assert.equal(/اقلام مصرفی|کنترل کیفیت|جابجایی و انتقال/.test(stationsSrc), false);
   assert.equal(/station\.description/.test(selectorSrc), false);
 });
+
+test('TerminalApp provides stage-aware Back button returning to previous step without browser history', () => {
+  const terminalAppSrc = fs.readFileSync(path.join(srcDir, 'terminal', 'TerminalApp.tsx'), 'utf8');
+  const receivingSrc = fs.readFileSync(path.join(srcDir, 'terminal', 'stations', 'ReceivingStation.tsx'), 'utf8');
+  assert.match(terminalAppSrc, /→ بازگشت/);
+  assert.match(terminalAppSrc, /onClick=\{handleStepBack\}/);
+  assert.equal(/history\.back\(/.test(terminalAppSrc), false);
+  assert.match(receivingSrc, /onRegisterStepBack/);
+  assert.match(receivingSrc, /viewingDeliveryStep/);
+});

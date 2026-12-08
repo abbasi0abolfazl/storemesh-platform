@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../core/auth';
 import { roleLabel, translateOperationalError } from '../core/format';
 import { ScaleProvider, useLiveScale } from '../core/scale';
@@ -33,12 +33,27 @@ function TerminalWorkspace() {
   const [pwMsg, setPwMsg] = useState('');
   const [capturing, setCapturing] = useState(false);
   const [captureBanner, setCaptureBanner] = useState('');
+  const stepBackHandlerRef = useRef<(() => boolean) | null>(null);
+  const registerStepBack = useCallback((fn: (() => boolean) | null) => {
+    stepBackHandlerRef.current = fn;
+  }, []);
 
   const selectedDef = TERMINAL_STATIONS.find((s) => s.id === station);
 
   useEffect(() => {
     setScaleStation(selectedDef?.scalePurpose || '');
   }, [selectedDef?.scalePurpose, setScaleStation]);
+
+  useEffect(() => {
+    stepBackHandlerRef.current = null;
+  }, [station]);
+
+  const handleStepBack = () => {
+    if (stepBackHandlerRef.current && stepBackHandlerRef.current()) {
+      return;
+    }
+    setStation(null);
+  };
 
   const handleSelectStation = (next: TerminalStationId, scanCode = '') => {
     setInitialScanCode(scanCode);
@@ -140,13 +155,22 @@ function TerminalWorkspace() {
             </span>
           )}
           {token && station && (
-            <button
-              type="button"
-              onClick={() => setStation(null)}
-              className="rounded-lg border border-[#78a99a] px-4 py-2 text-[12px] font-bold text-white hover:bg-white/10"
-            >
-              انتخاب ایستگاه دیگر
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleStepBack}
+                className="rounded-lg border border-[#c6a45c]/70 bg-white/10 px-3.5 py-2 text-[12px] font-bold text-white hover:bg-white/20"
+              >
+                → بازگشت
+              </button>
+              <button
+                type="button"
+                onClick={() => setStation(null)}
+                className="rounded-lg border border-[#78a99a] px-4 py-2 text-[12px] font-bold text-white hover:bg-white/10"
+              >
+                انتخاب ایستگاه دیگر
+              </button>
+            </>
           )}
           {token && (
             <>
@@ -189,7 +213,13 @@ function TerminalWorkspace() {
             </div>
           )}
           <div className="min-h-0 flex-1 overflow-auto">
-            {station === 'receiving' && <ReceivingStation initialScanCode={initialScanCode} terminalMode />}
+            {station === 'receiving' && (
+              <ReceivingStation
+                initialScanCode={initialScanCode}
+                terminalMode
+                onRegisterStepBack={registerStepBack}
+              />
+            )}
             {station === 'sorting-entry' && <SortingEntryStation />}
             {station === 'sorting-exit' && <SortingExitStation />}
             {station === 'wash-entry' && <WashEntryStation />}

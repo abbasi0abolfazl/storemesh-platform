@@ -15,9 +15,11 @@ interface ExpectedRow {
 export function ReceivingStation({
   initialScanCode = '',
   terminalMode: _terminalMode = false,
+  onRegisterStepBack,
 }: {
   initialScanCode?: string;
   terminalMode?: boolean;
+  onRegisterStepBack?: (handler: (() => boolean) | null) => void;
 }) {
   const { api, claims, sessionId, ensureSession } = useAuth();
   const { weightKg, setActiveCode, captureMeasurement, refreshDevices } = useLiveScale();
@@ -63,6 +65,7 @@ export function ReceivingStation({
   const [overrideStatus, setOverrideStatus] = useState('QUARANTINED');
   const [overrideDest, setOverrideDest] = useState('');
   const [overrideReason, setOverrideReason] = useState('');
+  const [viewingDeliveryStep, setViewingDeliveryStep] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -171,6 +174,48 @@ export function ReceivingStation({
     const ids = new Set((currentShownDelivery.baskets || []).map((b: any) => b.batchId || b.id));
     return inventory.filter((item) => item.deliveryId === currentShownDelivery.id || ids.has(item.id));
   }, [currentShownDelivery, inventory]);
+
+  useEffect(() => {
+    if (!onRegisterStepBack) return;
+    onRegisterStepBack(() => {
+      if (postConfirmBasket) {
+        setPostConfirmBasket(null);
+        return true;
+      }
+      if (overrideBasket) {
+        setOverrideBasket(null);
+        return true;
+      }
+      if (editingExpected) {
+        setEditingExpected(false);
+        return true;
+      }
+      if (editingBasketId) {
+        setEditingBasketId('');
+        return true;
+      }
+      if (completedDelivery) {
+        setCompletedDeliveryId('');
+        setFulfillment(null);
+        return true;
+      }
+      if (activeDelivery && activeDelivery.status === 'OPEN' && !viewingDeliveryStep) {
+        setViewingDeliveryStep(true);
+        return true;
+      }
+      return false;
+    });
+    return () => onRegisterStepBack(null);
+  }, [
+    onRegisterStepBack,
+    postConfirmBasket,
+    overrideBasket,
+    editingExpected,
+    editingBasketId,
+    completedDelivery,
+    activeDelivery,
+    viewingDeliveryStep,
+  ]);
 
   const availableReceivingBaskets = useMemo(
     () =>
@@ -287,6 +332,7 @@ export function ReceivingStation({
       });
       setCompletedDeliveryId('');
       setFulfillment(null);
+      setViewingDeliveryStep(false);
       setActiveDeliveryId(created.id);
       setNotice({ tone: 'success', text: `تحویل ${created.code} با موفقیت باز شد.` });
       await loadAll();
@@ -305,6 +351,7 @@ export function ReceivingStation({
       const sid = await ensureSession();
       await api.cancelDelivery(activeDelivery.id, { sessionId: sid, reason: 'لغو پیش از ثبت سبد برای اصلاح تأمین‌کننده' });
       setActiveDeliveryId('');
+      setViewingDeliveryStep(false);
       setEditingExpected(false);
       setNotice({ tone: 'info', text: 'تحویل باز لغو شد.' });
       await loadAll();
@@ -661,8 +708,48 @@ export function ReceivingStation({
             )}
           </div>
         </Card>
-      ) : !activeDelivery || activeDelivery.status !== 'OPEN' ? (
+      ) : !activeDelivery || activeDelivery.status !== 'OPEN' || viewingDeliveryStep ? (
         <div className="space-y-4">
+          {viewingDeliveryStep && activeDelivery && activeDelivery.status === 'OPEN' && (
+            <Card className="border-[#b8d8cc] bg-[#f4fbf7] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="text-[11px] font-bold text-[#148057]">تحویل باز حفظ‌شده (مرحله ۱ از ۲)</span>
+                  <h2 className="text-[16px] font-extrabold text-[#17342d]">
+                    {activeDelivery.code} · {activeDelivery.supplierName || activeDelivery.supplierCode}
+                  </h2>
+                  <p className="mt-1 text-[12px] text-[#5c726b]">
+                    سبدهای ثبت‌شده: <b className="font-mono text-[#17342d]">{faKg(deliveryBaskets.length)}</b>
+                    {' · '}مجموع مورد انتظار: <b className="font-mono text-[#17342d]">{faKg(activeDelivery.expectedTotalKg || 0)} kg</b>
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ActionButton onClick={() => setViewingDeliveryStep(false)}>
+                    ادامه توزین این تحویل
+                  </ActionButton>
+                  <ActionButton
+                    secondary
+                    onClick={() => {
+                      setViewingDeliveryStep(false);
+                      openInlineExpectedEditor();
+                    }}
+                  >
+                    ویرایش وزن/گرید مورد انتظار
+                  </ActionButton>
+                  {deliveryBaskets.length === 0 && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleCancelOpenDelivery}
+                      className="h-10 rounded-xl border border-[#efc4c4] bg-white px-3.5 text-[12px] font-bold text-[#b84242] hover:bg-[#fff5f5] disabled:opacity-50"
+                    >
+                      لغو تحویل باز و تغییر تأمین‌کننده
+                    </button>
+                  )}
+                </div>
+              </div>
+            </Card>
+          )}
           <Card className="p-5">
             <h2 className="text-[16px] font-extrabold text-[#18302a]">مشخصات محموله</h2>
             <p className="mt-1 text-[12px] text-[#718079]">
