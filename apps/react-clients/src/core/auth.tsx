@@ -1,12 +1,12 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { createSiteApi, decodeJwtClaims, resolveApiBase, type JwtClaims, type SiteApiClient } from './api';
 
-const TOKEN_KEY = 'storemesh_terminal_token';
+const DEFAULT_TOKEN_KEY = 'storemesh_terminal_token';
 const DEVICE_KEY = 'storemesh_device_id';
 
-function readStoredToken(): string {
+function readStoredToken(storageKey: string): string {
   try {
-    return sessionStorage.getItem(TOKEN_KEY) || '';
+    return sessionStorage.getItem(storageKey) || '';
   } catch {
     return '';
   }
@@ -41,8 +41,14 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [token, setToken] = useState<string>(() => readStoredToken());
+export function AuthProvider({
+  children,
+  storageKey = DEFAULT_TOKEN_KEY,
+}: {
+  children: React.ReactNode;
+  storageKey?: string;
+}) {
+  const [token, setToken] = useState<string>(() => readStoredToken(storageKey));
   const [deviceId] = useState<string>(() => readOrCreateDeviceId());
   const [sessionId, setSessionId] = useState<string>('');
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
@@ -62,12 +68,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     tokenRef.current = nextToken;
     setToken(nextToken);
     try {
-      if (nextToken) sessionStorage.setItem(TOKEN_KEY, nextToken);
-      else sessionStorage.removeItem(TOKEN_KEY);
+      if (nextToken) sessionStorage.setItem(storageKey, nextToken);
+      else sessionStorage.removeItem(storageKey);
     } catch {
       // ignore storage errors
     }
-  }, []);
+  }, [storageKey]);
 
   const login = useCallback(async (username: string, password: string) => {
     const res = await api.login(username.trim(), password, deviceId);

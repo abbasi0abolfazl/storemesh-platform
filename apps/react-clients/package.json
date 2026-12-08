@@ -6,9 +6,12 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "dev:terminal": "vite --port 8081",
+    "dev:web": "vite --port 8080",
+    "dev:pda": "vite --port 8082",
     "build:terminal": "node scripts/build-target.mjs terminal",
     "build:web": "node scripts/build-target.mjs web",
     "build:pda": "node scripts/build-target.mjs pda",
+    "build:all": "node scripts/build-target.mjs all",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

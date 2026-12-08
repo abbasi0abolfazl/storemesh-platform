@@ -111,17 +111,29 @@ services:
     depends_on: {cloud-db: {condition: service_healthy}}
     ports: ["4000:4000"]
   web:
-    build: ../apps/web
+    build:
+      context: ../apps/react-clients
+      dockerfile: Dockerfile
+      args:
+        BUILD_TARGET: web
     ports: ["8080:80"]
     depends_on:
       iran-site: {condition: service_started}
   terminal-ui:
-    build: ../apps/terminal
+    build:
+      context: ../apps/react-clients
+      dockerfile: Dockerfile
+      args:
+        BUILD_TARGET: terminal
     ports: ["8081:80"]
     depends_on:
       iran-site: {condition: service_started}
   pda-ui:
-    build: ../apps/pda
+    build:
+      context: ../apps/react-clients
+      dockerfile: Dockerfile
+      args:
+        BUILD_TARGET: pda
     ports: ["8082:80"]
     depends_on:
       iran-site: {condition: service_started}

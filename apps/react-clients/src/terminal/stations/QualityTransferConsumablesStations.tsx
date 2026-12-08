@@ -286,7 +286,7 @@ export function ConsumablesStation() {
     setBusy(true);
     setNotice(null);
     try {
-      await api.receiveConsumable(selectedId, { qty: Number(qty), note });
+      await api.receiveConsumable(selectedId, { quantity: Number(qty), source: note.trim() || 'دریافت ایستگاهی' });
       setQty('');
       setNote('');
       setNotice({ tone: 'success', text: 'ورود قلم مصرفی با موفقیت ثبت شد.' });

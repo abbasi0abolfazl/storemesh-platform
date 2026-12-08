@@ -143,9 +143,15 @@ async function startAll() {
     r();
   }));
 
-  // 3. Serve StoreMesh Web Client
-  const webDir = path.join(appsDir, 'web');
+  // 3. Serve StoreMesh Web Client (prefer React Production build if present)
+  const reactWebDist = path.join(appsDir, 'react-clients', 'dist', 'web');
+  const webDir = fs.existsSync(path.join(reactWebDist, 'index.html'))
+    ? reactWebDist
+    : path.join(appsDir, 'web');
   const { server: webServer, port: webPort } = await serveStatic(webDir, [Number(process.env.WEB_PORT || 8080), 18080, 5180], 'Web Client');
+  if (webDir === reactWebDist) {
+    console.log('[Web Client]   Serving React Production build from apps/react-clients/dist/web');
+  }
 
   // 4. Serve Terminal Client (prefer React Production build if present)
   const reactTerminalDist = path.join(appsDir, 'react-clients', 'dist', 'terminal');
@@ -157,9 +163,15 @@ async function startAll() {
     console.log('[Terminal UI]  Serving React Production build from apps/react-clients/dist/terminal');
   }
 
-  // 5. Serve PDA Client
-  const pdaDir = path.join(appsDir, 'pda');
+  // 5. Serve PDA Client (prefer React Production build if present)
+  const reactPdaDist = path.join(appsDir, 'react-clients', 'dist', 'pda');
+  const pdaDir = fs.existsSync(path.join(reactPdaDist, 'index.html'))
+    ? reactPdaDist
+    : path.join(appsDir, 'pda');
   const { server: pdaServer, port: pdaPort } = await serveStatic(pdaDir, [Number(process.env.PDA_PORT || 8082), 18082, 5182], 'PDA UI');
+  if (pdaDir === reactPdaDist) {
+    console.log('[PDA UI]       Serving React Production build from apps/react-clients/dist/pda');
+  }
 
   // Allow bound browser origins in site-server CORS dynamically
   const origins = new Set(String(process.env.CORS_ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean));

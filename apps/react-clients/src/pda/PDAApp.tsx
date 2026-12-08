@@ -1,0 +1,601 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../core/auth';
+import { isLocalTestHost } from '../core/env';
+import { dtTehran, faKg, roleLabel, statusLabel, translateOperationalError } from '../core/format';
+import { useScannerField } from '../core/scanner';
+import { ScannerInput } from '../shared/ScannerInput';
+import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatusBadge } from '../shared/UIPrimitives';
+import { enqueueMutation, flushQueue, loadQueue, removeQueued, type QueuedMutation } from './offlineQueue';
+
+type PDAScreen = 'scan' | 'tasks' | 'inventory' | 'shipping' | 'consumables' | 'transfer' | 'queue';
+
+function PDALogin() {
+  const { login, loginBadge } = useAuth();
+  const showLocalHint = isLocalTestHost();
+  const [tab, setTab] = useState<'password' | 'badge'>('password');
+  const [username, setUsername] = useState(showLocalHint ? 'operator' : '');
+  const [password, setPassword] = useState(showLocalHint ? 'operator-demo' : '');
+  const badgeScanner = useScannerField('');
+  const [pin, setPin] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const submitPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await login(username, password);
+    } catch (err) {
+      setError(translateOperationalError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitBadge = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await loginBadge(badgeScanner.value.trim(), pin);
+    } catch (err) {
+      setError(translateOperationalError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#0d2b24] p-4" dir="rtl">
+      <div className="w-full max-w-sm space-y-5 rounded-3xl bg-[#133a31] p-6 shadow-2xl">
+        <div className="flex flex-col items-center gap-2 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#c6a45c] text-[18px] font-extrabold text-white">
+            SM
+          </div>
+          <div className="text-[11px] tracking-widest text-[#adc8bf]">STOREMESH PDA</div>
+          <h1 className="text-[20px] font-extrabold text-white">ورود اپراتور سیار</h1>
+        </div>
+
+        <Card className="p-4">
+          <div className="mb-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setTab('password')}
+              className={`rounded-xl py-2 text-[12px] font-bold ${tab === 'password' ? 'bg-[#176b50] text-white' : 'bg-[#eef4f1] text-[#425b52]'}`}
+            >
+              رمز عبور
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('badge')}
+              className={`rounded-xl py-2 text-[12px] font-bold ${tab === 'badge' ? 'bg-[#176b50] text-white' : 'bg-[#eef4f1] text-[#425b52]'}`}
+            >
+              کارت پرسنلی
+            </button>
+          </div>
+
+          {error && <div className="mb-3"><NoticeBanner tone="error">{error}</NoticeBanner></div>}
+
+          {tab === 'password' ? (
+            <form onSubmit={submitPassword} className="space-y-3">
+              <input value={username} onChange={(e) => setUsername(e.target.value)} required placeholder="نام کاربری" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[13px]" />
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="رمز عبور" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[13px]" />
+              <ActionButton type="submit" disabled={busy} fullWidth>{busy ? 'در حال ورود...' : 'ورود به سیستم'}</ActionButton>
+              {showLocalHint && <p className="text-center text-[11px] text-[#718079]">حساب توسعه: operator / operator-demo</p>}
+            </form>
+          ) : (
+            <form onSubmit={submitBadge} className="space-y-3">
+              <ScannerInput label="اسکن کارت پرسنلی" scanner={badgeScanner} required />
+              <input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} required placeholder="PIN شش‌رقمی" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[13px]" />
+              <ActionButton type="submit" disabled={busy} fullWidth>{busy ? 'در حال بررسی...' : 'ورود با کارت و PIN'}</ActionButton>
+            </form>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export function PDAApp() {
+  const { token, claims, selectedRole, setSelectedRole, ensureSession, api, changePassword, logout } = useAuth();
+  const [screen, setScreen] = useState<PDAScreen>('scan');
+  const [online, setOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [queue, setQueue] = useState<QueuedMutation[]>(() => loadQueue());
+  const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Shared PDA state loaded from site-server
+  const [containers, setContainers] = useState<any[]>([]);
+  const [zones, setZones] = useState<any[]>([]);
+  const [inventory, setInventory] = useState<any[]>([]);
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [shipments, setShipments] = useState<any[]>([]);
+  const [consumables, setConsumables] = useState<any[]>([]);
+  const [transfers, setTransfers] = useState<any[]>([]);
+
+  // Screen-specific controls
+  const scanField = useScannerField('');
+  const [traceMatch, setTraceMatch] = useState<any>(null);
+  const [quickMoveZone, setQuickMoveZone] = useState('');
+  const [invSearch, setInvSearch] = useState('');
+  const [selectedShipId, setSelectedShipId] = useState('');
+  const cartonScanner = useScannerField('');
+  const [consId, setConsId] = useState('');
+  const [consQty, setConsQty] = useState('');
+  const [consSource, setConsSource] = useState('');
+  const transferScanner = useScannerField('');
+  const [transferZone, setTransferZone] = useState('');
+  const [transferReason, setTransferReason] = useState('');
+  const [showPwdModal, setShowPwdModal] = useState(false);
+  const [curPwd, setCurPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+
+  const refreshOnline = useCallback(async () => {
+    try {
+      await api.health();
+      setOnline(true);
+    } catch {
+      setOnline(false);
+    }
+  }, [api]);
+
+  const loadAll = useCallback(async () => {
+    if (!token || !selectedRole) return;
+    try {
+      const sid = await ensureSession(selectedRole);
+      const [cont, zn, inv, tsk, sh, cons, tr] = await Promise.all([
+        api.containers().catch(() => []),
+        api.masterData('zones').catch(() => []),
+        api.inventory().catch(() => []),
+        api.myTasks(sid).catch(() => []),
+        api.shipments().catch(() => []),
+        api.consumables().catch(() => []),
+        api.internalTransfers().catch(() => []),
+      ]);
+      setContainers(cont);
+      setZones(zn);
+      setInventory(inv);
+      setTasks(tsk);
+      setShipments(sh);
+      setConsumables(cons.filter((x: any) => x.status !== 'INACTIVE'));
+      setTransfers(tr);
+      setQuickMoveZone((prev) => prev || zn[0]?.code || '');
+      setTransferZone((prev) => prev || zn[0]?.code || '');
+      setSelectedShipId((prev) => prev || sh[0]?.id || '');
+      setConsId((prev) => prev || cons[0]?.id || '');
+      setOnline(true);
+    } catch {
+      setOnline(false);
+    }
+  }, [api, ensureSession, selectedRole, token]);
+
+  useEffect(() => {
+    const onUp = () => refreshOnline();
+    const onDown = () => setOnline(false);
+    window.addEventListener('online', onUp);
+    window.addEventListener('offline', onDown);
+    return () => {
+      window.removeEventListener('online', onUp);
+      window.removeEventListener('offline', onDown);
+    };
+  }, [refreshOnline]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  if (!token) {
+    return <PDALogin />;
+  }
+
+  const roles = claims.roles?.length ? claims.roles : ['OPERATOR'];
+  if (!selectedRole) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#0d2b24] p-4" dir="rtl">
+        <div className="w-full max-w-sm overflow-hidden rounded-3xl border border-[#1d4f40] bg-[#f4f7f5] shadow-2xl">
+          <div className="bg-[#0f382f] px-5 py-4 text-white">
+            <div className="text-[11px] text-[#adc8bf]">STOREMESH PDA</div>
+            <h1 className="text-[18px] font-extrabold">انتخاب نقش عملیاتی</h1>
+          </div>
+          <div className="space-y-3 p-4">
+            <p className="text-[12px] text-[#718079]">نقش خود را برای این شیفت انتخاب کنید:</p>
+            {roles.map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={async () => {
+                  try {
+                    await ensureSession(r);
+                    setSelectedRole(r);
+                    setScreen('scan');
+                  } catch (err) {
+                    setNotice({ tone: 'error', text: translateOperationalError(err) });
+                  }
+                }}
+                className="w-full rounded-2xl border border-[#dce6e1] bg-white p-4 text-right transition hover:border-[#35a17b]"
+              >
+                <div className="text-[14px] font-extrabold text-[#17342d]">{roleLabel(r)}</div>
+                <div className="mt-0.5 font-mono text-[11px] text-[#718079]">{r}</div>
+              </button>
+            ))}
+            <button type="button" onClick={logout} className="w-full rounded-xl border border-[#efc4c4] bg-white py-2.5 text-[12px] font-bold text-[#b84242]">
+              خروج
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const mutateOrQueue = async (
+    label: string,
+    method: 'POST' | 'PATCH' | 'DELETE',
+    path: string,
+    body: unknown,
+    successMsg: string,
+  ) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api.request(path, { method, body });
+      setNotice({ tone: 'success', text: successMsg });
+      await loadAll();
+    } catch (err: any) {
+      if (!navigator.onLine || err?.name === 'TypeError') {
+        const next = enqueueMutation(label, method, path, body);
+        setQueue(next);
+        setOnline(false);
+        setNotice({ tone: 'warn', text: `اتصال قطع است؛ عملیات «${label}» در صف آفلاین ذخیره شد.` });
+      } else {
+        setNotice({ tone: 'error', text: translateOperationalError(err) });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleScanLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scanField.value.trim()) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const found = await api.traceSearch(scanField.value.trim());
+      setTraceMatch(found);
+    } catch (err) {
+      setNotice({ tone: 'error', text: translateOperationalError(err) });
+      setTraceMatch(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const tabs: Array<{ id: PDAScreen; label: string; icon: string }> = [
+    { id: 'scan', label: 'اسکن', icon: '⌗' },
+    { id: 'tasks', label: 'کارها', icon: '☑' },
+    { id: 'inventory', label: 'موجودی', icon: '⊟' },
+    { id: 'shipping', label: 'ارسال', icon: '▤' },
+    { id: 'consumables', label: 'مصرفی', icon: '◫' },
+    { id: 'transfer', label: 'انتقال', icon: '⇄' },
+  ];
+
+  const filteredInv = invSearch.trim()
+    ? inventory.filter((b) => [b.code, b.product, b.zone, b.grade].some((v) => String(v || '').toLowerCase().includes(invSearch.trim().toLowerCase())))
+    : inventory;
+
+  const totalInvKg = inventory.reduce((sum, b) => sum + Number(b.weightKg || 0), 0);
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#0d2b24] sm:p-4" dir="rtl">
+      <div className="flex h-screen w-full flex-col overflow-hidden bg-[#f4f7f5] sm:h-[780px] sm:max-w-sm sm:rounded-3xl sm:border sm:border-[#1d4f40] sm:shadow-2xl">
+        <header className="shrink-0 bg-[#0f382f] px-4 py-3 text-white">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[10px] text-[#adc8bf]">STOREMESH PDA · {roleLabel(selectedRole)}</div>
+              <div className="text-[15px] font-extrabold">{claims.name || claims.username}</div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${online ? 'bg-[#176b50] text-[#c9f7e4]' : 'bg-[#6b2020] text-[#ffdada]'}`}>
+                {online ? '● آنلاین' : '○ آفلاین'}
+              </span>
+              <button type="button" onClick={() => setShowPwdModal(true)} className="rounded-lg bg-[#194f41] px-2 py-1 text-[10px]">رمز</button>
+              <button type="button" onClick={logout} className="rounded-lg bg-[#5b2323] px-2 py-1 text-[10px]">خروج</button>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 space-y-3 overflow-auto p-3.5">
+          {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+
+          {screen === 'scan' && (
+            <div className="space-y-3">
+              <Card className="p-4">
+                <h2 className="mb-2 text-[14px] font-extrabold text-[#17342d]">اسکن QR و استعلام</h2>
+                <form onSubmit={handleScanLookup} className="space-y-3">
+                  <ScannerInput label="اسکن کد ظرف / بچ / بسته" scanner={scanField} required devSuggestedCode={containers[0]?.code} />
+                  <ActionButton type="submit" disabled={busy} fullWidth>بررسی کد</ActionButton>
+                </form>
+              </Card>
+
+              {traceMatch && (
+                <Card className="p-4 text-[12px]">
+                  <div className="flex justify-between">
+                    <b>{traceMatch.matchedObject?.code || traceMatch.matchedObject?.id}</b>
+                    <StatusBadge text={traceMatch.matchedObject?.type || 'OBJECT'} tone="good" />
+                  </div>
+                  {traceMatch.matchedObject?.type === 'CONTAINER' && (
+                    <div className="mt-3 space-y-2 border-t border-[#edf2ef] pt-2">
+                      <select value={quickMoveZone} onChange={(e) => setQuickMoveZone(e.target.value)} className="h-10 w-full rounded-xl border border-[#cbd9d3] px-2.5 text-[12px]">
+                        {zones.map((z) => <option key={z.code} value={z.code}>{z.name || z.code}</option>)}
+                      </select>
+                      <ActionButton
+                        disabled={busy}
+                        fullWidth
+                        onClick={async () => {
+                          const sid = await ensureSession(selectedRole);
+                          await mutateOrQueue(
+                            `انتقال ${traceMatch.matchedObject.code}`,
+                            'POST',
+                            `/api/containers/${encodeURIComponent(traceMatch.matchedObject.id)}/move`,
+                            { zone: quickMoveZone, destinationZoneCode: quickMoveZone, scannedContainerId: traceMatch.matchedObject.id, sessionId: sid },
+                            `ظرف به ${quickMoveZone} منتقل شد.`,
+                          );
+                        }}
+                      >
+                        انتقال ظرف به زون
+                      </ActionButton>
+                    </div>
+                  )}
+                </Card>
+              )}
+            </div>
+          )}
+
+          {screen === 'tasks' && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[14px] font-extrabold">کارهای من ({faKg(tasks.length)})</h2>
+                <button type="button" onClick={loadAll} className="text-[11px] font-bold text-[#176b50]">↻ بروزرسانی</button>
+              </div>
+              {tasks.length === 0 ? <EmptyState>کاری برای این نقش یافت نشد.</EmptyState> : tasks.map((t) => (
+                <Card key={t.id} className="p-3.5 text-[12px]">
+                  <div className="flex justify-between">
+                    <b>{t.title}</b>
+                    <StatusBadge text={statusLabel(t.status)} tone={t.status === 'IN_PROGRESS' ? 'good' : 'warn'} />
+                  </div>
+                  <div className="mt-1 text-[11px] text-[#718079]">زون: {t.zone} · اولویت: {t.priority}</div>
+                  <div className="mt-2 flex gap-2">
+                    {t.status === 'OPEN' && (
+                      <ActionButton fullWidth onClick={async () => { const s = await ensureSession(selectedRole); await mutateOrQueue('شروع کار', 'POST', `/api/tasks/${encodeURIComponent(t.id)}/claim`, { sessionId: s }, 'کار تخصیص یافت.'); }}>
+                        شروع کار
+                      </ActionButton>
+                    )}
+                    {t.status === 'IN_PROGRESS' && (
+                      <ActionButton fullWidth onClick={() => mutateOrQueue('تکمیل کار', 'POST', `/api/tasks/${encodeURIComponent(t.id)}/complete`, {}, 'کار تکمیل شد.')}>
+                        تکمیل کار
+                      </ActionButton>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          {screen === 'inventory' && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <Card className="p-3"><div className="text-[11px] text-[#718079]">کل موجودی</div><b className="font-mono text-[18px] text-[#176b50]">{faKg(totalInvKg)} kg</b></Card>
+                <Card className="p-3"><div className="text-[11px] text-[#718079]">تعداد بچ</div><b className="font-mono text-[18px] text-[#17342d]">{faKg(inventory.length)}</b></Card>
+              </div>
+              <input value={invSearch} onChange={(e) => setInvSearch(e.target.value)} placeholder="جستجو در موجودی..." className="h-10 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 text-[12px]" />
+              {filteredInv.slice(0, 30).map((b) => (
+                <Card key={b.id} className="p-3 text-[12px]">
+                  <div className="flex justify-between">
+                    <b className="font-mono">{b.code}</b>
+                    <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
+                  </div>
+                  <div className="mt-1 text-[11px] text-[#718079]">{b.product} · گرید {b.grade} · {b.zone}</div>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          {screen === 'shipping' && (
+            <div className="space-y-3">
+              <Card className="p-4">
+                <h2 className="mb-2 text-[14px] font-extrabold">اسکن کارتن برای بارگیری</h2>
+                <select value={selectedShipId} onChange={(e) => setSelectedShipId(e.target.value)} className="mb-2 h-10 w-full rounded-xl border border-[#cbd9d3] px-2.5 text-[12px]">
+                  {shipments.map((s) => <option key={s.id} value={s.id}>{s.code} ({statusLabel(s.status)})</option>)}
+                </select>
+                <ScannerInput label="QR کارتن / بسته" scanner={cartonScanner} required />
+                <div className="mt-2">
+                  <ActionButton
+                    disabled={busy || !selectedShipId || !cartonScanner.scanVerified}
+                    fullWidth
+                    onClick={async () => {
+                      const sid = await ensureSession(selectedRole);
+                      await mutateOrQueue(
+                        `اسکن بارگیری ${cartonScanner.value}`,
+                        'POST',
+                        `/api/shipments/${encodeURIComponent(selectedShipId)}/scans`,
+                        { packageCode: cartonScanner.value.trim(), sessionId: sid },
+                        'کارتن در محموله ثبت شد.',
+                      );
+                      cartonScanner.clear(true);
+                    }}
+                  >
+                    تأیید اسکن بارگیری
+                  </ActionButton>
+                </div>
+              </Card>
+              {shipments.map((s) => (
+                <Card key={s.id} className="p-3 text-[12px]">
+                  <div className="flex justify-between">
+                    <b className="font-mono">{s.code}</b>
+                    <StatusBadge text={statusLabel(s.status)} tone="neutral" />
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          {screen === 'consumables' && (
+            <div className="space-y-3">
+              <Card className="p-4">
+                <h2 className="mb-2 text-[14px] font-extrabold">ثبت ورود قلم مصرفی</h2>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await mutateOrQueue(
+                      'ورود قلم مصرفی',
+                      'POST',
+                      `/api/consumables/${encodeURIComponent(consId)}/receive`,
+                      { quantity: Number(consQty), source: consSource.trim() || 'PDA' },
+                      'موجودی مصرفی بروزرسانی شد.',
+                    );
+                    setConsQty('');
+                    setConsSource('');
+                  }}
+                  className="space-y-2.5"
+                >
+                  <select value={consId} onChange={(e) => setConsId(e.target.value)} className="h-10 w-full rounded-xl border border-[#cbd9d3] px-2.5 text-[12px]">
+                    {consumables.map((c) => <option key={c.id} value={c.id}>{c.name} ({faKg(c.quantity ?? 0)})</option>)}
+                  </select>
+                  <input type="number" min="1" required value={consQty} onChange={(e) => setConsQty(e.target.value)} placeholder="تعداد" dir="ltr" className="h-10 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
+                  <input value={consSource} onChange={(e) => setConsSource(e.target.value)} required placeholder="منبع تحویل" className="h-10 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
+                  <ActionButton type="submit" disabled={busy} fullWidth>ثبت رسید</ActionButton>
+                </form>
+              </Card>
+              {consumables.map((c) => (
+                <Card key={c.id} className="flex items-center justify-between p-3 text-[12px]">
+                  <b>{c.name}</b>
+                  <span className="font-mono text-[#176b50]">{faKg(c.quantity ?? 0)} {c.unit}</span>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          {screen === 'transfer' && (
+            <div className="space-y-3">
+              <Card className="p-4">
+                <h2 className="mb-2 text-[14px] font-extrabold">انتقال ظرف بین زون‌ها</h2>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const found = containers.find((c) => c.code === transferScanner.value.trim());
+                    if (!found) {
+                      setNotice({ tone: 'error', text: 'ظرف اسکن‌شده یافت نشد.' });
+                      return;
+                    }
+                    const sid = await ensureSession(selectedRole);
+                    await mutateOrQueue(
+                      `انتقال ${found.code}`,
+                      'POST',
+                      `/api/containers/${encodeURIComponent(found.id)}/move`,
+                      { zone: transferZone, destinationZoneCode: transferZone, scannedContainerId: found.id, sessionId: sid, reason: transferReason },
+                      `ظرف ${found.code} منتقل شد.`,
+                    );
+                    transferScanner.clear(true);
+                    setTransferReason('');
+                  }}
+                  className="space-y-2.5"
+                >
+                  <ScannerInput label="اسکن QR ظرف" scanner={transferScanner} required devSuggestedCode={containers[0]?.code} />
+                  <select value={transferZone} onChange={(e) => setTransferZone(e.target.value)} className="h-10 w-full rounded-xl border border-[#cbd9d3] px-2.5 text-[12px]">
+                    {zones.map((z) => <option key={z.code} value={z.code}>{z.name || z.code}</option>)}
+                  </select>
+                  <input value={transferReason} onChange={(e) => setTransferReason(e.target.value)} placeholder="علت انتقال (اختیاری)" className="h-10 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
+                  <ActionButton type="submit" disabled={busy} fullWidth>ثبت انتقال</ActionButton>
+                </form>
+              </Card>
+              {transfers.slice(0, 5).map((tr) => (
+                <Card key={tr.id} className="p-3 text-[12px]">
+                  <b className="font-mono">{tr.code || tr.id}</b> · {tr.status}
+                </Card>
+              ))}
+            </div>
+          )}
+
+          {screen === 'queue' && (
+            <div className="space-y-3">
+              <Card className="flex items-center justify-between p-3.5 text-[12px]">
+                <div>
+                  <div className="text-[#718079]">در انتظار همگام‌سازی</div>
+                  <b className="font-mono text-[20px]">{faKg(queue.length)}</b>
+                </div>
+                <ActionButton
+                  disabled={busy || queue.length === 0}
+                  onClick={async () => {
+                    setBusy(true);
+                    const res = await flushQueue(api);
+                    setQueue(res.remaining);
+                    setBusy(false);
+                    setNotice({ tone: res.failed ? 'warn' : 'success', text: `${res.sent} مورد ارسال شد، ${res.failed} مورد باقی ماند.` });
+                    await loadAll();
+                  }}
+                >
+                  همگام‌سازی همه
+                </ActionButton>
+              </Card>
+              {queue.length === 0 ? <EmptyState>صف آفلاین خالی است.</EmptyState> : queue.map((q) => (
+                <Card key={q.id} className="p-3 text-[12px]">
+                  <div className="flex justify-between">
+                    <b>{q.label}</b>
+                    <button type="button" onClick={() => setQueue(removeQueued(q.id))} className="text-[11px] font-bold text-[#b84242]">حذف</button>
+                  </div>
+                  <div className="mt-1 text-[11px] text-[#718079]">{dtTehran(q.createdAt)}</div>
+                  {q.lastError && <div className="mt-1 text-[11px] text-[#b84242]">{q.lastError}</div>}
+                </Card>
+              ))}
+            </div>
+          )}
+        </main>
+
+        <nav className="flex shrink-0 border-t border-[#d8e4df] bg-white">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setScreen(t.id)}
+              className={`flex flex-1 flex-col items-center py-2.5 text-[10px] font-bold ${screen === t.id ? 'text-[#176b50]' : 'text-[#718079]'}`}
+            >
+              <span className="text-[16px] leading-none">{t.icon}</span>
+              <span className="mt-1">{t.label}</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setScreen('queue')}
+            className={`relative flex flex-1 flex-col items-center py-2.5 text-[10px] font-bold ${screen === 'queue' ? 'text-[#176b50]' : 'text-[#718079]'}`}
+          >
+            <span className="text-[16px] leading-none">↻</span>
+            <span className="mt-1">صف</span>
+            {queue.length > 0 && (
+              <span className="absolute top-1.5 right-2 rounded-full bg-[#c64545] px-1.5 text-[9px] text-white">
+                {queue.length}
+              </span>
+            )}
+          </button>
+        </nav>
+      </div>
+
+      <ModalDialog open={showPwdModal} title="تغییر رمز عبور" onClose={() => setShowPwdModal(false)}>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await changePassword(curPwd, newPwd);
+            setCurPwd('');
+            setNewPwd('');
+            setShowPwdModal(false);
+          }}
+          className="space-y-3"
+        >
+          <input type="password" value={curPwd} onChange={(e) => setCurPwd(e.target.value)} required placeholder="رمز فعلی" dir="ltr" className="h-10 w-full rounded-xl border border-[#cbd9d3] px-3" />
+          <input type="password" minLength={8} value={newPwd} onChange={(e) => setNewPwd(e.target.value)} required placeholder="رمز جدید" dir="ltr" className="h-10 w-full rounded-xl border border-[#cbd9d3] px-3" />
+          <ActionButton type="submit" fullWidth>تغییر رمز</ActionButton>
+        </form>
+      </ModalDialog>
+    </div>
+  );
+}

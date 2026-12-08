@@ -149,7 +149,7 @@ export function createSiteApi(getBaseUrl: () => string, getToken: () => string |
     loginBadge: (badgeCode: string, pin: string, deviceId?: string) =>
       post<{ token: string; user?: any }>('/api/auth/login-badge', { badgeCode, pin, ...(deviceId ? { deviceId } : {}) }),
     changePassword: (currentPassword: string, newPassword: string) =>
-      post('/api/auth/change-password', { currentPassword, newPassword }),
+      post('/api/auth/password/change', { currentPassword, newPassword }),
 
     // Sessions
     listSessions: async () => (await get<{ items?: any[] }>('/api/sessions')).items ?? [],
@@ -160,9 +160,36 @@ export function createSiteApi(getBaseUrl: () => string, getToken: () => string |
       post<any>(`/api/sessions/${encodeURIComponent(id)}/draft`, { draft }),
     completeSession: (id: string) => post<any>(`/api/sessions/${encodeURIComponent(id)}/complete`, {}),
 
+    // Health & Reports
+    health: () => get<any>('/health'),
+    ready: () => get<any>('/ready'),
+    operationsReport: () => get<any>('/api/reports/operations'),
+    sortingLossReport: (params?: { from?: string; to?: string }) => {
+      const qs = new URLSearchParams(
+        Object.entries(params || {}).filter(([, v]) => Boolean(v)) as [string, string][],
+      ).toString();
+      return get<any>(`/api/reports/sorting-loss${qs ? `?${qs}` : ''}`);
+    },
+    supplierFulfillmentReport: () => get<any>('/api/reports/supplier-fulfillment'),
+    exceptionalOverridesReport: (params: Record<string, string> = {}) => {
+      const qs = new URLSearchParams(params).toString();
+      return get<any>(`/api/reports/exceptional-overrides${qs ? `?${qs}` : ''}`);
+    },
+
     // Reference & Inventory
     masterData: async (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes') =>
       ((await get<{ items?: any[] }>(`/api/master-data/${type}`)).items ?? []).filter((x: any) => x.status === 'ACTIVE'),
+    allMasterData: async (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes') =>
+      (await get<{ items?: any[] }>(`/api/master-data/${type}`)).items ?? [],
+    createMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes', payload: any) =>
+      post<any>(`/api/master-data/${type}`, payload),
+    updateMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes', id: string, payload: any) =>
+      post<any>(`/api/master-data/${type}/${encodeURIComponent(id)}/update`, payload),
+    harvestPeriods: async () => (await get<{ items?: any[] }>('/api/harvest-periods')).items ?? [],
+    createHarvestPeriod: (payload: { code: string; label: string; startDate: string; endDate: string }) =>
+      post<any>('/api/harvest-periods', payload),
+    updateHarvestPeriod: (id: string, payload: any) =>
+      post<any>(`/api/harvest-periods/${encodeURIComponent(id)}/update`, payload),
     devices: async () => (await get<{ items?: any[] }>('/api/devices')).items ?? [],
     containers: async () => (await get<{ items?: any[] }>('/api/containers')).items ?? [],
     inventory: async () => (await get<{ items?: any[] }>('/api/inventory')).items ?? [],
@@ -272,12 +299,111 @@ export function createSiteApi(getBaseUrl: () => string, getToken: () => string |
 
     // Quality, Containers, Transfers, Consumables
     submitQualityCheck: (payload: any) => post<any>('/api/quality-checks', payload),
+    createQcChecklist: (payload: any) => post<any>('/api/qc-checklists', payload),
     releaseQuarantine: (payload: any) => post<any>('/api/quality-checks/release', payload),
+    createContainer: (payload: any) => post<any>('/api/containers', payload),
+    updateContainer: (id: string, payload: any) => post<any>(`/api/containers/${encodeURIComponent(id)}/update`, payload),
+    requestContainerLabel: (id: string, payload: any = {}) => post<any>(`/api/containers/${encodeURIComponent(id)}/label`, payload),
+    setContainerPriority: (id: string, payload: { priority: string; reason?: string }) =>
+      post<any>(`/api/containers/${encodeURIComponent(id)}/priority`, payload),
     moveContainer: (containerId: string, payload: any) =>
       post<any>(`/api/containers/${encodeURIComponent(containerId)}/move`, payload),
+    moveInventoryItem: (entityType: string, entityId: string, payload: any) =>
+      post<any>(`/api/inventory-items/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}/move`, payload),
+    emergencyRelocate: (entityType: string, entityId: string, payload: any) =>
+      post<any>(`/api/inventory-items/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}/emergency-relocate`, payload),
+    inventoryAdjustments: async () => (await get<{ items?: any[] }>('/api/inventory-adjustments')).items ?? [],
+    requestInventoryAdjustment: (payload: any) => post<any>('/api/inventory-adjustments', payload),
+    approveInventoryAdjustment: (id: string) => post<any>(`/api/inventory-adjustments/${encodeURIComponent(id)}/approve`, {}),
+    rejectInventoryAdjustment: (id: string, reason: string) =>
+      post<any>(`/api/inventory-adjustments/${encodeURIComponent(id)}/reject`, { reason }),
     receiveInternalTransfer: (payload: any) => post<any>('/api/internal-transfers/receive', payload),
-    receiveConsumable: (id: string, payload: { qty: number; note?: string }) =>
+    createInternalShipment: (payload: any) => post<any>('/api/internal-shipments', payload),
+    updateInternalShipment: (id: string, action: 'load' | 'dispatch' | 'deliver' | 'cancel', payload: any = {}) =>
+      post<any>(`/api/internal-shipments/${encodeURIComponent(id)}/${action}`, payload),
+    createConsumable: (payload: any) => post<any>('/api/consumables', payload),
+    updateConsumable: (id: string, payload: any) => patch<any>(`/api/consumables/${encodeURIComponent(id)}`, payload),
+    deleteConsumable: (id: string) => del<any>(`/api/consumables/${encodeURIComponent(id)}`),
+    activateConsumable: (id: string) => post<any>(`/api/consumables/${encodeURIComponent(id)}/activate`, {}),
+    deactivateConsumable: (id: string, reason?: string) =>
+      post<any>(`/api/consumables/${encodeURIComponent(id)}/deactivate`, reason ? { reason } : {}),
+    zeroConsumable: (id: string, reason?: string) =>
+      post<any>(`/api/consumables/${encodeURIComponent(id)}/zero`, reason ? { reason } : {}),
+    consumableTransactions: async (id: string) =>
+      (await get<{ items?: any[] }>(`/api/consumables/${encodeURIComponent(id)}/transactions`)).items ?? [],
+    receiveConsumable: (id: string, payload: { quantity: number; source: string; receivedAt?: string }) =>
       post<any>(`/api/consumables/${encodeURIComponent(id)}/receive`, payload),
+
+    // Users, Roles, Skills, Devices, Sessions
+    users: async () => (await get<{ items?: any[] }>('/api/users')).items ?? [],
+    roles: async () => (await get<{ items?: any[] }>('/api/roles')).items ?? [],
+    skills: async () => (await get<{ items?: any[] }>('/api/skills')).items ?? [],
+    createRole: (payload: any) => post<any>('/api/roles', payload),
+    createSkill: (payload: any) => post<any>('/api/skills', payload),
+    assignUserRole: (userId: string, roleCode: string) =>
+      post<any>(`/api/users/${encodeURIComponent(userId)}/roles`, { roleCode }),
+    revokeUserRole: (userId: string, roleCode: string) =>
+      del<any>(`/api/users/${encodeURIComponent(userId)}/roles/${encodeURIComponent(roleCode)}`),
+    assignUserSkill: (userId: string, skillId: string) =>
+      post<any>(`/api/users/${encodeURIComponent(userId)}/skills`, { skillId }),
+    issueBadge: (userId: string) => post<any>(`/api/users/${encodeURIComponent(userId)}/badge`, {}),
+    issuePin: (userId: string) => post<any>(`/api/users/${encodeURIComponent(userId)}/pin`, {}),
+    resetUserPassword: (userId: string, newPassword: string) =>
+      post<any>(`/api/users/${encodeURIComponent(userId)}/password/reset`, { newPassword }),
+    registerDevice: (payload: any) => post<any>('/api/devices', payload),
+    retireDevice: (id: string) => post<any>(`/api/devices/${encodeURIComponent(id)}/retire`, {}),
+    terminateSession: (id: string) => post<any>(`/api/sessions/${encodeURIComponent(id)}/terminate`, {}),
+
+    // Tasks, Exceptions, Overrides, Config, Print, Audit, Outbox, Trace, Customers, SalesOrders
+    allTasks: async () => (await get<{ items?: any[] }>('/api/tasks')).items ?? [],
+    createTask: (payload: any) => post<any>('/api/tasks', payload),
+    reassignTask: (id: string, payload: { operatorId: string; reason?: string }) =>
+      post<any>(`/api/tasks/${encodeURIComponent(id)}/reassign`, payload),
+    raiseException: (payload: any) => post<any>('/api/exceptions', payload),
+    assignException: (id: string, payload: any) => post<any>(`/api/exceptions/${encodeURIComponent(id)}/assign`, payload),
+    resolveException: (id: string, payload: any) => post<any>(`/api/exceptions/${encodeURIComponent(id)}/resolve`, payload),
+    closeException: (id: string, payload: any) => post<any>(`/api/exceptions/${encodeURIComponent(id)}/close`, payload),
+    overrides: async () => (await get<{ items?: any[] }>('/api/overrides')).items ?? [],
+    requestOverride: (payload: any) => post<any>('/api/overrides', payload),
+    resolveOverride: (id: string, payload: any) => post<any>(`/api/overrides/${encodeURIComponent(id)}/resolve`, payload),
+    createConfiguration: (payload: any) => post<any>('/api/configurations', payload),
+    transitionConfiguration: (id: string, action: 'approve' | 'activate') =>
+      post<any>(`/api/configurations/${encodeURIComponent(id)}/${action}`, {}),
+    reprintLabel: (payload: any) => post<any>('/api/labels/reprint', payload),
+    printJobAction: (id: string, action: 'claim' | 'complete' | 'fail', payload: any) =>
+      post<any>(`/api/print-jobs/${encodeURIComponent(id)}/${action}`, payload),
+    auditEvents: async (includeArchived = false) =>
+      (await get<{ items?: any[] }>(`/api/audit${includeArchived ? '?includeArchived=true' : ''}`)).items ?? [],
+    outbox: async () => (await get<{ items?: any[] }>('/api/outbox')).items ?? [],
+    requeueOutbox: (id: string) => post<any>(`/api/outbox/${encodeURIComponent(id)}/requeue`, {}),
+    traceSearch: (code: string) => get<any>(`/api/trace/search?code=${encodeURIComponent(code)}`),
+    traceBatch: (batchId: string) => get<any>(`/api/trace/${encodeURIComponent(batchId)}`),
+    traceForward: (batchId: string) => get<any>(`/api/trace/${encodeURIComponent(batchId)}/forward`),
+    traceRecall: (batchId: string) => get<any>(`/api/trace/${encodeURIComponent(batchId)}/recall`),
+    traceSupplier: (code: string) => get<any>(`/api/trace/supplier/${encodeURIComponent(code)}`),
+    traceCustomer: (id: string) => get<any>(`/api/trace/customer/${encodeURIComponent(id)}`),
+    createCustomer: (payload: any) => post<any>('/api/customers', payload),
+    salesOrders: async () => (await get<{ items?: any[] }>('/api/sales-orders')).items ?? [],
+    createSalesOrder: (payload: any) => post<any>('/api/sales-orders', payload),
+  };
+}
+
+export function createCloudApi(getBaseUrl: () => string) {
+  const req = <T = any>(path: string, reportKey?: string) =>
+    apiRequest<T>(getBaseUrl(), path, null, {
+      method: 'GET',
+      headers: reportKey ? { 'X-Cloud-Report-Key': reportKey } : {},
+    });
+
+  return {
+    health: () => req<{ status: string }>('/health'),
+    summary: (reportKey: string) => req<any>('/api/summary', reportKey),
+    events: (reportKey: string, params: Record<string, string> = {}) => {
+      const qs = new URLSearchParams(
+        Object.entries(params).filter(([, v]) => Boolean(v)),
+      ).toString();
+      return req<any>(`/api/events${qs ? `?${qs}` : ''}`, reportKey);
+    },
   };
 }
 
