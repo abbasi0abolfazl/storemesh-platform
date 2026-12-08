@@ -80,6 +80,7 @@ docker compose ps
 
 ## Documentation
 
+- [Changes, Modularization & React UI Report (Persian)](./docs/changes-report.md)
 - [Architecture & Storage Overview](./docs/architecture.md)
 - [Domain Rules & Hardware Gates](./docs/domain-rules.md)
 - [Deployment & Local Run Guide](./docs/deployment-guide.md)
