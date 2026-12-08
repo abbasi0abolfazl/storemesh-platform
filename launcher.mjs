@@ -1,7 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -105,6 +105,52 @@ function serveStatic(dir, ports, name) {
   });
 }
 
+function ensurePackageDeps(pkgDir, requiredPkg, label, { useCi = false } = {}) {
+  const pkgMarker = path.join(pkgDir, 'node_modules', requiredPkg);
+  if (fs.existsSync(pkgMarker)) return;
+
+  const hasLockfile = fs.existsSync(path.join(pkgDir, 'package-lock.json'));
+  const subcommand = useCi && hasLockfile ? 'ci' : 'install';
+  const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  console.log(`[Bootstrap] Installing dependencies for ${label} (${subcommand})...`);
+  const res = spawnSync(npmCmd, [subcommand, '--no-audit', '--no-fund'], {
+    cwd: pkgDir,
+    stdio: 'inherit',
+    shell: process.platform === 'win32'
+  });
+  if (res.status !== 0) {
+    const rel = path.relative(__dirname, pkgDir) || label;
+    throw new Error(`Failed to install dependencies for ${label}. Run: cd ${rel} && npm install`);
+  }
+}
+
+function ensureReactClientsBuilt() {
+  if (process.env.USE_CLASSIC_UI === 'true') {
+    console.log('[React Clients] USE_CLASSIC_UI=true set; serving classic UI.');
+    return;
+  }
+
+  const reactClientsDir = path.join(appsDir, 'react-clients');
+  const targets = ['web', 'terminal', 'pda'];
+  const allBuilt = targets.every((t) => fs.existsSync(path.join(reactClientsDir, 'dist', t, 'index.html')));
+  if (allBuilt) return;
+
+  console.log('[React Clients] Built bundles missing (first run on a fresh clone). Building apps/react-clients...');
+  try {
+    ensurePackageDeps(reactClientsDir, 'vite', 'apps/react-clients', { useCi: true });
+    const res = spawnSync(
+      process.execPath,
+      [path.join(reactClientsDir, 'scripts', 'build-target.mjs'), 'all'],
+      { cwd: reactClientsDir, stdio: 'inherit' }
+    );
+    if (res.status !== 0) {
+      console.warn('[React Clients] Build failed. Falling back to classic UI. To build manually, run: cd apps/react-clients && npm ci && npm run build:all');
+    }
+  } catch (err) {
+    console.warn(`[React Clients] ${err.message} Falling back to classic UI. To build manually, run: cd apps/react-clients && npm ci && npm run build:all`);
+  }
+}
+
 async function startAll() {
   console.log('====================================================');
   console.log('       StoreMesh System Local Service Launcher      ');
@@ -112,6 +158,7 @@ async function startAll() {
 
   // 1. Start Site Server (Iran)
   const siteServerDir = path.join(appsDir, 'site-server');
+  ensurePackageDeps(siteServerDir, 'pg', 'apps/site-server');
   const siteServerModule = await import(pathToFileURL(path.join(siteServerDir, 'src', 'server.js')).href);
   const dataDir = path.join(__dirname, 'data');
   fs.mkdirSync(dataDir, { recursive: true });
@@ -130,6 +177,7 @@ async function startAll() {
 
   // 2. Start Cloud API
   const cloudDir = path.join(appsDir, 'cloud');
+  ensurePackageDeps(cloudDir, 'pg', 'apps/cloud');
   const cloudModule = await import(pathToFileURL(path.join(cloudDir, 'src', 'server.js')).href);
   process.env.PORT = '4000';
   const cloudRepoModule = await import(pathToFileURL(path.join(cloudDir, 'src', 'repository.js')).href);
@@ -143,9 +191,12 @@ async function startAll() {
     r();
   }));
 
+  ensureReactClientsBuilt();
+  const useClassicUi = process.env.USE_CLASSIC_UI === 'true';
+
   // 3. Serve StoreMesh Web Client (prefer React Production build if present)
   const reactWebDist = path.join(appsDir, 'react-clients', 'dist', 'web');
-  const webDir = fs.existsSync(path.join(reactWebDist, 'index.html'))
+  const webDir = !useClassicUi && fs.existsSync(path.join(reactWebDist, 'index.html'))
     ? reactWebDist
     : path.join(appsDir, 'web');
   const { server: webServer, port: webPort } = await serveStatic(webDir, [Number(process.env.WEB_PORT || 8080), 18080, 5180], 'Web Client');
@@ -155,7 +206,7 @@ async function startAll() {
 
   // 4. Serve Terminal Client (prefer React Production build if present)
   const reactTerminalDist = path.join(appsDir, 'react-clients', 'dist', 'terminal');
-  const terminalDir = fs.existsSync(path.join(reactTerminalDist, 'index.html'))
+  const terminalDir = !useClassicUi && fs.existsSync(path.join(reactTerminalDist, 'index.html'))
     ? reactTerminalDist
     : path.join(appsDir, 'terminal');
   const { server: terminalServer, port: terminalPort } = await serveStatic(terminalDir, [Number(process.env.TERMINAL_PORT || 8081), 18081, 5181], 'Terminal UI');
@@ -165,7 +216,7 @@ async function startAll() {
 
   // 5. Serve PDA Client (prefer React Production build if present)
   const reactPdaDist = path.join(appsDir, 'react-clients', 'dist', 'pda');
-  const pdaDir = fs.existsSync(path.join(reactPdaDist, 'index.html'))
+  const pdaDir = !useClassicUi && fs.existsSync(path.join(reactPdaDist, 'index.html'))
     ? reactPdaDist
     : path.join(appsDir, 'pda');
   const { server: pdaServer, port: pdaPort } = await serveStatic(pdaDir, [Number(process.env.PDA_PORT || 8082), 18082, 5182], 'PDA UI');
