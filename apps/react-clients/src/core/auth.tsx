@@ -63,6 +63,8 @@ export function AuthProvider({
   tokenRef.current = token;
   const sessionIdRef = useRef(sessionId);
   sessionIdRef.current = sessionId;
+  const lastVerifiedAtRef = useRef<number>(0);
+  const pendingSessionRef = useRef<Promise<string> | null>(null);
 
   const persistToken = useCallback((nextToken: string) => {
     tokenRef.current = nextToken;
@@ -79,6 +81,8 @@ export function AuthProvider({
     persistToken('');
     setSessionId('');
     sessionIdRef.current = '';
+    lastVerifiedAtRef.current = 0;
+    pendingSessionRef.current = null;
     setSelectedRole(null);
   }, [persistToken]);
 
@@ -108,45 +112,74 @@ export function AuthProvider({
   }, [api]);
 
   const ensureSession = useCallback(async (roleOverride?: string | null) => {
-    if (sessionIdRef.current && roleOverride === undefined) {
+    if (sessionIdRef.current && roleOverride === undefined && Date.now() - lastVerifiedAtRef.current < 5000) {
       return sessionIdRef.current;
     }
-    const operatorId = claims.sub || claims.username;
-    if (!operatorId) throw new Error('هویت اپراتور معتبر نیست');
-    const role = roleOverride !== undefined ? roleOverride : selectedRole;
-    const sessions = await api.listSessions();
-    const devices = await api.devices().catch(() => []);
-    const activeTerminal =
-      devices.find((d: any) => d.code === deviceId && d.status === 'ACTIVE') ||
-      devices.find((d: any) => d.type === 'TERMINAL' && d.status === 'ACTIVE') ||
-      devices.find((d: any) => d.status === 'ACTIVE');
-    const resolvedDeviceId = activeTerminal?.code || deviceId;
-    const resolvedStation = activeTerminal?.assignedStation || resolvedDeviceId;
-
-    const existing = sessions.find(
-      (s: any) =>
-        s.operatorId === operatorId &&
-        s.deviceId === resolvedDeviceId &&
-        (role ? s.selectedRole === role : true) &&
-        ['ACTIVE', 'SUSPENDED'].includes(s.status),
-    );
-    if (existing) {
-      if (existing.status === 'SUSPENDED') {
-        await api.resumeSession(existing.id);
-      }
-      sessionIdRef.current = existing.id;
-      setSessionId(existing.id);
-      return existing.id;
+    if (pendingSessionRef.current && roleOverride === undefined) {
+      return pendingSessionRef.current;
     }
-    const created = await api.createSession({
-      operatorId,
-      deviceId: resolvedDeviceId,
-      station: resolvedStation,
-      selectedRole: role,
-    });
-    sessionIdRef.current = created.id;
-    setSessionId(created.id);
-    return created.id;
+    const task = (async () => {
+      const operatorId = claims.sub || claims.username;
+      if (!operatorId) throw new Error('هویت اپراتور معتبر نیست');
+      const role = roleOverride !== undefined ? roleOverride : selectedRole;
+      const sessions = await api.listSessions();
+
+      if (sessionIdRef.current && roleOverride === undefined) {
+        const current = sessions.find((s: any) => s.id === sessionIdRef.current);
+        if (current && ['ACTIVE', 'SUSPENDED'].includes(current.status)) {
+          if (current.status === 'SUSPENDED') {
+            await api.resumeSession(current.id);
+          }
+          lastVerifiedAtRef.current = Date.now();
+          return current.id;
+        }
+        sessionIdRef.current = '';
+        setSessionId('');
+      }
+
+      const devices = await api.devices().catch(() => []);
+      const activeTerminal =
+        devices.find((d: any) => d.code === deviceId && d.status === 'ACTIVE') ||
+        devices.find((d: any) => d.type === 'TERMINAL' && d.status === 'ACTIVE') ||
+        devices.find((d: any) => d.status === 'ACTIVE');
+      const resolvedDeviceId = activeTerminal?.code || deviceId;
+      const resolvedStation = activeTerminal?.assignedStation || resolvedDeviceId;
+
+      const existing = sessions.find(
+        (s: any) =>
+          s.operatorId === operatorId &&
+          s.deviceId === resolvedDeviceId &&
+          (role ? s.selectedRole === role : true) &&
+          ['ACTIVE', 'SUSPENDED'].includes(s.status),
+      );
+      if (existing) {
+        if (existing.status === 'SUSPENDED') {
+          await api.resumeSession(existing.id);
+        }
+        sessionIdRef.current = existing.id;
+        lastVerifiedAtRef.current = Date.now();
+        setSessionId(existing.id);
+        return existing.id;
+      }
+      const created = await api.createSession({
+        operatorId,
+        deviceId: resolvedDeviceId,
+        station: resolvedStation,
+        selectedRole: role,
+      });
+      sessionIdRef.current = created.id;
+      lastVerifiedAtRef.current = Date.now();
+      setSessionId(created.id);
+      return created.id;
+    })();
+    pendingSessionRef.current = task;
+    try {
+      return await task;
+    } finally {
+      if (pendingSessionRef.current === task) {
+        pendingSessionRef.current = null;
+      }
+    }
   }, [api, claims.sub, claims.username, deviceId, selectedRole]);
 
   const value = useMemo<AuthContextValue>(() => ({
