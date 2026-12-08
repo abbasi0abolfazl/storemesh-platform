@@ -48,10 +48,12 @@ function syncAuthButtons(){
 
 function updateHardwareStatusBar(devices=[]){
   const bar=terminalDeviceStatusBar(devices,{scaleConnected:Boolean(globalThis.storemeshScaleController)});
+  const shortNames={scale:'ترازو',scanner:'اسکنر',printer:'چاپگر'};
   for(const item of bar){
     const pill=$(`[data-device-status="${item.key}"]`);
     if(!pill)continue;
-    pill.textContent=item.label;
+    pill.textContent=`${item.ok?'●':'○'} ${shortNames[item.key]||item.label}`;
+    pill.title=item.label;
     pill.style.color=item.ok?'#77dda9':'#fca5a5';
   }
 }
@@ -80,7 +82,7 @@ function renderExpectedGradeRows(rows=[{grade:'',weightKg:''}]){
   if(!host)return;
   host.innerHTML=renderExpectedGradeRowsHtml(catalog.grade||[],rows,{esc});
   bindDynamicRows({host,rowSelector:'.expected-grade-row',removeSelector:'.remove-expected-row',onChange:updateExpectedTotal});
-  enhanceAllEntitySelects(host,{threshold:6});
+  enhanceAllEntitySelects(host,{threshold:25});
 }
 
 function readExpectedGradeWeights(){
@@ -248,7 +250,7 @@ function handleBack(){
 
 const shell=getTerminalShell({doc:document,onBack:handleBack});
 
-async function loadCatalog(){const[suppliers,products,grades,sizes]=await Promise.all(['suppliers','products','grades','sizes'].map(x=>runtime.masterData(x)));catalog={supplierCode:suppliers,product:products,grade:grades,size:sizes};renderExpectedGradeRows();await loadScaleOptions();enhanceAllEntitySelects(document,{threshold:6})}
+async function loadCatalog(){const[suppliers,products,grades,sizes]=await Promise.all(['suppliers','products','grades','sizes'].map(x=>runtime.masterData(x)));catalog={supplierCode:suppliers,product:products,grade:grades,size:sizes};renderExpectedGradeRows();await loadScaleOptions();enhanceAllEntitySelects(document,{threshold:25})}
 function openPicker(name){const field=document.querySelector(`[name="${name}"]`),selectedProduct=$('#receive [name="product"]')?.value||'',items=['grade','size'].includes(name)?filterItemsByProduct(catalog[name]??[],selectedProduct):catalog[name]??[];$('#pickerTitle').textContent={supplierCode:'تأمین‌کننده',product:'محصول',grade:'گرید',size:'اندازه'}[name]??'انتخاب';$('#pickerOptions').innerHTML=pickerOptionsHtml(items);$('#pickerOptions').querySelectorAll('button').forEach(b=>b.onclick=()=>{field.value=b.dataset.value;document.querySelector(`[data-picker="${name}"]`).textContent=b.textContent;if(name==='product'){for(const dim of['grade','size']){const cur=$(`#receive [name="${dim}"]`);if(cur?.value&&!filterItemsByProduct(catalog[dim]??[],b.dataset.value).some(x=>x.code===cur.value)){cur.value='';const btn=$(`#receive [data-picker="${dim}"]`);if(btn)btn.textContent=dim==='grade'?'گرید':'اندازه'}}}$('#picker').close()});$('#picker').showModal()}
 document.querySelectorAll('.picker-trigger').forEach(b=>b.onclick=()=>openPicker(b.dataset.picker));$('#closePicker').onclick=()=>$('#picker').close();
 $('#addExpectedGradeRow')?.addEventListener('click',()=>{const rows=readExpectedGradeWeights();renderExpectedGradeRows([...rows,{grade:'',weightKg:''}])});
@@ -264,14 +266,35 @@ $('#receive [name="containerCode"]')?.addEventListener('focus',()=>setTimeout(sy
 $('#receive [name="containerCode"]')?.addEventListener('pointerdown',()=>setTimeout(syncScanBackButton,0));
 $('#receive [name="containerCode"]')?.addEventListener('change',syncScanBackButton);
 
+async function ensureRegisteredDeviceInteractive(err){
+  if(!/DEVICE_NOT_ACTIVE|DEVICE_ID_REQUIRED|registered and active/i.test(String(err?.message||err||'')))return false;
+  const devices=await runtime.devices().catch(()=>[]);
+  const activeTerminals=devices.filter(x=>x.type==='TERMINAL'&&x.status==='ACTIVE');
+  const fields=[activeTerminals.length
+    ?{name:'deviceCode',label:'شناسه دستگاه ثبت‌شده در سرور را انتخاب کنید',type:'select',value:activeTerminals[0].code,options:activeTerminals.map(d=>({value:d.code,label:`${d.code}${d.assignedStation?` (${d.assignedStation})`:''}`})),required:true}
+    :{name:'deviceCode',label:'شناسه دستگاه ثبت‌شده (در پنل وب تعریف شده باشد)',placeholder:'مثلاً TEST-TERMINAL-01',required:true}];
+  const v=await openFormDialog({title:'تنظیم دستگاه ترمینال فعال',message:'شناسه دستگاه فعلی در سرور ثبت نشده است. یک دستگاه فعال را انتخاب کنید:',submitLabel:'ثبت دستگاه و ادامه',fields});
+  if(!v?.deviceCode?.trim())return false;
+  runtime.deviceId=v.deviceCode.trim();
+  if(runtime.localStore)runtime.localStore.deviceId=runtime.deviceId;
+  runtime.sessionId='';
+  return true;
+}
+
 async function activateRoleSession(roleCode){
   selectedRole=roleCode;
   if(!['RECEIVING_OPERATOR','SUPERVISOR','ADMIN','MANAGER'].includes(selectedRole)){status(`گردش ${roleLabel(selectedRole)} هنوز روی این دستگاه فعال نیست`);return false}
-  await runtime.session(restore,selectedRole);
+  try{
+    await runtime.session(restore,selectedRole);
+  }catch(err){
+    const recovered=await ensureRegisteredDeviceInteractive(err);
+    if(!recovered)throw err;
+    await runtime.session(restore,selectedRole);
+  }
   await loadCatalog();
   show('deliveryScreen');
   $('#stationLabel').textContent=`نقش: ${roleLabel(selectedRole)}`;
-  status('تأمین‌کننده و وزن گریدهای مورد انتظار را ثبت کنید');
+  status('تأمین‌کننده تحویل را انتخاب کنید');
   return true;
 }
 
@@ -308,6 +331,7 @@ async function handlePriorityScanStart(){
 
 async function chooseRole({recordHistory=true}={}){
   syncAuthButtons();
+  status('نقش عملیاتی خود را انتخاب کنید');
   const roles=runtime.roles().filter(x=>roleNames[x]||x==='ADMIN'||x==='MANAGER'),taskActions={IN_PROGRESS:[['complete','تکمیل'],['pause','توقف'],['fail','شکست']],PAUSED:[['resume','ادامه']],FAILED:[['reopen','بازگشایی']]};
   show('roleScreen',{recordHistory});
   navHistory.reset('roleScreen');
@@ -325,9 +349,9 @@ async function chooseRole({recordHistory=true}={}){
   $('#startPriorityScan')?.addEventListener('click',handlePriorityScanStart);
   if($('#startPriorityScan'))$('#startPriorityScan').onclick=handlePriorityScanStart;
   if($('#priorityScanCode'))$('#priorityScanCode').onchange=handlePriorityScanStart;
-  $('#taskOptions').querySelectorAll('[data-task]').forEach(b=>b.onclick=async()=>{await runtime.claimTask(b.dataset.task,selectedRole);status('وظیفه به شما تخصیص یافت');chooseRole()});
-  $('#taskOptions').querySelectorAll('[data-task-action]').forEach(b=>b.onclick=async()=>{const reason=['fail','pause'].includes(b.dataset.taskAction)?((await openPromptDialog({title:'ثبت علت تغییر وضعیت وظیفه',label:'علت'}))||'ثبت توسط اپراتور'):undefined;await runtime.transitionTask(b.dataset.taskId,b.dataset.taskAction,reason);status('وضعیت وظیفه ثبت شد');chooseRole()});
-  $('#roleOptions').querySelectorAll('button').forEach(b=>b.onclick=()=>activateRoleSession(b.dataset.role));
+  $('#taskOptions').querySelectorAll('[data-task]').forEach(b=>b.onclick=async()=>{try{await runtime.claimTask(b.dataset.task,selectedRole);status('وظیفه به شما تخصیص یافت');chooseRole()}catch(err){status('خطا: '+translateOperationalError(err))}});
+  $('#taskOptions').querySelectorAll('[data-task-action]').forEach(b=>b.onclick=async()=>{try{const reason=['fail','pause'].includes(b.dataset.taskAction)?((await openPromptDialog({title:'ثبت علت تغییر وضعیت وظیفه',label:'علت'}))||'ثبت توسط اپراتور'):undefined;await runtime.transitionTask(b.dataset.taskId,b.dataset.taskAction,reason);status('وضعیت وظیفه ثبت شد');chooseRole()}catch(err){status('خطا: '+translateOperationalError(err))}});
+  $('#roleOptions').querySelectorAll('button').forEach(b=>b.onclick=async()=>{try{await activateRoleSession(b.dataset.role)}catch(err){status('خطا: '+translateOperationalError(err))}});
 }
 
 $('#login').onclick=()=>$('#auth').showModal();
@@ -360,6 +384,7 @@ $('#logout')?.addEventListener('click',()=>performLogout({
     navHistory.reset('roleScreen');
     shell.closeModules();
     syncAuthButtons();
+  status('نقش عملیاتی خود را انتخاب کنید');
     $('#operator').textContent='اپراتور: وارد نشده';
     $('#stationLabel').textContent='ترمینال عملیاتی';
     for(const x of['roleScreen','deliveryScreen','weighScreen','completeScreen'])$('#'+x).classList.add('hidden');
@@ -384,4 +409,4 @@ $('#finishDelivery').onclick=e=>withSubmitLock(e.currentTarget,async()=>{try{con
 $('#nextDelivery').onclick=()=>{delivery=null;baskets=[];exitEditBasketMode();show('deliveryScreen');status('تحویل بعدی را شروع کنید')};
 setInterval(()=>$('#clock').textContent=dtTehran(new Date()),1000);
 syncAuthButtons();
-if(runtime.token){$('#operator').textContent='اپراتور: '+(runtime.claims().username||'فعال');chooseRole()}
+if(runtime.token){$('#operator').textContent='اپراتور: '+(runtime.claims().username||'فعال');chooseRole()}else if(typeof $('#auth')?.showModal==='function'){$('#auth').showModal()}

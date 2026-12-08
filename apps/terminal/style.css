@@ -292,4 +292,23 @@ footer{background:#fff;border-top:1px solid #dce6e1;padding:0 16px;display:flex;
 
 .shortage-alert{padding:12px 14px;border-radius:10px;border:1px solid #f0b4b4;background:#fff4f4;color:#8a1c1c;margin:10px 0;font-weight:600}
 .fulfillment-card{padding:12px 14px;border-radius:10px;border:1px solid #d9e3dd;background:#fafdfb;margin:10px 0}
+.full-screen{max-width:1040px;width:calc(100% - 24px);margin:12px auto}
+main{grid-template-rows:auto 44px minmax(0,1fr) 32px}
+header{min-height:56px;height:auto;flex-wrap:wrap;gap:8px;padding:6px 14px}
+.devices{gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.devices button{font-size:11px;padding:5px 9px;white-space:nowrap}
+.devices span{white-space:nowrap}
+#taskOptions{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;text-align:right}
+.task-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid #d5e2dc;border-radius:10px;background:#f8fbf9;text-align:right;min-height:54px}
+.task-row b{font-size:11.5px;line-height:1.45;color:#173128;word-break:break-word;font-weight:600}
+.task-row button{min-height:36px;padding:6px 14px;border:1px solid #bfd1c9;background:#fff;color:#176d50;border-radius:8px;font-weight:700;flex-shrink:0;white-space:nowrap}
+.task-row button:hover{background:#dff2e9}
+#roleOptions{grid-template-columns:repeat(auto-fill,minmax(175px,1fr))}
+.priority-scan-box>summary,.expected-box>summary{cursor:pointer;list-style:none;font-weight:700;color:#123b31;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none}
+.priority-scan-box[open]>summary,.expected-box[open]>summary{margin-bottom:8px}
+.basket-list{max-height:96px}
+#consumablesScreen{display:flex;flex-direction:column;align-items:center;gap:6px}
+#consumablesScreen select,#consumablesScreen input{max-width:480px}
+#consumablesScreen button{border:0;background:#176d50;color:#fff;border-radius:7px;padding:8px 18px;font:inherit;font-weight:700;min-height:36px;margin-top:4px}
+dialog.sm-modal{margin:auto;padding:0;border:1px solid #d5e2dc;color:var(--sm-dark)}
 

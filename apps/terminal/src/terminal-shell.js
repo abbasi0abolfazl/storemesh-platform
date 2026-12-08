@@ -37,7 +37,7 @@ export function createTerminalShell({ doc = globalThis.document, onBack = null }
     const host = doc.createElement('section');
     host.id = id;
     host.className = className;
-    host.dataset = host.dataset || {};
+    if (!host.dataset) host.dataset = {};
     host.dataset.moduleScreen = id;
     host.setAttribute?.('data-module-screen', id);
     const main = doc.querySelector('main');
