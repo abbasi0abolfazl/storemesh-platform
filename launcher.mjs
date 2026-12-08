@@ -147,9 +147,15 @@ async function startAll() {
   const webDir = path.join(appsDir, 'web');
   const { server: webServer, port: webPort } = await serveStatic(webDir, [Number(process.env.WEB_PORT || 8080), 18080, 5180], 'Web Client');
 
-  // 4. Serve Terminal Client
-  const terminalDir = path.join(appsDir, 'terminal');
+  // 4. Serve Terminal Client (prefer React Production build if present)
+  const reactTerminalDist = path.join(appsDir, 'react-clients', 'dist', 'terminal');
+  const terminalDir = fs.existsSync(path.join(reactTerminalDist, 'index.html'))
+    ? reactTerminalDist
+    : path.join(appsDir, 'terminal');
   const { server: terminalServer, port: terminalPort } = await serveStatic(terminalDir, [Number(process.env.TERMINAL_PORT || 8081), 18081, 5181], 'Terminal UI');
+  if (terminalDir === reactTerminalDist) {
+    console.log('[Terminal UI]  Serving React Production build from apps/react-clients/dist/terminal');
+  }
 
   // 5. Serve PDA Client
   const pdaDir = path.join(appsDir, 'pda');
