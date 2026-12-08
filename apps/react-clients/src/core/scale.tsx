@@ -1,0 +1,200 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useAuth } from './auth';
+
+export interface DeviceRecord {
+  id: string;
+  code: string;
+  type: string;
+  status: string;
+  assignedStation?: string;
+  port?: string;
+}
+
+export function activeScales(devices: DeviceRecord[] = [], station = ''): DeviceRecord[] {
+  const scales = (devices || []).filter((x) => x.type === 'SCALE' && x.status === 'ACTIVE');
+  if (!station) return scales;
+  const matched = scales.filter((x) => !x.assignedStation || x.assignedStation === station);
+  return matched.length ? matched : scales;
+}
+
+export function resolveSelectedScale(
+  devices: DeviceRecord[] = [],
+  { preferredId = '', station = '' }: { preferredId?: string; station?: string } = {},
+): DeviceRecord | null {
+  const list = activeScales(devices, station);
+  if (!list.length) return null;
+  if (preferredId) {
+    const found = list.find((x) => x.id === preferredId || x.code === preferredId);
+    if (found) return found;
+  }
+  return list[0];
+}
+
+export interface ScaleContextValue {
+  devices: DeviceRecord[];
+  stationScales: DeviceRecord[];
+  selectedScale: DeviceRecord | null;
+  scaleId: string;
+  setScaleId: (id: string) => void;
+  station: string;
+  setStation: (station: string) => void;
+  weightKg: number;
+  setWeightKg: (kg: number) => void;
+  tareKg: number;
+  setTareKg: (kg: number) => void;
+  activeCode: string;
+  setActiveCode: (code: string) => void;
+  stable: boolean;
+  hardwareConnected: boolean;
+  refreshDevices: () => Promise<DeviceRecord[]>;
+  zero: () => void;
+  tare: () => void;
+  captureMeasurement: (opts: {
+    purpose: string;
+    rawReadingKg?: number;
+    batchId?: string;
+    containerId?: string;
+    containerCode?: string;
+    requireContainer?: boolean;
+  }) => Promise<{ id: string; weightKg: number }>;
+}
+
+const ScaleContext = createContext<ScaleContextValue | null>(null);
+
+export function ScaleProvider({ children }: { children: React.ReactNode }) {
+  const { api, token, ensureSession } = useAuth();
+  const [devices, setDevices] = useState<DeviceRecord[]>([]);
+  const [station, setStation] = useState<string>('');
+  const [scaleId, setScaleIdState] = useState<string>(() => {
+    try {
+      return localStorage.getItem('scaleId') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [weightKg, setWeightKg] = useState<number>(0);
+  const [tareKg, setTareKg] = useState<number>(0);
+  const [activeCode, setActiveCode] = useState<string>('');
+  const [stable, setStable] = useState<boolean>(true);
+  const [hardwareConnected, setHardwareConnected] = useState<boolean>(false);
+
+  const refreshDevices = useCallback(async () => {
+    if (!token) return [];
+    const list = await api.devices().catch(() => []);
+    setDevices(list);
+    return list;
+  }, [api, token]);
+
+  useEffect(() => {
+    refreshDevices();
+  }, [refreshDevices]);
+
+  useEffect(() => {
+    const ctrl = (globalThis as any).storemeshScaleController;
+    if (!ctrl) return;
+    setHardwareConnected(true);
+    if (typeof ctrl.onReading === 'function') {
+      const off = ctrl.onReading((reading: { weightKg?: number; tareKg?: number; stable?: boolean }) => {
+        if (reading.weightKg !== undefined) setWeightKg(Number(reading.weightKg) || 0);
+        if (reading.tareKg !== undefined) setTareKg(Number(reading.tareKg) || 0);
+        if (reading.stable !== undefined) setStable(Boolean(reading.stable));
+      });
+      return () => { if (typeof off === 'function') off(); };
+    }
+  }, []);
+
+  const stationScales = useMemo(() => activeScales(devices, station), [devices, station]);
+  const selectedScale = useMemo(
+    () => resolveSelectedScale(devices, { preferredId: scaleId, station }),
+    [devices, scaleId, station],
+  );
+
+  const setScaleId = useCallback((id: string) => {
+    setScaleIdState(id);
+    try {
+      localStorage.setItem('scaleId', id);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const zero = useCallback(() => {
+    const ctrl = (globalThis as any).storemeshScaleController;
+    if (ctrl && typeof ctrl.zero === 'function') ctrl.zero();
+    setWeightKg(0);
+    setTareKg(0);
+  }, []);
+
+  const tare = useCallback(() => {
+    const ctrl = (globalThis as any).storemeshScaleController;
+    if (ctrl && typeof ctrl.tare === 'function') ctrl.tare();
+    setTareKg(weightKg);
+    setWeightKg(0);
+  }, [weightKg]);
+
+  const captureMeasurement = useCallback(async ({
+    purpose,
+    rawReadingKg,
+    batchId,
+    containerId,
+    containerCode,
+    requireContainer,
+  }: {
+    purpose: string;
+    rawReadingKg?: number;
+    batchId?: string;
+    containerId?: string;
+    containerCode?: string;
+    requireContainer?: boolean;
+  }) => {
+    const scale = selectedScale;
+    if (!scale) {
+      throw new Error('ترازوی فعال در رجیستری دستگاه‌ها تعریف نشده است');
+    }
+    const reading = rawReadingKg !== undefined ? Number(rawReadingKg) : Number(weightKg);
+    if (!(reading > 0)) {
+      throw new Error('وزن خوانده‌شده از باسکول باید بیشتر از صفر باشد');
+    }
+    const sessionId = await ensureSession();
+    return api.captureMeasurement({
+      sessionId,
+      scaleId: scale.id,
+      purpose,
+      rawReadingKg: reading,
+      ...(batchId ? { batchId } : {}),
+      ...(containerId ? { containerId } : {}),
+      ...(containerCode ? { containerCode } : {}),
+      ...(requireContainer ? { requireContainer: true } : {}),
+    });
+  }, [api, ensureSession, selectedScale, weightKg]);
+
+  const value = useMemo<ScaleContextValue>(() => ({
+    devices,
+    stationScales,
+    selectedScale,
+    scaleId: selectedScale?.id || scaleId,
+    setScaleId,
+    station,
+    setStation,
+    weightKg,
+    setWeightKg,
+    tareKg,
+    setTareKg,
+    activeCode,
+    setActiveCode,
+    stable,
+    hardwareConnected,
+    refreshDevices,
+    zero,
+    tare,
+    captureMeasurement,
+  }), [devices, stationScales, selectedScale, scaleId, setScaleId, station, weightKg, tareKg, activeCode, stable, hardwareConnected, refreshDevices, zero, tare, captureMeasurement]);
+
+  return <ScaleContext.Provider value={value}>{children}</ScaleContext.Provider>;
+}
+
+export function useLiveScale(): ScaleContextValue {
+  const ctx = useContext(ScaleContext);
+  if (!ctx) throw new Error('useLiveScale must be used inside ScaleProvider');
+  return ctx;
+}

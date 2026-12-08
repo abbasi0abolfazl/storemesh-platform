@@ -1,3 +1,5 @@
+import { downloadBlobFile } from './ui-core-widgets.js';
+
 const pdfEscape=value=>String(value).replace(/([\\()])/g,'\\$1');
 
 export function buildContainerLabelPdf(container,qrFactory=globalThis.qrcode){
@@ -16,4 +18,4 @@ export function buildContainerLabelPdf(container,qrFactory=globalThis.qrcode){
   return new TextEncoder().encode(pdf);
 }
 
-export function downloadContainerLabelPdf(container){const bytes=buildContainerLabelPdf(container),url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download=`${container.code}-label.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+export function downloadContainerLabelPdf(container){const bytes=buildContainerLabelPdf(container);downloadBlobFile({content:bytes,mimeType:'application/pdf',filename:`${container.code}-label.pdf`})}

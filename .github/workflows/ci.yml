@@ -1,13 +1,16 @@
-name: backend-ci
+name: storemesh-ci
 
-# Backend-only CI: site-server, cloud and the shared API contracts.
-# Frontend apps (apps/web, apps/terminal, apps/pda, apps/figma-make-ui) are
-# owned by the frontend team and are intentionally not built here.
 
 on:
   push:
     branches: [main]
     paths:
+      - "apps/react-clients/**"
+      - "apps/web/**"
+      - "apps/terminal/**"
+      - "apps/pda/**"
+      - "packages/ui-core/**"
+      - "scripts/sync-ui-core.mjs"
       - "apps/site-server/**"
       - "apps/cloud/**"
       - "packages/contracts/**"
@@ -15,13 +18,48 @@ on:
       - ".github/workflows/ci.yml"
   pull_request:
     paths:
+      - "apps/react-clients/**"
+      - "apps/web/**"
+      - "apps/terminal/**"
+      - "apps/pda/**"
+      - "packages/ui-core/**"
+      - "scripts/sync-ui-core.mjs"
       - "apps/site-server/**"
       - "apps/cloud/**"
       - "packages/contracts/**"
       - "infrastructure/**"
       - ".github/workflows/ci.yml"
 
+permissions:
+  contents: read
+
 jobs:
+  react:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install React dependencies
+        working-directory: apps/react-clients
+        run: npm ci --include=optional
+      - name: Typecheck, build and test
+        working-directory: apps/react-clients
+        run: |
+          npm run typecheck
+          npm run build:all
+          npm test
+      - name: Build Alpine images for each client
+        run: |
+          for target in web terminal pda; do
+            docker build --build-arg BUILD_TARGET="$target" apps/react-clients
+          done
+      - name: Check shared UI and test
+        run: |
+          node scripts/sync-ui-core.mjs --check
+          node --test packages/ui-core/test/*.test.js
+
   backend:
     runs-on: ubuntu-latest
     services:

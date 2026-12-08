@@ -39,3 +39,10 @@ StoreMesh is a multi-site warehouse, cold-chain, and production traceability pla
 - **Figma Make Prototype:** `http://localhost:8443`
 - **Site API Health:** `http://localhost:3000/health`
 - **Cloud API Health:** `http://localhost:4000/health`
+
+
+### React integration candidate (not production-ready)
+
+The optional React clients are under `apps/react-clients`. Use Node 22, then run `npm ci --include=optional`, `npm run typecheck`, `npm run build:all`, and `npm test` in that directory. The Vite development proxy uses `SITE_API_PROXY` (default `http://localhost:3000`); production clients use same-origin `/api/`, `/health`, and `/ready`.
+
+Compose keeps the classic clients as the default. The `react` profile builds the three candidate clients on ports 8180–8182. Explicitly set `REACT_SITE_API_UPSTREAM` to exactly `iran-site:3000`, `dubai-site:3000`, or `rome-site:3000`; an empty or other value prevents the React container from starting. Configure the registered device code on each installation through `VITE_DEVICE_ID` at build time or the `storemesh_device_id` browser setting. The device must be active and have an assigned station for the selected site. The profile, proxy, authentication, offline queue and migration paths have not yet passed end-to-end validation and are not approved for operational use. See `docs/integration/verification.md`.

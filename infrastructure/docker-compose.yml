@@ -125,6 +125,21 @@ services:
     ports: ["8082:80"]
     depends_on:
       iran-site: {condition: service_started}
+  react-web:
+    profiles: [react]
+    build: {context: ../apps/react-clients, args: {BUILD_TARGET: web}}
+    environment: {SITE_API_UPSTREAM: "${REACT_SITE_API_UPSTREAM:-}"}
+    ports: ["8180:80"]
+  react-terminal:
+    profiles: [react]
+    build: {context: ../apps/react-clients, args: {BUILD_TARGET: terminal}}
+    environment: {SITE_API_UPSTREAM: "${REACT_SITE_API_UPSTREAM:-}"}
+    ports: ["8181:80"]
+  react-pda:
+    profiles: [react]
+    build: {context: ../apps/react-clients, args: {BUILD_TARGET: pda}}
+    environment: {SITE_API_UPSTREAM: "${REACT_SITE_API_UPSTREAM:-}"}
+    ports: ["8182:80"]
   prometheus:
     image: prom/prometheus:v3.5.0
     volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
