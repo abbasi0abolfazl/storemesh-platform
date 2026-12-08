@@ -1,4 +1,5 @@
 import React from 'react';
+import { isLocalTestHost } from '../core/env';
 import { useLiveScale } from '../core/scale';
 
 const fmt3 = (v: number) => (Number.isFinite(v) ? v.toFixed(3) : '0.000');
@@ -21,11 +22,12 @@ export function TerminalSharedScaleBar({
     tareKg,
     activeCode,
     stable,
+    hardwareConnected,
     zero,
     tare,
   } = useLiveScale();
 
-  const isDev = import.meta.env.DEV;
+  const allowLocalTestInput = isLocalTestHost() && !hardwareConnected;
 
   return (
     <section
@@ -90,7 +92,7 @@ export function TerminalSharedScaleBar({
         <div className="flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#041711] px-3 py-1.5">
           <div className="flex items-center justify-between gap-2">
             <small className="text-[10px] text-[#8fb8aa]">وزن آنلاین</small>
-            {isDev && (
+            {allowLocalTestInput && (
               <div className="flex items-center gap-1">
                 {[5, 12.5, 22.5].map((w) => (
                   <button
@@ -112,7 +114,7 @@ export function TerminalSharedScaleBar({
         </div>
 
         <div className="flex items-stretch gap-1.5">
-          {isDev && (
+          {allowLocalTestInput && (
             <input
               type="number"
               step="0.001"

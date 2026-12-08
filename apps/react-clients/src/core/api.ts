@@ -211,8 +211,14 @@ export function createSiteApi(getBaseUrl: () => string, getToken: () => string |
     }) => post<{ id: string; weightKg: number }>('/api/measurements', payload),
     startDelivery: (payload: { supplierCode: string; sessionId: string; expectedGradeWeights?: Array<{ grade: string; weightKg: number }> }) =>
       post<any>('/api/deliveries', payload),
-    updateDeliveryExpected: (deliveryId: string, expectedGradeWeights: Array<{ grade: string; weightKg: number }>) =>
-      post<any>(`/api/deliveries/${encodeURIComponent(deliveryId)}/expected`, { expectedGradeWeights }),
+    updateDeliveryExpected: (
+      deliveryId: string,
+      payload: {
+        sessionId: string;
+        expectedGradeWeights: Array<{ grade: string; weightKg: number }>;
+        supplierCode?: string;
+      },
+    ) => post<any>(`/api/deliveries/${encodeURIComponent(deliveryId)}/expected`, payload),
     cancelDelivery: (deliveryId: string, payload: { sessionId: string; reason?: string }) =>
       post<any>(`/api/deliveries/${encodeURIComponent(deliveryId)}/cancel`, payload),
     completeDelivery: (deliveryId: string, payload: { sessionId: string }) =>

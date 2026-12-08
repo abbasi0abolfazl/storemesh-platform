@@ -169,28 +169,32 @@ async function startAll() {
   }
   process.env.CORS_ALLOWED_ORIGINS = [...origins].join(',');
 
-  // 6. Start Figma Make UI Prototype (Vite)
+  // 6. Start Figma Make UI Prototype (Vite, optional if node_modules installed)
   const prototypeDir = path.join(appsDir, 'figma-make-ui');
   const protoPort = Number(process.env.PROTOTYPE_PORT || 8443);
-  console.log(`[Prototype]    Starting Figma Make Interactive UI on http://localhost:${protoPort} ...`);
   const viteBin = path.join(prototypeDir, 'node_modules', 'vite', 'bin', 'vite.js');
-  const viteProcess = spawn(
-    process.execPath,
-    [viteBin, '--host', '0.0.0.0', '--port', String(protoPort)],
-    { cwd: prototypeDir, stdio: ['ignore', 'pipe', 'pipe'] }
-  );
-
-  viteProcess.stdout.on('data', (d) => {
-    const s = d.toString();
-    if (s.includes('Local:')) {
-      console.log(`[Prototype]    Figma Make UI ready at http://localhost:${protoPort}`);
-    }
-  });
+  let viteProcess = null;
+  if (fs.existsSync(viteBin)) {
+    console.log(`[Prototype]    Starting Figma Make Interactive UI on http://localhost:${protoPort} ...`);
+    viteProcess = spawn(
+      process.execPath,
+      [viteBin, '--host', '0.0.0.0', '--port', String(protoPort)],
+      { cwd: prototypeDir, stdio: ['ignore', 'pipe', 'pipe'] }
+    );
+    viteProcess.stdout.on('data', (d) => {
+      const s = d.toString();
+      if (s.includes('Local:')) {
+        console.log(`[Prototype]    Figma Make UI ready at http://localhost:${protoPort}`);
+      }
+    });
+  } else {
+    console.log('[Prototype]    Skipped (apps/figma-make-ui/node_modules not installed in this worktree).');
+  }
 
   console.log('\n====================================================');
   console.log('       ALL SERVICES ARE ONLINE & ACCESSIBLE:       ');
   console.log('====================================================');
-  console.log(`1. Figma Make UI Prototype:  http://localhost:${protoPort}`);
+  if (viteProcess) console.log(`1. Figma Make UI Prototype:  http://localhost:${protoPort}`);
   console.log(`2. Web Management Panel:     http://localhost:${webPort}`);
   console.log(`3. Station Terminal:         http://localhost:${terminalPort}`);
   console.log(`4. PDA Handheld:             http://localhost:${pdaPort}`);
@@ -205,7 +209,7 @@ async function startAll() {
     webServer.close();
     terminalServer.close();
     pdaServer.close();
-    viteProcess.kill();
+    viteProcess?.kill();
     process.exit(0);
   };
 

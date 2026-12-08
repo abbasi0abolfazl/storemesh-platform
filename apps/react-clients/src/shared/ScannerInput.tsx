@@ -1,4 +1,5 @@
 import React from 'react';
+import { isLocalTestHost } from '../core/env';
 import type { ScannerFieldState } from '../core/scanner';
 
 export function ScannerInput({
@@ -14,7 +15,7 @@ export function ScannerInput({
   required?: boolean;
   devSuggestedCode?: string;
 }) {
-  const isDev = import.meta.env.DEV;
+  const allowLocalQuickScan = isLocalTestHost();
 
   return (
     <div className="flex flex-col gap-1.5" dir="rtl">
@@ -53,7 +54,7 @@ export function ScannerInput({
             بازگشت کد سبد قبلی ({scanner.lastScanCode})
           </button>
         )}
-        {isDev && devSuggestedCode && (
+        {allowLocalQuickScan && devSuggestedCode && (
           <button
             type="button"
             onClick={() => scanner.applyHardwareScan(devSuggestedCode)}

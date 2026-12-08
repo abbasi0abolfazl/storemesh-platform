@@ -56,3 +56,11 @@ test('dist/terminal/index.html exists after build and preserves RTL', () => {
   assert.match(built, /dir="rtl"/);
   assert.match(built, /lang="fa"/);
 });
+
+test('ReceivingStation scopes open deliveries by sessionId and updates expected weights with sessionId', () => {
+  const receivingSrc = fs.readFileSync(path.join(srcDir, 'terminal', 'stations', 'ReceivingStation.tsx'), 'utf8');
+  const apiSrc = fs.readFileSync(path.join(srcDir, 'core', 'api.ts'), 'utf8');
+  assert.match(receivingSrc, /d\.status === 'OPEN' && .*d\.sessionId ===/);
+  assert.match(receivingSrc, /api\.updateDeliveryExpected\(activeDelivery\.id,\s*\{\s*sessionId:/);
+  assert.match(apiSrc, /updateDeliveryExpected:\s*\(\s*deliveryId:\s*string,\s*payload:\s*\{\s*sessionId:\s*string;/);
+});
