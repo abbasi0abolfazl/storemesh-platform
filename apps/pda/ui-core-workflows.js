@@ -285,3 +285,98 @@ export function bindDualAuthDialog({
   }
   return { dialog };
 }
+
+const PRIORITY_TIER_RANK = { URGENT: 2, HIGH: 1, NORMAL: 0 };
+
+/**
+ * Matches a scanned barcode/QR (container code, batch code, root batch code, or task code)
+ * against eligible priority tasks, ordering URGENT > HIGH > NORMAL and numeric task priority descending.
+ */
+export function findPriorityTaskForScan({
+  scanCode = '',
+  tasks = [],
+  containers = [],
+  batches = [],
+  recommendedTask = null,
+} = {}) {
+  const normalized = String(scanCode || '').trim().toUpperCase();
+  if (!normalized) return null;
+
+  const container =
+    containers.find((x) => String(x?.code || '').trim().toUpperCase() === normalized || String(x?.id || '').trim().toUpperCase() === normalized) ||
+    null;
+  const batch =
+    batches.find(
+      (x) =>
+        String(x?.code || '').trim().toUpperCase() === normalized ||
+        String(x?.rootBatchCode || '').trim().toUpperCase() === normalized ||
+        String(x?.id || '').trim().toUpperCase() === normalized,
+    ) || null;
+
+  const candidateIds = new Set(
+    [
+      container?.id,
+      ...(container?.batchIds ?? []),
+      batch?.id,
+      batch?.containerId,
+    ].filter(Boolean),
+  );
+
+  const entityPriorityById = new Map();
+  for (const c of containers) {
+    if (c?.id && c?.priority) entityPriorityById.set(c.id, String(c.priority).toUpperCase());
+  }
+  for (const b of batches) {
+    if (b?.id && b?.priority) entityPriorityById.set(b.id, String(b.priority).toUpperCase());
+  }
+
+  const allTasks = recommendedTask && !tasks.some((x) => x.id === recommendedTask.id)
+    ? [recommendedTask, ...tasks]
+    : [...tasks];
+
+  const matching = allTasks
+    .filter((t) => {
+      if (!t || !['OPEN', 'IN_PROGRESS', 'PAUSED'].includes(t.status)) return false;
+      const byTaskCode = String(t.code || '').trim().toUpperCase() === normalized;
+      const byEntity = Boolean(t.entityId && candidateIds.has(t.entityId));
+      const byTitle = typeof t.title === 'string' && t.title.toUpperCase().includes(normalized);
+      return byTaskCode || byEntity || byTitle;
+    })
+    .sort((a, b) => {
+      const statusOrder = (t) => (t.status === 'OPEN' ? 0 : 1);
+      const tier = (t) => PRIORITY_TIER_RANK[entityPriorityById.get(t.entityId) || 'NORMAL'] ?? 0;
+      return (
+        statusOrder(a) - statusOrder(b) ||
+        tier(b) - tier(a) ||
+        Number(b.priority || 0) - Number(a.priority || 0) ||
+        String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+      );
+    });
+
+  if (!matching.length) return null;
+  const task = matching[0];
+  const matchedTier = entityPriorityById.get(task.entityId) || container?.priority || batch?.priority || 'NORMAL';
+  return { task, container, batch, priorityTier: matchedTier };
+}
+
+/**
+ * Normalizes scanned basket code state across step Back transitions and session draft reloads.
+ */
+export function preserveScanBasketState({
+  containerCode = '',
+  scanVerified = false,
+  lastScanCode = '',
+  editingBatchId = '',
+} = {}) {
+  const activeCode = String(containerCode || '').trim();
+  const prevCode = String(lastScanCode || '').trim();
+  const basketCode = activeCode || prevCode;
+  const verified = activeCode ? Boolean(scanVerified) : Boolean(prevCode);
+  return {
+    basketCode,
+    activeCode,
+    lastScanCode: basketCode,
+    scanVerified: Boolean(basketCode && verified),
+    editingBatchId: String(editingBatchId || '').trim(),
+  };
+}

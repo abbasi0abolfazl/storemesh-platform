@@ -6,8 +6,19 @@ export function createScannerCapture({ maxGapMs = 80, minLength = 3 } = {}) {
     target = input;
     buffer = '';
     lastAt = 0;
+    if (input.dataset.scanVerified === 'true' && String(input.value || '').trim()) {
+      input.dataset.lastScanCode = String(input.value).trim();
+    }
     input.value = '';
     input.dataset.scanVerified = 'false';
+  };
+  const restoreLastScan = (input) => {
+    const prev = String(input?.dataset?.lastScanCode || '').trim();
+    if (!input || !prev) return { restored: false, code: '' };
+    input.value = prev;
+    input.dataset.scanVerified = 'true';
+    input.dispatchEvent?.(new Event('change', { bubbles: true }));
+    return { restored: true, code: prev };
   };
   const handle = (event) => {
     if (!target || !event.isTrusted) return false;
@@ -17,6 +28,7 @@ export function createScannerCapture({ maxGapMs = 80, minLength = 3 } = {}) {
       if (accepted) {
         target.value = buffer;
         target.dataset.scanVerified = 'true';
+        target.dataset.lastScanCode = buffer;
         target.dispatchEvent(new Event('change', { bubbles: true }));
       }
       buffer = '';
@@ -29,7 +41,7 @@ export function createScannerCapture({ maxGapMs = 80, minLength = 3 } = {}) {
     lastAt = now;
     return false;
   };
-  return { arm, handle, isVerified: (input) => input?.dataset.scanVerified === 'true' };
+  return { arm, handle, restoreLastScan, isVerified: (input) => input?.dataset.scanVerified === 'true' };
 }
 
 export function bindScannerInputs(root = document) {

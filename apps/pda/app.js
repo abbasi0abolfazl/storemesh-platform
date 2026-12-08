@@ -8,7 +8,7 @@ import {
   shipmentsHtml,
   consumablesHtml,
 } from './view-html.js';
-import { ROLE_LABELS_FA, roleLabel, decodeJwtClaims } from './ui-core-format.js';
+import { esc, ROLE_LABELS_FA, roleLabel, decodeJwtClaims } from './ui-core-format.js';
 import { resolveApiBase, apiRequest, withSubmitLock, browserUuid } from './ui-core-http.js';
 import { openPromptDialog, openFormDialog } from './ui-core-dialog.js';
 import {
@@ -18,6 +18,8 @@ import {
   validateBadgeLoginInput,
   performLogout,
   renderTouchOptionsHtml,
+  findPriorityTaskForScan,
+  preserveScanBasketState,
 } from './ui-core-workflows.js';
 
 const API = resolveApiBase();
@@ -41,7 +43,10 @@ const fallbackZones = [
 let token = sessionStorage.token || '';
 let sessionId = sessionStorage.sessionId || '';
 let stock = [];
+let containers = [];
 let tasks = [];
+let recommendedTask = null;
+let lastPdaScan = { code: '', verified: false };
 let shipments = [];
 let shipmentScans = [];
 let shipmentItems = new Map();
@@ -97,9 +102,13 @@ async function ensureSession() {
 async function refresh() {
   syncAuthUi();
   if (!token || !navigator.onLine) return;
-  const [i, t, s, ss, p, b, c, e, z] = await Promise.all([
+  const sid = sessionId || sessionStorage.sessionId || '';
+  const taskUrl = sid ? `/api/tasks?eligible=me&sessionId=${encodeURIComponent(sid)}` : '/api/tasks';
+  const [i, ctn, t, rec, s, ss, p, b, c, e, z] = await Promise.all([
     request('/api/inventory'),
-    request('/api/tasks?eligible=me'),
+    request('/api/containers').catch(() => ({ items: [] })),
+    request(taskUrl),
+    sid ? request(`/api/tasks/recommended?sessionId=${encodeURIComponent(sid)}`).catch(() => null) : Promise.resolve(null),
     request('/api/shipments'),
     request('/api/shipment-carton-scans'),
     request('/api/packages'),
@@ -109,7 +118,9 @@ async function refresh() {
     request('/api/master-data/zones').catch(() => ({ items: [] })),
   ]);
   stock = i.items;
-  tasks = t.items;
+  containers = ctn.items || [];
+  tasks = [...(t.available || []), ...(t.mine || []), ...(t.items || [])];
+  recommendedTask = rec && typeof rec === 'object' ? rec.data ?? rec : null;
   shipments = s.items.filter((x) => x.kind !== 'INTERNAL_TRANSFER' && ['PICKING', 'READY'].includes(x.status));
   shipmentScans = ss.items;
   shipmentItems = new Map([...p.items, ...b.items].map((x) => [x.id, x]));
@@ -124,8 +135,14 @@ async function refresh() {
 
 function screen() {
   const defaultZone = activeZones[0] || fallbackZones[0];
-  if (tab === 'scan')
-    return `<div class="screen"><section class="card scanner"><div class="scan-frame">⌗</div><p>بارکد Batch یا Container را اسکن کنید</p><input id="batch" data-scanner-input data-scan-verified="false" readonly inputmode="none" placeholder="برای اسکن لمس کنید" autocomplete="off"></section><section class="card"><h2>انتقال سریع زون</h2><input id="zone" type="hidden" value="${defaultZone}"><button id="zonePicker" class="picker-trigger">زون مقصد: ${defaultZone}</button><button id="move" class="primary">ثبت انتقال</button><div id="status" class="statusbox">آماده اسکن</div></section></div>`;
+  if (tab === 'scan') {
+    const preserved = preserveScanBasketState({
+      containerCode: lastPdaScan.code,
+      scanVerified: lastPdaScan.verified,
+      lastScanCode: lastPdaScan.code,
+    });
+    return `<div class="screen"><section class="card scanner"><div class="scan-frame">⌗</div><p>بارکد Batch یا Container را اسکن کنید</p><input id="batch" data-scanner-input data-scan-verified="${preserved.scanVerified ? 'true' : 'false'}" value="${esc(preserved.basketCode, '')}" readonly inputmode="none" placeholder="برای اسکن لمس کنید" autocomplete="off"><button type="button" id="pdaScanBack" class="secondary ${preserved.lastScanCode ? '' : 'hidden'}">بازگشت کد سبد قبلی (${esc(preserved.lastScanCode, '')})</button></section><section class="card"><h2>انتقال سریع زون</h2><input id="zone" type="hidden" value="${esc(defaultZone)}"><button id="zonePicker" class="picker-trigger">زون مقصد: ${esc(defaultZone)}</button><button id="move" class="primary">ثبت انتقال</button><div id="status" class="statusbox">${preserved.basketCode ? `کد سبد ${esc(preserved.basketCode)} آماده انتقال است` : 'آماده اسکن'}</div></section></div>`;
+  }
   if (tab === 'inventory')
     return `<div class="screen"><section class="card"><h2>موجودی همراه</h2><div class="list">${stock.length ? inventoryHtml(stock) : 'موجودی ذخیره‌شده خالی است'}</div></section></div>`;
   if (tab === 'tasks') {
@@ -134,7 +151,10 @@ function screen() {
       PAUSED: [['resume', 'ادامه']],
       FAILED: [['reopen', 'بازگشایی']],
     };
-    return `<div class="screen"><section class="card"><h2>وظایف من</h2><div class="list">${tasks.length ? tasksHtml(tasks, actions) : 'کاری در صف نیست'}</div></section></div>`;
+    const recHtml = recommendedTask
+      ? `<div class="statusbox">اولویت پیشنهادی: <b>${esc(recommendedTask.title)}</b> (اولویت ${esc(recommendedTask.priority)})</div>`
+      : '';
+    return `<div class="screen"><section class="card"><h2>شروع روند اولویت با اسکن</h2>${recHtml}<input id="priorityScanCode" data-scanner-input data-scan-verified="false" readonly inputmode="none" placeholder="QR سبد / بچ را اسکن کنید" autocomplete="off"><button type="button" id="startPriorityScan" class="primary">شروع کار اولویت‌دار با اسکن</button><div id="priorityScanStatus" class="statusbox">اسکنر را روی سبد یا بچ اولویت‌دار بگیرید</div></section><section class="card"><h2>وظایف من</h2><div class="list">${tasks.length ? tasksHtml(tasks, actions) : 'کاری در صف نیست'}</div></section></div>`;
   }
   if (tab === 'shipping')
     return `<div class="screen"><section class="card"><h2>اسکن و بارگیری محموله</h2><div class="list">${shipments.length ? shipmentsHtml(shipments, shipmentScans, shipmentItems) : 'محموله Picking یا Ready وجود ندارد'}</div></section></div>`;
@@ -157,6 +177,57 @@ function bind() {
   $('#move')?.addEventListener('click', (e) => withSubmitLock(e.currentTarget, move));
   $('#zonePicker')?.addEventListener('click', openZonePicker);
   $('#sync')?.addEventListener('click', (e) => withSubmitLock(e.currentTarget, sync));
+  if (lastPdaScan.code && $('#batch')) {
+    $('#batch').dataset.lastScanCode = lastPdaScan.code;
+  }
+  $('#batch')?.addEventListener('change', () => {
+    const el = $('#batch');
+    if (el && scanner.isVerified(el) && el.value.trim()) {
+      lastPdaScan = { code: el.value.trim(), verified: true };
+    }
+  });
+  $('#pdaScanBack')?.addEventListener('click', () => {
+    const el = $('#batch');
+    if (!el) return;
+    if (!el.dataset.lastScanCode && lastPdaScan.code) el.dataset.lastScanCode = lastPdaScan.code;
+    const res = scanner.restoreLastScan(el);
+    if (res.restored && $('#status')) {
+      lastPdaScan = { code: res.code, verified: true };
+      $('#status').textContent = `کد سبد ${res.code} در اسکن بازیابی شد`;
+    }
+  });
+  $('#startPriorityScan')?.addEventListener('click', () =>
+    withSubmitLock($('#startPriorityScan'), async () => {
+      const box = $('#priorityScanStatus');
+      try {
+        const input = $('#priorityScanCode');
+        if (!scanner.isVerified(input) || !input?.value.trim()) {
+          throw Error('اسکن سخت‌افزاری سبد یا بچ الزامی است');
+        }
+        const match = findPriorityTaskForScan({
+          scanCode: input.value,
+          tasks,
+          containers,
+          batches: stock,
+          recommendedTask,
+        });
+        if (!match) throw Error('کار اولویت‌دار فعالی برای کد اسکن‌شده پیدا نشد');
+        const sid = await ensureSession();
+        if (match.task.status === 'OPEN') {
+          await request(`/api/tasks/${match.task.id}/claim`, {
+            method: 'POST',
+            body: { sessionId: sid },
+            key: browserUuid(),
+          });
+        }
+        lastPdaScan = { code: input.value.trim(), verified: true };
+        if (box) box.textContent = `کار اولویت‌دار «${match.task.title}» (${match.priorityTier}) شروع شد`;
+        await refresh();
+      } catch (err) {
+        if (box) box.textContent = operationError(err);
+      }
+    }),
+  );
   document.querySelectorAll('[data-task]').forEach((b) => {
     b.onclick = () =>
       withSubmitLock(b, async () => {
@@ -304,6 +375,10 @@ function chooseRole() {
 
 document.querySelectorAll('nav button').forEach((b) => {
   b.onclick = () => {
+    const batchInput = $('#batch');
+    if (batchInput && scanner.isVerified(batchInput) && batchInput.value.trim()) {
+      lastPdaScan = { code: batchInput.value.trim(), verified: true };
+    }
     tab = b.dataset.tab;
     render();
   };

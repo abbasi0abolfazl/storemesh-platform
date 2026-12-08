@@ -9,8 +9,11 @@ export class BrowserTerminalRuntime{
   roles(){return this.claims().roles??[]}
   async session(onDraft=()=>{},selectedRole=null){if(this.sessionId)return this.sessionId;const operator=this.claims().sub||this.operator;if(!operator)throw Error('هویت اپراتور معتبر نیست');const sessions=await this.request('/api/sessions'),active=sessions.items?.find(x=>x.operatorId===operator&&x.deviceId===this.deviceId&&x.selectedRole===selectedRole&&['ACTIVE','SUSPENDED'].includes(x.status));if(active){this.sessionId=active.id;if(active.status==='SUSPENDED')await this.request(`/api/sessions/${active.id}/resume`,{method:'POST',body:{}});if(active.draft)onDraft(active.draft);return this.sessionId}this.sessionId=(await this.request('/api/sessions',{method:'POST',body:{operatorId:operator,deviceId:this.deviceId,station:this.deviceId,selectedRole},key:this.key()})).id;return this.sessionId}
   async masterData(type){return(await this.request(`/api/master-data/${type}`)).items?.filter(x=>x.status==='ACTIVE')??[]}
-  async myTasks(){return(await this.request('/api/tasks?eligible=me')).items??[]}
-  async claimTask(id){return this.request(`/api/tasks/${id}/claim`,{method:'POST',body:{},key:this.key()})}
+  async myTasks(selectedRole=null){const sessionId=this.sessionId||(this.roles().length?await this.session(undefined,selectedRole).catch(()=>''):''),query=sessionId?`/api/tasks?eligible=me&sessionId=${encodeURIComponent(sessionId)}`:'/api/tasks',res=await this.request(query),list=[...(res.available??[]),...(res.mine??[]),...(res.items??[])];return list.sort((a,b)=>Number(b.priority||0)-Number(a.priority||0))}
+  async recommendedTask(selectedRole=null){const sessionId=this.sessionId||(this.roles().length?await this.session(undefined,selectedRole).catch(()=>''):'');if(!sessionId)return null;return this.request(`/api/tasks/recommended?sessionId=${encodeURIComponent(sessionId)}`).catch(()=>null)}
+  async containers(){return(await this.request('/api/containers')).items??[]}
+  async inventory(){return(await this.request('/api/inventory')).items??[]}
+  async claimTask(id,selectedRole=null){const sessionId=this.sessionId||await this.session(undefined,selectedRole);return this.request(`/api/tasks/${id}/claim`,{method:'POST',body:{sessionId},key:this.key()})}
   async transitionTask(id,action,reason){return this.request(`/api/tasks/${id}/${action}`,{method:'POST',body:reason?{reason}:{},key:this.key()})}
   async setScaleId(scaleId){this.scaleId=scaleId||'SCALE-01';if(this.localStore)this.localStore.scaleId=this.scaleId;return this.scaleId}
   async devices(){return(await this.request('/api/devices')).items??[]}

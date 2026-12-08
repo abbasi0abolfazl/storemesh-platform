@@ -45,6 +45,8 @@ import {
   validatePasswordChangeInput,
   validateBadgeLoginInput,
   renderTouchOptionsHtml,
+  findPriorityTaskForScan,
+  preserveScanBasketState,
 } from '../workflows.js';
 import { activeScales, resolveSelectedScale, stageBadgeInfo, scaleSelectOptionsHtml, captureScaleMeasurement } from '../scale-selector.js';
 import { buildFieldMarkup } from '../dialog.js';
@@ -505,4 +507,69 @@ test('workflows validate QC, reprint verification, badge PIN, transfers, errors,
   await flow.fetch('sh-1');
   flow.scan({ value: 'PK-1' });
   assert.deepEqual(flow.expected(), ['PK-1']);
+
+  const tasks = [
+    { id: 't-low', code: 'TK-1', entityId: 'b-low', status: 'OPEN', priority: 70, createdAt: '2026-01-01T00:00:00Z' },
+    { id: 't-urgent', code: 'TK-2', entityId: 'c-urgent', status: 'OPEN', priority: 70, createdAt: '2026-02-01T00:00:00Z' },
+  ];
+  const containers = [
+    { id: 'c-urgent', code: 'C-IRAN-000010', priority: 'URGENT', batchIds: ['b-urgent'] },
+    { id: 'c-low', code: 'C-IRAN-000009', priority: 'NORMAL', batchIds: ['b-low'] },
+  ];
+  const match = findPriorityTaskForScan({ scanCode: 'C-IRAN-000010', tasks, containers });
+  assert.equal(match?.task?.id, 't-urgent');
+  assert.equal(match?.priorityTier, 'URGENT');
+
+  const preserved = preserveScanBasketState({
+    containerCode: '',
+    lastScanCode: 'C-IRAN-000010',
+    scanVerified: false,
+  });
+  assert.equal(preserved.basketCode, 'C-IRAN-000010');
+  assert.equal(preserved.scanVerified, true);
+});
+
+test('scanner capture preserves last verified basket code for restoreLastScan', () => {
+  const input = {
+    value: '',
+    readOnly: false,
+    inputMode: '',
+    dataset: { scanVerified: 'false' },
+    events: {},
+    addEventListener(type, fn) {
+      this.events[type] = fn;
+    },
+    dispatchEvent(ev) {
+      this.lastDispatched = ev.type;
+    },
+  };
+  const handlers = {};
+  const fakeRoot = {
+    querySelectorAll: () => [input],
+    addEventListener: (type, fn) => {
+      handlers[type] = fn;
+    },
+    removeEventListener: () => {},
+  };
+  const scanner = bindScannerInputs(fakeRoot);
+  input.events.focus();
+  let t = 100;
+  for (const ch of 'C-IRAN-000042') {
+    handlers.keydown({ isTrusted: true, key: ch, timeStamp: t });
+    t += 10;
+  }
+  const accepted = handlers.keydown({ isTrusted: true, key: 'Enter', timeStamp: t + 10 });
+  assert.equal(accepted, true);
+  assert.equal(input.value, 'C-IRAN-000042');
+  assert.equal(scanner.isVerified(input), true);
+
+  // Re-arming accidentally wipes active input, then restoreLastScan brings back the verified basket code
+  input.events.pointerdown();
+  assert.equal(input.value, '');
+  assert.equal(scanner.isVerified(input), false);
+  const restored = scanner.restoreLastScan(input);
+  assert.deepEqual(restored, { restored: true, code: 'C-IRAN-000042' });
+  assert.equal(input.value, 'C-IRAN-000042');
+  assert.equal(scanner.isVerified(input), true);
+  assert.equal(input.lastDispatched, 'change');
 });

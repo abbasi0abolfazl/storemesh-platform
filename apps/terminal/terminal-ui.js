@@ -11,7 +11,7 @@ import{enhanceAllEntitySelects,filterItemsByProduct}from'./src/ui-core-select.js
 import{renderExpectedGradeRowsHtml,readExpectedGradeRows,sumExpectedWeightKg,bindDynamicRows}from'./src/ui-core-rows.js';
 import{EXCEPTIONAL_ROUTE_STATUSES,EXCEPTIONAL_DESTINATIONS,exceptionalPolicyFromConfigs,roleCanExceptionalOverride,buildExceptionalOverridePayload,buildPostConfirmBasketEditPayload}from'./src/ui-core-operations.js';
 import{terminalDeviceStatusBar}from'./src/ui-core-widgets.js';
-import{validatePasswordChangeInput,validateBadgeLoginInput,performLogout,translateOperationalError}from'./src/ui-core-workflows.js';
+import{validatePasswordChangeInput,validateBadgeLoginInput,performLogout,translateOperationalError,findPriorityTaskForScan,preserveScanBasketState}from'./src/ui-core-workflows.js';
 
 const API=resolveApiBase(),$=s=>document.querySelector(s),runtime=new BrowserTerminalRuntime({baseUrl:API});
 let weight=12.5,selectedRole=null,delivery=null,baskets=[],catalog={supplierCode:[],product:[],grade:[],size:[]};
@@ -19,7 +19,24 @@ const roleNames=ROLE_LABELS_FA;
 const navHistory=createNavigationHistory({initialKey:'roleScreen'});
 const status=t=>$('#status').textContent=t;
 const step=name=>document.querySelectorAll('.workflow-steps span').forEach(x=>{const order=['role','delivery','weigh','complete'];x.classList.toggle('active',x.dataset.step===name);x.classList.toggle('done',order.indexOf(x.dataset.step)<order.indexOf(name))});
-const restore=draft=>{if(draft?.values)for(const[name,value]of Object.entries(draft.values)){const field=$(`#receive [name="${name}"]`);if(field)field.value=value}};
+function syncScanBackButton(){
+  const field=$('#receive [name="containerCode"]'),btn=$('#scanBackBtn');
+  if(!field||!btn)return;
+  const preserved=preserveScanBasketState({containerCode:field.value,scanVerified:field.dataset.scanVerified==='true',lastScanCode:field.dataset.lastScanCode||''});
+  const canRestore=Boolean(preserved.lastScanCode&&(!field.value||field.dataset.scanVerified!=='true'));
+  btn.classList.toggle('hidden',!canRestore);
+  if(canRestore)btn.textContent=`بازگشت کد سبد قبلی (${preserved.lastScanCode})`;
+}
+const restore=draft=>{
+  if(draft?.values)for(const[name,value]of Object.entries(draft.values)){const field=$(`#receive [name="${name}"]`);if(field)field.value=value}
+  const containerField=$('#receive [name="containerCode"]');
+  if(containerField){
+    const preserved=preserveScanBasketState({containerCode:draft?.values?.containerCode||'',scanVerified:draft?.scanVerified===true,lastScanCode:draft?.lastScanCode||''});
+    if(preserved.activeCode&&preserved.scanVerified)containerField.dataset.scanVerified='true';
+    if(preserved.lastScanCode)containerField.dataset.lastScanCode=preserved.lastScanCode;
+  }
+  syncScanBackButton();
+};
 const scanner=bindScannerInputs(document);
 
 function syncAuthButtons(){
@@ -217,11 +234,15 @@ function handleBack(){
     chooseRole({recordHistory:false});
     return;
   }
+  const containerField=$('#receive [name="containerCode"]');
+  const preserved=preserveScanBasketState({containerCode:containerField?.value||'',scanVerified:containerField?scanner.isVerified(containerField):false,lastScanCode:containerField?.dataset?.lastScanCode||''});
   show(prev,{recordHistory:false});
   if(prev==='deliveryScreen'&&delivery){
-    status(`بازگشت به تحویل باز ${delivery.code} (اطلاعات حفظ شد)`);
+    status(preserved.basketCode?`بازگشت به تحویل باز ${delivery.code} — کد سبد ${preserved.basketCode} حفظ شد`:`بازگشت به تحویل باز ${delivery.code} (اطلاعات حفظ شد)`);
   }else if(prev==='weighScreen'){
-    status('بازگشت به توزین سبدها');
+    if(containerField&&preserved.basketCode&&!containerField.value&&preserved.scanVerified){containerField.value=preserved.basketCode;containerField.dataset.scanVerified='true';containerField.dataset.lastScanCode=preserved.basketCode}
+    syncScanBackButton();
+    status(preserved.basketCode?`بازگشت به توزین سبدها با حفظ کد سبد ${preserved.basketCode}`:'بازگشت به توزین سبدها');
   }
 }
 
@@ -231,7 +252,59 @@ async function loadCatalog(){const[suppliers,products,grades,sizes]=await Promis
 function openPicker(name){const field=document.querySelector(`[name="${name}"]`),selectedProduct=$('#receive [name="product"]')?.value||'',items=['grade','size'].includes(name)?filterItemsByProduct(catalog[name]??[],selectedProduct):catalog[name]??[];$('#pickerTitle').textContent={supplierCode:'تأمین‌کننده',product:'محصول',grade:'گرید',size:'اندازه'}[name]??'انتخاب';$('#pickerOptions').innerHTML=pickerOptionsHtml(items);$('#pickerOptions').querySelectorAll('button').forEach(b=>b.onclick=()=>{field.value=b.dataset.value;document.querySelector(`[data-picker="${name}"]`).textContent=b.textContent;if(name==='product'){for(const dim of['grade','size']){const cur=$(`#receive [name="${dim}"]`);if(cur?.value&&!filterItemsByProduct(catalog[dim]??[],b.dataset.value).some(x=>x.code===cur.value)){cur.value='';const btn=$(`#receive [data-picker="${dim}"]`);if(btn)btn.textContent=dim==='grade'?'گرید':'اندازه'}}}$('#picker').close()});$('#picker').showModal()}
 document.querySelectorAll('.picker-trigger').forEach(b=>b.onclick=()=>openPicker(b.dataset.picker));$('#closePicker').onclick=()=>$('#picker').close();
 $('#addExpectedGradeRow')?.addEventListener('click',()=>{const rows=readExpectedGradeWeights();renderExpectedGradeRows([...rows,{grade:'',weightKg:''}])});
-$('#cancelBasketEdit')?.addEventListener('click',()=>{exitEditBasketMode();status('ویرایش سبد لغو شد')});
+$('#cancelBasketEdit')?.addEventListener('click',()=>{exitEditBasketMode();syncScanBackButton();status('ویرایش سبد لغو شد')});
+$('#scanBackBtn')?.addEventListener('click',()=>{
+  const field=$('#receive [name="containerCode"]');
+  if(!field)return;
+  const res=scanner.restoreLastScan(field);
+  syncScanBackButton();
+  if(res.restored)status(`کد سبد قبلی (${res.code}) در اسکن بازیابی شد`);
+});
+$('#receive [name="containerCode"]')?.addEventListener('focus',()=>setTimeout(syncScanBackButton,0));
+$('#receive [name="containerCode"]')?.addEventListener('pointerdown',()=>setTimeout(syncScanBackButton,0));
+$('#receive [name="containerCode"]')?.addEventListener('change',syncScanBackButton);
+
+async function activateRoleSession(roleCode){
+  selectedRole=roleCode;
+  if(!['RECEIVING_OPERATOR','SUPERVISOR','ADMIN','MANAGER'].includes(selectedRole)){status(`گردش ${roleLabel(selectedRole)} هنوز روی این دستگاه فعال نیست`);return false}
+  await runtime.session(restore,selectedRole);
+  await loadCatalog();
+  show('deliveryScreen');
+  $('#stationLabel').textContent=`نقش: ${roleLabel(selectedRole)}`;
+  status('تأمین‌کننده و وزن گریدهای مورد انتظار را ثبت کنید');
+  return true;
+}
+
+async function handlePriorityScanStart(){
+  const input=$('#priorityScanCode');
+  if(!input)return;
+  try{
+    if(!scanner.isVerified(input)||!input.value.trim())throw Error('برای شروع کار اولویت‌دار، اسکن سخت‌افزاری کد سبد یا بچ الزامی است');
+    const [tasks,recommended,containers,inventory]=await Promise.all([
+      runtime.myTasks(selectedRole).catch(()=>[]),
+      runtime.recommendedTask(selectedRole).catch(()=>null),
+      runtime.containers().catch(()=>[]),
+      runtime.inventory().catch(()=>[]),
+    ]);
+    const match=findPriorityTaskForScan({scanCode:input.value,tasks,containers,batches:inventory,recommendedTask:recommended});
+    if(!match)throw Error(`کار اولویت‌دار فعالی برای کد ${input.value.trim()} پیدا نشد`);
+    if(match.task.status==='OPEN'){
+      await runtime.claimTask(match.task.id,match.task.requiredRole||selectedRole);
+    }
+    const targetRole=match.task.requiredRole||selectedRole||(runtime.roles()||[])[0];
+    if(match.container?.code){
+      const field=$('#receive [name="containerCode"]');
+      if(field){field.value=match.container.code;field.dataset.scanVerified='true';field.dataset.lastScanCode=match.container.code;syncScanBackButton()}
+    }
+    if(targetRole&&['RECEIVING_OPERATOR','SUPERVISOR','ADMIN','MANAGER'].includes(targetRole)){
+      await activateRoleSession(targetRole);
+      status(`کار اولویت‌دار (${match.priorityTier}) «${match.task.title}» با اسکن ${input.value.trim()} شروع شد`);
+    }else{
+      status(`وظیفه اولویت‌دار «${match.task.title}» تخصیص یافت (${match.task.zone})`);
+      chooseRole({recordHistory:false});
+    }
+  }catch(err){status('خطا: '+translateOperationalError(err))}
+}
 
 async function chooseRole({recordHistory=true}={}){
   syncAuthButtons();
@@ -239,19 +312,22 @@ async function chooseRole({recordHistory=true}={}){
   show('roleScreen',{recordHistory});
   navHistory.reset('roleScreen');
   $('#roleOptions').innerHTML=roleOptionsHtml(roles,roleNames);
-  const tasks=await runtime.myTasks().catch(()=>[]);
+  const [tasks,recommended]=await Promise.all([
+    runtime.myTasks(selectedRole).catch(()=>[]),
+    runtime.recommendedTask(selectedRole).catch(()=>null),
+  ]);
+  const badge=$('#recommendedTaskBadge');
+  if(badge){
+    badge.classList.toggle('hidden',!recommended);
+    if(recommended)badge.textContent=`پیشنهاد اولویت‌دار: ${recommended.title} (اولویت ${recommended.priority})`;
+  }
   $('#taskOptions').innerHTML=taskOptionsHtml(tasks,taskActions);
-  $('#taskOptions').querySelectorAll('[data-task]').forEach(b=>b.onclick=async()=>{await runtime.claimTask(b.dataset.task);status('وظیفه به شما تخصیص یافت');chooseRole()});
+  $('#startPriorityScan')?.addEventListener('click',handlePriorityScanStart);
+  if($('#startPriorityScan'))$('#startPriorityScan').onclick=handlePriorityScanStart;
+  if($('#priorityScanCode'))$('#priorityScanCode').onchange=handlePriorityScanStart;
+  $('#taskOptions').querySelectorAll('[data-task]').forEach(b=>b.onclick=async()=>{await runtime.claimTask(b.dataset.task,selectedRole);status('وظیفه به شما تخصیص یافت');chooseRole()});
   $('#taskOptions').querySelectorAll('[data-task-action]').forEach(b=>b.onclick=async()=>{const reason=['fail','pause'].includes(b.dataset.taskAction)?((await openPromptDialog({title:'ثبت علت تغییر وضعیت وظیفه',label:'علت'}))||'ثبت توسط اپراتور'):undefined;await runtime.transitionTask(b.dataset.taskId,b.dataset.taskAction,reason);status('وضعیت وظیفه ثبت شد');chooseRole()});
-  $('#roleOptions').querySelectorAll('button').forEach(b=>b.onclick=async()=>{
-    selectedRole=b.dataset.role;
-    if(!['RECEIVING_OPERATOR','SUPERVISOR','ADMIN','MANAGER'].includes(selectedRole)){status(`گردش ${roleLabel(selectedRole)} هنوز روی این دستگاه فعال نیست`);return}
-    await runtime.session(restore,selectedRole);
-    await loadCatalog();
-    show('deliveryScreen');
-    $('#stationLabel').textContent=`نقش: ${roleLabel(selectedRole)}`;
-    status('تأمین‌کننده و وزن گریدهای مورد انتظار را ثبت کنید');
-  });
+  $('#roleOptions').querySelectorAll('button').forEach(b=>b.onclick=()=>activateRoleSession(b.dataset.role));
 }
 
 $('#login').onclick=()=>$('#auth').showModal();
@@ -302,7 +378,7 @@ $('#resumeDelivery')?.addEventListener('click',()=>{if(!delivery)return;show('we
 $('#cancelOpenDelivery')?.addEventListener('click',async()=>{try{if(!delivery||baskets.length>0)return;const sessionId=await runtime.session(restore,selectedRole);await runtime.request(`/api/deliveries/${delivery.id}/cancel`,{method:'POST',key:runtime.key(),body:{sessionId,reason:'لغو توسط اپراتور برای اصلاح تأمین‌کننده'}});delivery=null;baskets=[];syncDeliveryControls();status('تحویل خالی لغو شد؛ تأمین‌کننده صحیح را انتخاب کنید')}catch(x){status('خطا: '+x.message)}});
 
 const scaleController=globalThis.storemeshScaleController,updateScale=reading=>{weight=Number(reading.weightKg);$('#weight').textContent=weight.toFixed(3)};for(const id of['zero','tare'])$('#'+id).disabled=!scaleController?.[id];$('#zero').onclick=async()=>{try{await scaleController.zero();updateScale(await scaleController.readStable());status('فرمان ZERO توسط ترازوی فیزیکی تأیید شد')}catch(x){status('خطای ZERO: '+x.message)}};$('#tare').onclick=async()=>{try{await scaleController.tare();updateScale(await scaleController.readStable());status('فرمان TARE توسط ترازوی فیزیکی تأیید شد')}catch(x){status('خطای TARE: '+x.message)}};
-let draftTimer;$('#receive').oninput=e=>{clearTimeout(draftTimer);draftTimer=setTimeout(async()=>{if(!runtime.token)return;const draft={step:'DELIVERY_BASKET',deliveryId:delivery?.id,values:Object.fromEntries(new FormData(e.currentTarget)),weightKg:weight};try{const id=await runtime.session(restore,selectedRole);await runtime.request(`/api/sessions/${id}/draft`,{method:'POST',body:{draft}});status('پیش‌نویس ذخیره شد')}catch{status('ذخیره پیش‌نویس ناموفق') }},500)};
+let draftTimer;const saveDraft=()=>{clearTimeout(draftTimer);draftTimer=setTimeout(async()=>{if(!runtime.token)return;const cf=$('#receive [name="containerCode"]');const draft={step:'DELIVERY_BASKET',deliveryId:delivery?.id,editingBatchId:$('#editingBatchId')?.value||'',scanVerified:cf?scanner.isVerified(cf):false,lastScanCode:cf?.dataset?.lastScanCode||'',values:Object.fromEntries(new FormData($('#receive'))),weightKg:weight};try{const id=await runtime.session(restore,selectedRole);await runtime.request(`/api/sessions/${id}/draft`,{method:'POST',body:{draft}});status('پیش‌نویس ذخیره شد')}catch{status('ذخیره پیش‌نویس ناموفق')}},300)};$('#receive').oninput=saveDraft;$('#receive').addEventListener('change',saveDraft);
 $('#receive').onsubmit=e=>{e.preventDefault();const form=e.currentTarget;return withSubmitLock(form,async()=>{try{if(!delivery)throw Error('ابتدا تحویل را شروع کنید');const v=Object.fromEntries(new FormData(form)),field=form.elements.containerCode,editingId=v.editingBatchId;if(editingId){for(const name of['product','grade','size'])if(!v[name])throw Error(`${name} را انتخاب کنید`);const hasNewScan=Boolean(field.value?.trim());if(hasNewScan&&!scanner.isVerified(field))throw Error('اسکن سخت‌افزاری ظرف الزامی است');const updated=await runtime.updateReceivingBasket(editingId,{product:v.product,grade:v.grade,size:v.size,containerCode:hasNewScan?field.value:'',scanVerified:hasNewScan,weightKg:weight,reweigh:hasNewScan});baskets=baskets.map(x=>x.id===editingId?updated:x);exitEditBasketMode();renderBasketList();form.elements.containerCode.value='';form.elements.containerCode.dataset.scanVerified='false';status(`سبد ${updated.code} ویرایش شد`);return}if(!scanner.isVerified(field))throw Error('اسکن سخت‌افزاری ظرف الزامی است');for(const name of['product','grade','size'])if(!v[name])throw Error(`${name} را انتخاب کنید`);const batch=await runtime.receive({...v,supplier:delivery.supplierCode,deliveryId:delivery.id,scanVerified:true,weightKg:weight,scaleId:$('#scaleSelect')?.value||runtime.scaleId});baskets.push(batch);renderBasketList();form.elements.containerCode.value='';form.elements.containerCode.dataset.scanVerified='false';status(batch.printRequired?'سبد ثبت شد؛ برچسب در صف چاپ است':'سبد ثبت شد؛ برچسب دائمی ظرف موجود است')}catch(x){status('خطا: '+x.message)}})};
 $('#finishDelivery').onclick=e=>withSubmitLock(e.currentTarget,async()=>{try{const result=await runtime.completeDelivery(delivery.id);baskets=result.baskets||baskets;show('completeScreen');$('#completionSummary').textContent=`${result.delivery.code} (${result.delivery.rootBatchCode||''}) با ${result.baskets.length} سبد مستقل و مجموع وزن ${faKg(result.delivery.receivedTotalKg??result.receivingBatch?.weightKg??0)} کیلوگرم تکمیل شد. تسک انتقال به سردخانه ایجاد شد.`;const alertEl=$('#completionShortageAlert');if(alertEl){if(result.criticalShortage){alertEl.textContent=`هشدار کمبود بحرانی (${result.criticalShortage.nonBlocking?'غیرمسدودکننده':'مسدودکننده'}): ${result.criticalShortage.note||''}`;alertEl.className='shortage-alert'}else{alertEl.className='hidden';alertEl.textContent=''}}await renderCompletedBaskets(result.delivery.id);status('تحویل تکمیل و تسک سردخانه ایجاد شد')}catch(x){status('خطا: '+x.message)}});
 $('#nextDelivery').onclick=()=>{delivery=null;baskets=[];exitEditBasketMode();show('deliveryScreen');status('تحویل بعدی را شروع کنید')};
