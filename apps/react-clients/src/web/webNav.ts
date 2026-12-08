@@ -55,7 +55,7 @@ export const SIDEBAR_SECTIONS: SidebarSection[] = [
 ];
 
 export const WEB_SCREEN_LABELS: Record<WebScreen, string> = {
-  dashboard: 'داشبورد عملیات',
+  dashboard: 'داشبورد',
   receiving: 'دریافت',
   containers: 'کانتینرها',
   inventory: 'موجودی',
@@ -71,11 +71,11 @@ export const WEB_SCREEN_LABELS: Record<WebScreen, string> = {
   printing: 'چاپ و لیبل',
   config: 'تنظیمات',
   'master-data': 'داده‌های پایه',
-  users: 'کاربران و دسترسی',
-  overrides: 'لغو تصمیمات و استثناها',
+  users: 'کاربران',
+  overrides: 'لغو تصمیمات',
   audit: 'حسابرسی',
-  cloud: 'همگام‌سازی ابری',
-  system: 'سیستم و دستگاه‌ها',
+  cloud: 'ابری',
+  system: 'سیستم',
 };
 
 export function getActiveSidebarSection(screen: WebScreen): SidebarSection | undefined {

@@ -8,9 +8,18 @@ import { TERMINAL_STATIONS, type TerminalStationId } from './stations';
 import { StationSelector } from './StationSelector';
 import { TerminalLogin } from './TerminalLogin';
 import { ReceivingStation } from './stations/ReceivingStation';
-import { CyclesStation, ProcessingStation, SortingStation } from './stations/ProductionStations';
+import {
+  DryerOutputStation,
+  FreezeDryEntryStation,
+  FreezeDryOutputStation,
+  FreezeOutputStation,
+  SliceStation,
+  SortingEntryStation,
+  SortingExitStation,
+  WashEntryStation,
+  WashExitStation,
+} from './stations/ProductionStations';
 import { FreshExportStation, PackagingStation, ShippingStation } from './stations/PackagingShippingStations';
-import { ConsumablesStation, QualityStation, TransferStation } from './stations/QualityTransferConsumablesStations';
 
 function TerminalWorkspace() {
   const { token, claims, deviceId, logout, changePassword } = useAuth();
@@ -80,47 +89,64 @@ function TerminalWorkspace() {
   const hasPrinter = devices.some((d) => d.type === 'PRINTER' && d.status === 'ACTIVE');
   const primaryRole = claims.roles?.[0] ? roleLabel(claims.roles[0]) : 'اپراتور';
   const stationIdx = selectedDef ? TERMINAL_STATIONS.findIndex((s) => s.id === selectedDef.id) + 1 : 0;
+  const operatorName = claims.name || claims.username || claims.sub || 'اپراتور';
 
   return (
-    <div className="flex h-screen min-h-0 w-full flex-col overflow-hidden bg-[#f2f6f4]" dir="rtl">
-      <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 bg-[#0f382f] px-4 text-white sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          {token && station && (
-            <button
-              type="button"
-              onClick={() => setStation(null)}
-              className="rounded-lg border border-[#78a99a] px-3 py-1.5 text-[12px] font-bold text-white hover:bg-white/10"
-            >
-              → بازگشت
-            </button>
-          )}
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#c6a45c] text-[12px] font-extrabold text-[#17342d]">
+    <div className="raspberry-terminal flex h-screen min-h-0 w-full flex-col overflow-hidden bg-[#f2f6f4]" dir="rtl">
+      <header
+        className={`raspberry-terminal-header flex min-h-16 shrink-0 items-center justify-between gap-4 bg-[#0f382f] px-6 text-white ${
+          token && station ? 'raspberry-workspace-header' : ''
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-4">
+          <div className="terminal-header-logo grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#c6a45c] text-[12px] font-extrabold text-white">
             SM
           </div>
           {token && selectedDef ? (
-            <div className="min-w-0">
-              <small className="block text-[10px] text-[#9fc4b6]">
-                ایستگاه {String(stationIdx).padStart(2, '0')} از {TERMINAL_STATIONS.length} · {deviceId}
-              </small>
-              <b className="block truncate text-[15px]">{selectedDef.label}</b>
-            </div>
+            <>
+              <div className="terminal-header-brand hidden sm:block">
+                <b className="block text-[15px] text-white">StoreMesh</b>
+                <span className="font-mono text-[10px] text-[#a9c9bd]">{deviceId}</span>
+              </div>
+              <span className="terminal-header-divider hidden h-7 w-px bg-white/15 sm:block" aria-hidden="true" />
+              <div className="terminal-workspace-title min-w-0">
+                <small className="block text-[10px] text-[#9fc4b6]">
+                  ایستگاه {String(stationIdx).padStart(2, '0')} از ۱۳
+                </small>
+                <b className="block truncate text-[15px] text-white">{selectedDef.label}</b>
+              </div>
+            </>
           ) : (
             <div className="min-w-0">
-              <b className="block truncate text-[15px]">ترمینال ایستگاهی StoreMesh</b>
-              <span className="block truncate text-[11px] text-[#a9c9bd]">
-                {!token ? `${deviceId} · در انتظار ورود` : `${claims.sub || 'اپراتور'} · ${primaryRole}`}
+              <b className="block truncate text-[16px] text-white">ترمینال ایستگاهی StoreMesh</b>
+              <span className="block truncate text-[12px] text-[#a9c9bd]">
+                {!token ? `${deviceId} · در انتظار ورود` : `${operatorName} · ${primaryRole}`}
               </span>
             </div>
           )}
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {token && station && (
+            <span className="hidden rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] text-[#d8ebe4] md:inline-block">
+              {operatorName}
+            </span>
+          )}
           {token && (
-            <span className="hidden rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-[#9fc4b6] lg:inline-flex lg:gap-3">
+            <span className="raspberry-device-badges hidden rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[11px] text-[#9fc4b6] lg:inline-flex lg:gap-3">
               <span className={hasScanner ? 'text-[#77dda9]' : 'text-[#fca5a5]'}>● اسکنر</span>
               <span className={hasScale ? 'text-[#77dda9]' : 'text-[#fca5a5]'}>● باسکول</span>
               <span className={hasPrinter ? 'text-[#77dda9]' : 'text-[#fca5a5]'}>● چاپگر</span>
             </span>
+          )}
+          {token && station && (
+            <button
+              type="button"
+              onClick={() => setStation(null)}
+              className="rounded-lg border border-[#78a99a] px-4 py-2 text-[12px] font-bold text-white hover:bg-white/10"
+            >
+              انتخاب ایستگاه دیگر
+            </button>
           )}
           {token && (
             <>
@@ -133,7 +159,10 @@ function TerminalWorkspace() {
               </button>
               <button
                 type="button"
-                onClick={() => { setStation(null); logout(); }}
+                onClick={() => {
+                  setStation(null);
+                  logout();
+                }}
                 className="rounded-lg bg-[#c6a45c] px-4 py-2 text-[12px] font-bold text-[#17342d]"
               >
                 خروج اپراتور
@@ -160,19 +189,19 @@ function TerminalWorkspace() {
             </div>
           )}
           <div className="min-h-0 flex-1 overflow-auto">
-            {station === 'receiving' && <ReceivingStation initialScanCode={initialScanCode} />}
-            {station === 'sorting' && <SortingStation />}
-            {station === 'washing' && <ProcessingStation process="WASH" />}
-            {station === 'slicing' && <ProcessingStation process="SLICE" />}
-            {station === 'freeze' && <CyclesStation cycleType="FREEZE" />}
-            {station === 'drying' && <CyclesStation cycleType="DRY" />}
-            {station === 'freeze-dry' && <CyclesStation cycleType="FREEZE_DRY" />}
-            {station === 'packaging' && <PackagingStation />}
-            {station === 'fresh-export' && <FreshExportStation />}
-            {station === 'shipping' && <ShippingStation />}
-            {station === 'quality' && <QualityStation />}
-            {station === 'transfer' && <TransferStation />}
-            {station === 'consumables' && <ConsumablesStation />}
+            {station === 'receiving' && <ReceivingStation initialScanCode={initialScanCode} terminalMode />}
+            {station === 'sorting-entry' && <SortingEntryStation />}
+            {station === 'sorting-exit' && <SortingExitStation />}
+            {station === 'wash-entry' && <WashEntryStation />}
+            {station === 'wash-exit' && <WashExitStation />}
+            {station === 'slice' && <SliceStation />}
+            {station === 'freeze-output' && <FreezeOutputStation />}
+            {station === 'dryer-output' && <DryerOutputStation />}
+            {station === 'freeze-dry-entry' && <FreezeDryEntryStation />}
+            {station === 'freeze-dry-output' && <FreezeDryOutputStation />}
+            {station === 'packaging' && <PackagingStation terminalMode />}
+            {station === 'fresh-export' && <FreshExportStation terminalMode />}
+            {station === 'shipping' && <ShippingStation terminalMode />}
           </div>
         </div>
       )}
@@ -203,7 +232,9 @@ function TerminalWorkspace() {
               className="mt-1 h-10 w-full rounded-lg border border-[#cbd9d3] px-3"
             />
           </label>
-          <ActionButton type="submit" fullWidth>ثبت رمز جدید</ActionButton>
+          <ActionButton type="submit" fullWidth>
+            ثبت رمز جدید
+          </ActionButton>
         </form>
       </ModalDialog>
     </div>

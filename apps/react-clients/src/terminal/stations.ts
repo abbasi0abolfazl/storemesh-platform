@@ -1,56 +1,55 @@
 export type TerminalStationId =
   | 'receiving'
-  | 'sorting'
-  | 'washing'
-  | 'slicing'
-  | 'freeze'
-  | 'drying'
-  | 'freeze-dry'
+  | 'sorting-entry'
+  | 'sorting-exit'
+  | 'wash-entry'
+  | 'wash-exit'
+  | 'slice'
+  | 'freeze-output'
+  | 'dryer-output'
+  | 'freeze-dry-entry'
+  | 'freeze-dry-output'
   | 'packaging'
   | 'fresh-export'
-  | 'shipping'
-  | 'quality'
-  | 'transfer'
-  | 'consumables';
+  | 'shipping';
 
 export interface TerminalStationDef {
   id: TerminalStationId;
-  group: 'دریافت' | 'تولید' | 'بسته‌بندی و ارسال' | 'کیفیت و انبار';
+  group: 'دریافت' | 'تولید' | 'بسته‌بندی و ارسال';
   label: string;
-  description: string;
   scalePurpose: string;
 }
 
 export const TERMINAL_STATIONS: TerminalStationDef[] = [
-  { id: 'receiving', group: 'دریافت', label: 'دریافت محموله', description: 'شروع تحویل، وزن و گرید مورد انتظار، اسکن و توزین سبدها', scalePurpose: 'RECEIVING' },
-  { id: 'sorting', group: 'تولید', label: 'سورتینگ', description: 'تفکیک بچ‌های سردخانه، گریدبندی خروجی و تعیین مقصد', scalePurpose: 'SORTING' },
-  { id: 'washing', group: 'تولید', label: 'شست‌وشو (WASH)', description: 'شست‌وشوی بچ و ثبت وزن رسمی خروجی', scalePurpose: 'WASHING' },
-  { id: 'slicing', group: 'تولید', label: 'اسلایس و سینی', description: 'اسلایس محصول و تخصیص به سینی‌ها', scalePurpose: 'SLICING' },
-  { id: 'freeze', group: 'تولید', label: 'چرخه فریز', description: 'شروع، توقف و پایان چرخه انجماد', scalePurpose: 'FREEZING' },
-  { id: 'drying', group: 'تولید', label: 'چرخه خشک‌کن', description: 'مدیریت چرخه خشک‌کن و ثبت وزن تخلیه', scalePurpose: 'DRYING' },
-  { id: 'freeze-dry', group: 'تولید', label: 'چرخه فریزدرای', description: 'مدیریت چرخه فریزدرای و ثبت وزن تخلیه', scalePurpose: 'FREEZE_DRYING' },
-  { id: 'packaging', group: 'بسته‌بندی و ارسال', label: 'بسته‌بندی', description: 'نشست بسته‌بندی، ساخت UNIT، کارتن و چاپ مجدد', scalePurpose: 'PACKAGING' },
-  { id: 'fresh-export', group: 'بسته‌بندی و ارسال', label: 'صادرات تازه', description: 'ایجاد Net Lot، پیش‌نویس و تأیید جعبه تازه', scalePurpose: 'FRESH_EXPORT' },
-  { id: 'shipping', group: 'بسته‌بندی و ارسال', label: 'ارسال محموله', description: 'ساخت ارسال، اسکن کارتن و تحویل', scalePurpose: 'SHIPPING' },
-  { id: 'quality', group: 'کیفیت و انبار', label: 'کنترل کیفیت (QC)', description: 'چک‌لیست بازرسی، تأیید/قرنطینه و آزادسازی', scalePurpose: 'QC' },
-  { id: 'transfer', group: 'کیفیت و انبار', label: 'جابجایی و انتقال', description: 'انتقال ظرف بین زون‌ها و دریافت مانیفست داخلی', scalePurpose: 'STORAGE' },
-  { id: 'consumables', group: 'کیفیت و انبار', label: 'اقلام مصرفی', description: 'ثبت ورود کارتن، پاکت و ژل پک', scalePurpose: 'RECEIVING' },
+  { id: 'receiving', group: 'دریافت', label: 'دریافت', scalePurpose: 'RECEIVING' },
+  { id: 'sorting-entry', group: 'تولید', label: 'ورود به سورتینگ', scalePurpose: 'SORTING' },
+  { id: 'sorting-exit', group: 'تولید', label: 'خروج از سورتینگ', scalePurpose: 'SORTING' },
+  { id: 'wash-entry', group: 'تولید', label: 'ورود به شست‌وشو', scalePurpose: 'WASHING' },
+  { id: 'wash-exit', group: 'تولید', label: 'خروج از شست‌وشو', scalePurpose: 'WASHING' },
+  { id: 'slice', group: 'تولید', label: 'ورود به اسلایس', scalePurpose: 'SLICING' },
+  { id: 'freeze-output', group: 'تولید', label: 'خروج از فریز و بسته‌بندی', scalePurpose: 'FREEZING' },
+  { id: 'dryer-output', group: 'تولید', label: 'خروج از خشک‌کن و بسته‌بندی', scalePurpose: 'DRYING' },
+  { id: 'freeze-dry-entry', group: 'تولید', label: 'ورود به فریزدرای', scalePurpose: 'FREEZE_DRYING' },
+  { id: 'freeze-dry-output', group: 'تولید', label: 'خروج از فریزدرای و بسته‌بندی', scalePurpose: 'FREEZE_DRYING' },
+  { id: 'packaging', group: 'بسته‌بندی و ارسال', label: 'بسته‌بندی', scalePurpose: 'PACKAGING' },
+  { id: 'fresh-export', group: 'بسته‌بندی و ارسال', label: 'صادرات تازه', scalePurpose: 'FRESH_EXPORT' },
+  { id: 'shipping', group: 'بسته‌بندی و ارسال', label: 'ارسال', scalePurpose: 'SHIPPING' },
 ];
 
 export function mapTaskToStation(task: any): TerminalStationId | null {
   const area = String(task?.productionArea || task?.station || task?.type || '').toUpperCase();
   if (area.includes('RECEIV')) return 'receiving';
-  if (area.includes('SORT')) return 'sorting';
-  if (area.includes('WASH')) return 'washing';
-  if (area.includes('SLIC')) return 'slicing';
-  if (area.includes('FREEZE_DRY')) return 'freeze-dry';
-  if (area.includes('FREEZ')) return 'freeze';
-  if (area.includes('DRY')) return 'drying';
+  if (area.includes('SORT_EXIT') || area.includes('SORTING_EXIT')) return 'sorting-exit';
+  if (area.includes('SORT')) return 'sorting-entry';
+  if (area.includes('WASH_EXIT') || area.includes('WASHING_EXIT')) return 'wash-exit';
+  if (area.includes('WASH')) return 'wash-entry';
+  if (area.includes('SLIC')) return 'slice';
+  if (area.includes('FREEZE_DRY_EXIT') || area.includes('FREEZE_DRY_OUT')) return 'freeze-dry-output';
+  if (area.includes('FREEZE_DRY')) return 'freeze-dry-entry';
+  if (area.includes('FREEZ')) return 'freeze-output';
+  if (area.includes('DRY')) return 'dryer-output';
   if (area.includes('FRESH')) return 'fresh-export';
   if (area.includes('PACK')) return 'packaging';
   if (area.includes('SHIP')) return 'shipping';
-  if (area.includes('QC') || area.includes('QUALITY')) return 'quality';
-  if (area.includes('TRANSFER') || area.includes('MOVE') || area.includes('STORAGE')) return 'transfer';
-  if (area.includes('CONSUMABLE')) return 'consumables';
-  return null;
+  return 'receiving';
 }

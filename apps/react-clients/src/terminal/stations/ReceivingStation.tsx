@@ -12,7 +12,13 @@ interface ExpectedRow {
   expectedKg: string;
 }
 
-export function ReceivingStation({ initialScanCode = '' }: { initialScanCode?: string }) {
+export function ReceivingStation({
+  initialScanCode = '',
+  terminalMode: _terminalMode = false,
+}: {
+  initialScanCode?: string;
+  terminalMode?: boolean;
+}) {
   const { api, claims, sessionId, ensureSession } = useAuth();
   const { weightKg, setActiveCode, captureMeasurement, refreshDevices } = useLiveScale();
   const scanner = useScannerField(initialScanCode);
@@ -658,7 +664,7 @@ export function ReceivingStation({ initialScanCode = '' }: { initialScanCode?: s
       ) : !activeDelivery || activeDelivery.status !== 'OPEN' ? (
         <div className="space-y-4">
           <Card className="p-5">
-            <h2 className="text-[18px] font-extrabold text-[#17342d]">۱. شروع تحویل جدید</h2>
+            <h2 className="text-[16px] font-extrabold text-[#18302a]">مشخصات محموله</h2>
             <p className="mt-1 text-[12px] text-[#718079]">
               تأمین‌کننده را از داده‌های مرجع فعال انتخاب کرده و وزن/گرید مورد انتظار را ثبت کنید.
             </p>

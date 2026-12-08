@@ -64,3 +64,27 @@ test('ReceivingStation scopes open deliveries by sessionId and updates expected 
   assert.match(receivingSrc, /api\.updateDeliveryExpected\(activeDelivery\.id,\s*\{\s*sessionId:/);
   assert.match(apiSrc, /updateDeliveryExpected:\s*\(\s*deliveryId:\s*string,\s*payload:\s*\{\s*sessionId:\s*string;/);
 });
+
+test('Terminal exports the exact 13 Figma stations without subtitles or unasked-for tiles', () => {
+  const stationsSrc = fs.readFileSync(path.join(srcDir, 'terminal', 'stations.ts'), 'utf8');
+  const selectorSrc = fs.readFileSync(path.join(srcDir, 'terminal', 'StationSelector.tsx'), 'utf8');
+  const expectedLabels = [
+    'دریافت',
+    'ورود به سورتینگ',
+    'خروج از سورتینگ',
+    'ورود به شست‌وشو',
+    'خروج از شست‌وشو',
+    'ورود به اسلایس',
+    'خروج از فریز و بسته‌بندی',
+    'خروج از خشک‌کن و بسته‌بندی',
+    'ورود به فریزدرای',
+    'خروج از فریزدرای و بسته‌بندی',
+    'بسته‌بندی',
+    'صادرات تازه',
+    'ارسال',
+  ];
+  const matches = [...stationsSrc.matchAll(/label:\s*'([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(matches, expectedLabels);
+  assert.equal(/اقلام مصرفی|کنترل کیفیت|جابجایی و انتقال/.test(stationsSrc), false);
+  assert.equal(/station\.description/.test(selectorSrc), false);
+});

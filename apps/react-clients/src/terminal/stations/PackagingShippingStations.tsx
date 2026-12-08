@@ -4,9 +4,19 @@ import { faKg, statusLabel, translateOperationalError } from '../../core/format'
 import { useLiveScale } from '../../core/scale';
 import { useScannerField } from '../../core/scanner';
 import { ScannerInput } from '../../shared/ScannerInput';
-import { ActionButton, Card, EmptyState, NoticeBanner, StatusBadge } from '../../shared/UIPrimitives';
+import {
+  ActionButton,
+  Card,
+  EmptyState,
+  NoticeBanner,
+  StatCard,
+  StatusBadge,
+  TableHeader,
+  TableRow,
+} from '../../shared/UIPrimitives';
 
-export function PackagingStation() {
+/* ─── 11. بسته‌بندی ─── */
+export function PackagingStation({ terminalMode = false }: { terminalMode?: boolean } = {}) {
   const { api, ensureSession } = useAuth();
   const { weightKg, captureMeasurement } = useLiveScale();
   const batchScanner = useScannerField('');
@@ -57,104 +67,129 @@ export function PackagingStation() {
     }
   };
 
+  const units = packages.filter((p) => p.level === 'UNIT');
+  const cartons = packages.filter((p) => p.level === 'CARTON');
+  const openCartons = cartons.filter((p) => ['DRAFT', 'PACKING'].includes(p.status));
+  const readyCartons = cartons.filter((p) => !['DRAFT', 'PACKING', 'CANCELLED'].includes(p.status));
+
   return (
-    <div className="mx-auto max-w-[1200px] space-y-4 p-4" dir="rtl">
-      {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card className="space-y-3 p-5">
-          <h3 className="text-[16px] font-extrabold text-[#17342d]">۱. آماده‌سازی بچ و ساخت UNIT</h3>
-          <ScannerInput label="اسکن Batch آماده بسته‌بندی" scanner={batchScanner} />
-          <div className="flex gap-2">
-            <ActionButton
-              secondary
-              disabled={busy}
-              onClick={() =>
-                runAction(async () => {
-                  if (!batchScanner.scanVerified || !batchScanner.value.trim()) throw new Error('اسکن سخت‌افزاری Batch الزامی است');
-                  const sessionId = await ensureSession();
-                  const m = await captureMeasurement({ purpose: 'PACKAGING_CHECKPOINT', rawReadingKg: weightKg, batchId: batchScanner.value.trim() });
-                  await api.weighForPackaging({ batchCode: batchScanner.value.trim(), sessionId, measurementId: m.id });
-                }, 'Batch با Measurement رسمی آماده شد')
-              }
-            >
-              توزین آماده‌سازی ({faKg(weightKg)} kg)
-            </ActionButton>
+    <div className="flex-1 overflow-auto bg-[#f4f7f5] p-5" dir="rtl">
+      {!terminalMode && (
+        <div className="mb-4 flex items-start justify-between">
+          <div>
+            <h2 className="text-[22px] font-bold text-[#18302a]">بسته‌بندی</h2>
+            <p className="text-[13px] text-[#718079]">ساخت کارتن مادر با اسکن بسته‌ها و برچسب رهگیری</p>
           </div>
+          <StatusBadge text="سایت ایران" tone="good" />
+        </div>
+      )}
 
-          <label className="block text-[12px] font-bold text-[#425b52]">
-            نوع بسته (Package Type)
-            <select
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value)}
-              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
-            >
-              {packageTypes.map((t) => <option key={t.code} value={t.code}>{t.name || t.code}</option>)}
-            </select>
-          </label>
-          <ActionButton
-            disabled={busy}
-            fullWidth
-            onClick={() =>
-              runAction(async () => {
-                if (!batchScanner.scanVerified || !batchScanner.value.trim()) throw new Error('اسکن سخت‌افزاری Batch الزامی است');
-                const sessionId = await ensureSession();
-                const m = await captureMeasurement({ purpose: 'PACKAGE_UNIT', rawReadingKg: weightKg, batchId: batchScanner.value.trim() });
-                await api.createPackage({
-                  level: 'UNIT',
-                  type: selectedType,
-                  sessionId,
-                  measurementId: m.id,
-                  items: [{ batchId: batchScanner.value.trim(), weightKg: m.weightKg }],
-                });
-              }, 'UNIT با وزن رسمی ساخته شد')
-            }
-          >
-            توزین و ساخت UNIT جدید
-          </ActionButton>
-        </Card>
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatCard label="بسته‌های UNIT ثبت‌شده" value={faKg(units.length)} />
+        <StatCard label="کارتن‌های باز" value={faKg(openCartons.length)} />
+        <StatCard label="انواع بسته‌بندی فعال" value={faKg(packageTypes.length)} />
+        <StatCard label="کارتن آماده ارسال" value={faKg(readyCartons.length)} />
+      </div>
 
-        <Card className="space-y-3 p-5">
-          <h3 className="text-[16px] font-extrabold text-[#17342d]">۲. مونتاژ کارتن و چاپ مجدد</h3>
+      {notice && <div className="mb-3"><NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner></div>}
+
+      <div className="mb-4 rounded-xl bg-[#fff8e3] p-3 text-[12px] text-[#765b15]">
+        بسته‌های خشک و فریزدرای باید پیش از ارسال داخل کارتن قرار گیرند. کارتن‌کردن یونولیت محصول فریز یا صادرات تازه اختیاری است.
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="space-y-3 p-4">
+          <h4 className="text-[15px] font-bold text-[#18302a]">آماده‌سازی بچ و کارتن جاری</h4>
+          <ScannerInput label="اسکن Batch آماده بسته‌بندی" scanner={batchScanner} />
           <ActionButton
             secondary
             disabled={busy}
             onClick={() =>
               runAction(async () => {
+                if (!batchScanner.scanVerified || !batchScanner.value.trim()) throw new Error('اسکن سخت‌افزاری Batch الزامی است');
                 const sessionId = await ensureSession();
-                await api.createPackage({ level: 'CARTON', type: selectedType, sessionId, items: [] });
-              }, 'کارتن خالی ایجاد شد')
+                const m = await captureMeasurement({ purpose: 'PACKAGING_CHECKPOINT', rawReadingKg: weightKg, batchId: batchScanner.value.trim() });
+                await api.weighForPackaging({ batchCode: batchScanner.value.trim(), sessionId, measurementId: m.id });
+              }, 'Batch با Measurement رسمی آماده شد')
             }
           >
-            ＋ ایجاد Carton خالی
+            توزین آماده‌سازی ({faKg(weightKg)} kg)
           </ActionButton>
 
-          <label className="block text-[12px] font-bold text-[#425b52]">
-            انتخاب Carton فعال
+          <label className="block text-[11px] font-bold text-[#425b52]">
+            نوع بسته (Package Type)
             <select
-              value={selectedCartonId}
-              onChange={(e) => setSelectedCartonId(e.target.value)}
-              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
+              value={selectedType}
+              onChange={(e) => setSelectedType(e.target.value)}
+              className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[12px]"
             >
-              {packages.filter((p) => p.level === 'CARTON' && ['DRAFT', 'PACKING'].includes(p.status)).map((c) => (
-                <option key={c.id} value={c.id}>{c.code} ({statusLabel(c.status)})</option>
-              ))}
+              {packageTypes.map((t) => <option key={t.code} value={t.code}>{t.name || t.code}</option>)}
             </select>
           </label>
-          <ScannerInput label="اسکن UNIT برای افزودن به Carton" scanner={unitScanner} />
-          <ActionButton
-            disabled={busy || !selectedCartonId}
-            fullWidth
-            onClick={() =>
-              runAction(async () => {
-                if (!unitScanner.scanVerified || !unitScanner.value.trim()) throw new Error('اسکن سخت‌افزاری UNIT الزامی است');
-                const sessionId = await ensureSession();
-                await api.scanPackageItem(selectedCartonId, { code: unitScanner.value.trim(), sessionId });
-                unitScanner.clear(true);
-              }, 'UNIT اسکن‌شده به Carton اضافه شد')
-            }
-          >
-            افزودن UNIT به کارتن
-          </ActionButton>
+
+          <div className="flex flex-wrap gap-2">
+            <ActionButton
+              disabled={busy}
+              onClick={() =>
+                runAction(async () => {
+                  if (!batchScanner.scanVerified || !batchScanner.value.trim()) throw new Error('اسکن سخت‌افزاری Batch الزامی است');
+                  const sessionId = await ensureSession();
+                  const m = await captureMeasurement({ purpose: 'PACKAGE_UNIT', rawReadingKg: weightKg, batchId: batchScanner.value.trim() });
+                  await api.createPackage({
+                    level: 'UNIT',
+                    type: selectedType,
+                    sessionId,
+                    measurementId: m.id,
+                    items: [{ batchId: batchScanner.value.trim(), weightKg: m.weightKg }],
+                  });
+                }, 'UNIT با وزن رسمی ساخته شد')
+              }
+            >
+              توزین و ساخت UNIT جدید
+            </ActionButton>
+            <ActionButton
+              secondary
+              disabled={busy}
+              onClick={() =>
+                runAction(async () => {
+                  const sessionId = await ensureSession();
+                  await api.createPackage({ level: 'CARTON', type: selectedType, sessionId, items: [] });
+                }, 'کارتن خالی ایجاد شد')
+              }
+            >
+              ＋ ایجاد کارتن خالی
+            </ActionButton>
+          </div>
+
+          <div className="border-t border-[#edf2ef] pt-3 space-y-2">
+            <label className="block text-[11px] font-bold text-[#425b52]">
+              انتخاب Carton فعال
+              <select
+                value={selectedCartonId}
+                onChange={(e) => setSelectedCartonId(e.target.value)}
+                className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[12px]"
+              >
+                {openCartons.map((c) => (
+                  <option key={c.id} value={c.id}>{c.code} ({statusLabel(c.status)})</option>
+                ))}
+              </select>
+            </label>
+            <ScannerInput label="QR بسته را برای افزودن به کارتن اسکن کنید" scanner={unitScanner} />
+            <ActionButton
+              disabled={busy || !selectedCartonId}
+              fullWidth
+              onClick={() =>
+                runAction(async () => {
+                  if (!unitScanner.scanVerified || !unitScanner.value.trim()) throw new Error('اسکن سخت‌افزاری UNIT الزامی است');
+                  const sessionId = await ensureSession();
+                  await api.scanPackageItem(selectedCartonId, { code: unitScanner.value.trim(), sessionId });
+                  unitScanner.clear(true);
+                }, 'UNIT اسکن‌شده به Carton اضافه شد')
+              }
+            >
+              افزودن UNIT به کارتن
+            </ActionButton>
+          </div>
 
           {failedJobs.length > 0 && (
             <div className="space-y-2 border-t border-[#edf2ef] pt-3">
@@ -193,12 +228,43 @@ export function PackagingStation() {
             </div>
           )}
         </Card>
+
+        <Card>
+          <div className="border-b border-[#edf2ef] p-3">
+            <h4 className="text-[13px] font-bold text-[#18302a]">کارتن‌ها و بسته‌های آماده ارسال</h4>
+          </div>
+          {packages.length === 0 ? (
+            <div className="p-6 text-center text-[12px] text-[#718079]">هنوز کارتن نهایی ساخته نشده است.</div>
+          ) : (
+            <div>
+              <TableHeader cols={['وضعیت', 'وزن', 'سطح', 'نوع', 'کد']} />
+              {packages.slice(-10).reverse().map((p) => (
+                <TableRow
+                  key={p.id}
+                  cells={[
+                    statusLabel(p.status),
+                    `${faKg(p.weightKg ?? p.netWeightKg ?? 0)} kg`,
+                    p.level,
+                    p.type || '—',
+                    <b key="c" className="font-mono">{p.code}</b>,
+                  ]}
+                  badge={{
+                    text: statusLabel(p.status),
+                    color: p.status === 'READY' || p.status === 'SEALED' ? '#16825b' : '#9a6420',
+                    bg: p.status === 'READY' || p.status === 'SEALED' ? '#dff3e9' : '#fff0dc',
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </Card>
       </div>
     </div>
   );
 }
 
-export function FreshExportStation() {
+/* ─── 12. صادرات تازه ─── */
+export function FreshExportStation({ terminalMode = false }: { terminalMode?: boolean } = {}) {
   const { api, ensureSession } = useAuth();
   const { weightKg } = useLiveScale();
   const [inventory, setInventory] = useState<any[]>([]);
@@ -209,9 +275,10 @@ export function FreshExportStation() {
 
   const load = useCallback(async () => {
     const [inv, bx] = await Promise.all([api.inventory(), api.freshShippingBoxes()]);
-    setInventory(inv.filter((b: any) => !['CANCELLED', 'SCRAPPED'].includes(b.status)));
+    const eligible = inv.filter((b: any) => !['CANCELLED', 'SCRAPPED'].includes(b.status));
+    setInventory(eligible);
     setBoxes(bx);
-    if (!selectedBatchId && inv[0]?.id) setSelectedBatchId(inv[0].id);
+    if (!selectedBatchId && eligible[0]?.id) setSelectedBatchId(eligible[0].id);
   }, [api, selectedBatchId]);
 
   useEffect(() => {
@@ -235,69 +302,99 @@ export function FreshExportStation() {
     }
   };
 
+  const totalEligibleKg = inventory.reduce((s, b) => s + Number(b.weightKg || 0), 0);
+
   return (
-    <div className="mx-auto max-w-[1100px] space-y-4 p-4" dir="rtl">
-      {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
-      <Card className="space-y-4 p-5">
-        <h2 className="text-[18px] font-extrabold text-[#17342d]">صادرات تازه (Fresh Export)</h2>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <label className="flex-1 text-[12px] font-bold text-[#425b52]">
-            بچ تازه
+    <div className="flex-1 overflow-auto bg-[#f4f7f5] p-5" dir="rtl">
+      {!terminalMode && (
+        <div className="mb-4 flex items-start justify-between">
+          <div>
+            <h2 className="text-[22px] font-bold text-[#18302a]">صادرات تازه</h2>
+            <p className="text-[13px] text-[#718079]">بسته‌بندی بچ‌محور با یونولیت، ژل‌پک و برچسب مستقل هر جعبه</p>
+          </div>
+          <StatusBadge text="سایت ایران" tone="good" />
+        </div>
+      )}
+
+      <div className="mb-4 grid grid-cols-3 gap-3">
+        <StatCard label="بچ آماده بسته‌بندی" value={faKg(inventory.length)} />
+        <StatCard label="جعبه آماده‌شده" value={faKg(boxes.length)} />
+        <StatCard label="وزن آماده" value={`${totalEligibleKg.toFixed(3)} kg`} />
+      </div>
+
+      {notice && <div className="mb-3"><NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner></div>}
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card className="space-y-3 p-4">
+          <h3 className="text-[16px] font-bold text-[#18302a]">ساخت جعبه صادرات تازه</h3>
+          <label className="block text-[11px] font-bold text-[#425b52]">
+            بچ آماده
             <select
               value={selectedBatchId}
               onChange={(e) => setSelectedBatchId(e.target.value)}
-              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
+              className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[12px]"
             >
-              {inventory.map((b) => <option key={b.id} value={b.id}>{b.code} · {b.product} · {faKg(b.weightKg)} kg</option>)}
+              {inventory.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.code} · {b.product} / {b.grade} · {faKg(b.weightKg)} kg
+                </option>
+              ))}
             </select>
           </label>
-          <ActionButton disabled={busy || !selectedBatchId} onClick={handleCreateDraft}>
-            ایجاد Net Lot و پیش‌نویس جعبه
+          <ActionButton disabled={busy || !selectedBatchId} fullWidth onClick={handleCreateDraft}>
+            ایجاد Net Lot و پیش‌نویس جعبه ({faKg(weightKg || 1)} kg)
           </ActionButton>
-        </div>
-        {boxes.length === 0 ? (
-          <EmptyState>جعبه صادرات تازه‌ای ثبت نشده است.</EmptyState>
-        ) : (
-          <div className="space-y-2">
-            {boxes.slice(0, 10).map((box) => (
-              <div key={box.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] p-3">
-                <div>
-                  <b className="font-mono text-[13px]">{box.code || box.id}</b>{' '}
-                  <StatusBadge text={statusLabel(box.status)} />
-                </div>
-                <div className="flex gap-2">
-                  {box.status === 'DRAFT' && (
+        </Card>
+
+        <Card>
+          <div className="border-b border-[#edf2ef] p-4">
+            <h3 className="text-[15px] font-bold text-[#18302a]">جعبه‌های آماده صادرات تازه</h3>
+          </div>
+          {boxes.length === 0 ? (
+            <div className="p-6 text-center text-[12px] text-[#718079]">هنوز جعبه‌ای ساخته نشده است.</div>
+          ) : (
+            <div className="divide-y divide-[#edf2ef]">
+              {boxes.slice(0, 10).map((box) => (
+                <div key={box.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-[12px]">
+                  <div>
+                    <b className="font-mono text-[#18302a]">{box.code || box.id}</b>{' '}
+                    <StatusBadge text={statusLabel(box.status)} />
+                  </div>
+                  <div className="flex gap-2">
+                    {box.status === 'DRAFT' && (
+                      <ActionButton
+                        onClick={async () => {
+                          const sessionId = await ensureSession();
+                          await api.confirmFreshBox(box.id, { sessionId });
+                          await load();
+                        }}
+                      >
+                        تأیید جعبه
+                      </ActionButton>
+                    )}
                     <ActionButton
+                      secondary
                       onClick={async () => {
                         const sessionId = await ensureSession();
-                        await api.confirmFreshBox(box.id, { sessionId });
+                        await api.moveFreshBoxColdHolding(box.id, { sessionId });
                         await load();
                       }}
                     >
-                      تأیید جعبه
+                      سردخانه نگهداری
                     </ActionButton>
-                  )}
-                  <ActionButton
-                    secondary
-                    onClick={async () => {
-                      const sessionId = await ensureSession();
-                      await api.moveFreshBoxColdHolding(box.id, { sessionId });
-                      await load();
-                    }}
-                  >
-                    انتقال به سردخانه نگهداری
-                  </ActionButton>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }
 
-export function ShippingStation() {
+/* ─── 13. ارسال ─── */
+export function ShippingStation({ terminalMode = false }: { terminalMode?: boolean } = {}) {
   const { api, ensureSession } = useAuth();
   const cartonScanner = useScannerField('');
   const [shipments, setShipments] = useState<any[]>([]);
@@ -334,17 +431,45 @@ export function ShippingStation() {
     }
   };
 
+  const readyCount = shipments.filter((s) => s.status === 'READY' || s.status === 'CREATED').length;
+  const loadingCount = shipments.filter((s) => s.status === 'LOADING').length;
+  const shippedCount = shipments.filter((s) => s.status === 'SHIPPED' || s.status === 'DELIVERED').length;
+  const returnedCount = shipments.filter((s) => s.status === 'RETURNED' || s.status === 'CANCELLED').length;
+
   return (
-    <div className="mx-auto max-w-[1100px] space-y-4 p-4" dir="rtl">
-      {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
-      <Card className="space-y-4 p-5">
-        <h2 className="text-[18px] font-extrabold text-[#17342d]">ایستگاه ارسال محموله</h2>
-        <label className="block text-[12px] font-bold text-[#425b52]">
+    <div className="flex-1 overflow-auto bg-[#f4f7f5] p-5" dir="rtl">
+      {!terminalMode && (
+        <div className="mb-4 flex items-start justify-between">
+          <div>
+            <h2 className="text-[22px] font-bold text-[#18302a]">ارسال‌ها</h2>
+            <p className="text-[13px] text-[#718079]">مدیریت محموله‌های خروجی</p>
+          </div>
+          <StatusBadge text="سایت ایران" tone="good" />
+        </div>
+      )}
+
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatCard label="آماده ارسال" value={faKg(readyCount)} />
+        <StatCard label="در حال ارسال" value={faKg(loadingCount)} />
+        <StatCard label="تحویل داده شده" value={faKg(shippedCount)} />
+        <StatCard label="برگشتی / لغو" value={faKg(returnedCount)} />
+      </div>
+
+      {notice && <div className="mb-3"><NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner></div>}
+
+      <Card className="mb-4 space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <b className="text-[13px] text-[#18302a]">اسکن خروج واقعی</b>
+            <p className="text-[11px] text-[#718079]">این بخش فقط ارسال بیرونی است؛ جابه‌جایی داخلی از مسیر عملیات انجام می‌شود.</p>
+          </div>
+        </div>
+        <label className="block text-[11px] font-bold text-[#425b52]">
           انتخاب محموله خروجی
           <select
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
+            className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[12px]"
           >
             {shipments.map((s) => <option key={s.id} value={s.id}>{s.code || s.id} · {statusLabel(s.status)}</option>)}
           </select>
@@ -362,6 +487,35 @@ export function ShippingStation() {
             )}
           </div>
         </form>
+      </Card>
+
+      <Card>
+        <div className="border-b border-[#edf2ef] p-3">
+          <h4 className="text-[14px] font-bold text-[#18302a]">محموله‌های خروجی ({faKg(shipments.length)})</h4>
+        </div>
+        {shipments.length === 0 ? (
+          <div className="p-6 text-center text-[12px] text-[#718079]">محموله خروجی ثبت نشده است.</div>
+        ) : (
+          <div>
+            <TableHeader cols={['وضعیت', 'مقصد / مشتری', 'تعداد کارتن', 'کد محموله']} />
+            {shipments.map((s) => (
+              <TableRow
+                key={s.id}
+                cells={[
+                  statusLabel(s.status),
+                  s.customerName || s.destination || '—',
+                  faKg((s.cartons || s.items || []).length),
+                  <b key="id" className="font-mono">{s.code || s.id}</b>,
+                ]}
+                badge={{
+                  text: statusLabel(s.status),
+                  color: s.status === 'SHIPPED' ? '#16825b' : '#9a6420',
+                  bg: s.status === 'SHIPPED' ? '#dff3e9' : '#fff0dc',
+                }}
+              />
+            ))}
+          </div>
+        )}
       </Card>
     </div>
   );

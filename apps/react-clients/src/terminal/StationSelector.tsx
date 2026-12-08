@@ -65,7 +65,6 @@ export function StationSelector({
         onSelect(targetStation, code);
         return;
       }
-      // Fallback: open receiving with scanned code preserved
       onSelect('receiving', code);
     } catch (err) {
       setScanMsg(translateOperationalError(err));
@@ -75,7 +74,7 @@ export function StationSelector({
   };
 
   return (
-    <main className="min-h-0 flex-1 overflow-auto bg-[#f2f6f4] p-4" dir="rtl">
+    <main className="raspberry-station-selector min-h-0 flex-1 overflow-auto bg-[#f2f6f4] p-4" dir="rtl">
       <div className="mx-auto max-w-[1280px] space-y-4">
         <details className="rounded-2xl border border-[#d5e2dc] bg-white p-3.5 shadow-sm">
           <summary className="flex cursor-pointer items-center justify-between gap-3 text-[13px] font-bold text-[#17342d]">
@@ -114,26 +113,25 @@ export function StationSelector({
           )}
         </details>
 
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {TERMINAL_STATIONS.map((station, index) => (
-            <button
-              key={station.id}
-              type="button"
-              aria-label={station.label}
-              onClick={() => onSelect(station.id)}
-              className="group flex flex-col items-center justify-center rounded-2xl border border-[#d5e2dc] bg-white p-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#176b50] hover:shadow-lg"
-            >
-              <span className="mb-2.5 grid h-9 w-9 place-items-center rounded-xl bg-[#e4f3ed] font-mono text-[13px] font-bold text-[#176b50]">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              <b className="text-[15px] leading-6 text-[#17342d] group-hover:text-[#176b50]">
-                {station.label}
-              </b>
-              <small className="mt-1 line-clamp-2 text-[11px] text-[#718079]">
-                {station.description}
-              </small>
-            </button>
-          ))}
+        <section>
+          <div className="terminal-station-grid mx-auto grid w-full grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {TERMINAL_STATIONS.map((station, index) => (
+              <button
+                key={station.id}
+                type="button"
+                aria-label={station.label}
+                onClick={() => onSelect(station.id)}
+                className="terminal-station-card group flex min-h-[122px] flex-col items-center justify-center rounded-2xl border border-[#d5e2dc] bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#176b50] hover:shadow-lg"
+              >
+                <span className="mb-3 grid h-9 w-9 place-items-center rounded-xl bg-[#e4f3ed] font-mono text-[13px] font-bold text-[#176b50]">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <b className="text-[15px] leading-6 text-[#17342d] group-hover:text-[#176b50]">
+                  {station.label}
+                </b>
+              </button>
+            ))}
+          </div>
         </section>
       </div>
     </main>

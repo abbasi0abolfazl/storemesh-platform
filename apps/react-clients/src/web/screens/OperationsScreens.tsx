@@ -2,16 +2,26 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../core/auth';
 import { dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
 import { TerminalSharedScaleBar } from '../../shared/ScaleConsole';
-import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatusBadge } from '../../shared/UIPrimitives';
-import { FreshExportStation, PackagingStation } from '../../terminal/stations/PackagingShippingStations';
-import { CyclesStation, ProcessingStation, SortingStation } from '../../terminal/stations/ProductionStations';
+import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatCard, StatusBadge, TableHeader, TableRow } from '../../shared/UIPrimitives';
+import { FreshExportStation, PackagingStation, ShippingStation } from '../../terminal/stations/PackagingShippingStations';
+import {
+  DryerOutputStation,
+  FreezeDryEntryStation,
+  FreezeDryOutputStation,
+  FreezeOutputStation,
+  SliceStation,
+  SortingEntryStation,
+  SortingExitStation,
+  WashEntryStation,
+  WashExitStation,
+} from '../../terminal/stations/ProductionStations';
 import { ReceivingStation } from '../../terminal/stations/ReceivingStation';
 
 export function WebReceivingScreen() {
   const { api } = useAuth();
   const [deliveries, setDeliveries] = useState<any[]>([]);
   const [filter, setFilter] = useState<'ALL' | 'OPEN' | 'COMPLETED' | 'CANCELLED'>('ALL');
-  const [showStation, setShowStation] = useState(false);
+  const [showStation, setShowStation] = useState(true);
   const [scorecard, setScorecard] = useState<any>(null);
   const [notice, setNotice] = useState('');
 
@@ -34,29 +44,21 @@ export function WebReceivingScreen() {
 
   return (
     <div className="space-y-4" dir="rtl">
-      {notice && <NoticeBanner tone="error">{notice}</NoticeBanner>}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {(['ALL', 'OPEN', 'COMPLETED', 'CANCELLED'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setFilter(f)}
-              className={`rounded-full px-3 py-1.5 text-[12px] font-bold ${
-                filter === f ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#425b52]'
-              }`}
-            >
-              {f === 'ALL' ? 'همه' : statusLabel(f)}
-            </button>
-          ))}
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="text-[22px] font-bold text-[#18302a]">دریافت</h2>
+          <p className="text-[13px] text-[#718079]">تعریف محموله ورودی، ثبت و توزین ظروف و تحویل به سردخانه</p>
         </div>
         <div className="flex items-center gap-2">
+          <StatusBadge text="سایت ایران" tone="good" />
           <ActionButton secondary onClick={load}>↻ بروزرسانی</ActionButton>
           <ActionButton onClick={() => setShowStation((v) => !v)}>
-            {showStation ? 'بستن ایستگاه دریافت' : '＋ عملیات دریافت و توزین'}
+            {showStation ? 'مخفی کردن ایستگاه دریافت' : '＋ عملیات دریافت و توزین'}
           </ActionButton>
         </div>
       </div>
+
+      {notice && <NoticeBanner tone="error">{notice}</NoticeBanner>}
 
       {showStation && (
         <Card className="overflow-hidden">
@@ -66,7 +68,23 @@ export function WebReceivingScreen() {
       )}
 
       <Card className="p-5">
-        <h2 className="mb-3 text-[16px] font-extrabold text-[#17342d]">لیست تحویل‌های ورودی ({faKg(filtered.length)})</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[16px] font-extrabold text-[#18302a]">لیست تحویل‌های ورودی ({faKg(filtered.length)})</h2>
+          <div className="flex flex-wrap gap-1.5">
+            {(['ALL', 'OPEN', 'COMPLETED', 'CANCELLED'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFilter(f)}
+                className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                  filter === f ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#425b52]'
+                }`}
+              >
+                {f === 'ALL' ? 'همه' : statusLabel(f)}
+              </button>
+            ))}
+          </div>
+        </div>
         {filtered.length === 0 ? (
           <EmptyState>تحویلی با این فیلتر یافت نشد.</EmptyState>
         ) : (
@@ -404,36 +422,161 @@ export function WebInventoryMovementScreen() {
   );
 }
 
+type ProductionTabId =
+  | 'overview'
+  | 'sorting-entry'
+  | 'sorting-exit'
+  | 'wash-entry'
+  | 'wash-exit'
+  | 'slice'
+  | 'FREEZE'
+  | 'DRY'
+  | 'FREEZE_DRY_ENTRY'
+  | 'FREEZE_DRY_EXIT'
+  | 'results';
+
 export function WebProductionScreen() {
-  const [tab, setTab] = useState<'SORTING' | 'WASH' | 'SLICE' | 'FREEZE' | 'DRY' | 'FREEZE_DRY'>('SORTING');
-  const tabs: Array<{ id: typeof tab; label: string }> = [
-    { id: 'SORTING', label: 'سورتینگ' },
-    { id: 'WASH', label: 'شستشو' },
-    { id: 'SLICE', label: 'اسلایس' },
-    { id: 'FREEZE', label: 'فریز' },
-    { id: 'DRY', label: 'خشک‌کن' },
-    { id: 'FREEZE_DRY', label: 'فریزدرای' },
+  const { api } = useAuth();
+  const [tab, setTab] = useState<ProductionTabId>('overview');
+  const [inventory, setInventory] = useState<any[]>([]);
+  const [cycles, setCycles] = useState<any[]>([]);
+
+  useEffect(() => {
+    Promise.all([api.inventory().catch(() => []), api.cycles().catch(() => [])]).then(([inv, cy]) => {
+      setInventory(inv);
+      setCycles(cy);
+    });
+  }, [api, tab]);
+
+  const tabs: Array<[ProductionTabId, string]> = [
+    ['overview', 'صف کار و مسیر'],
+    ['sorting-entry', 'ورود به سورتینگ'],
+    ['sorting-exit', 'خروج از سورتینگ'],
+    ['wash-entry', 'ورود به شست‌وشو'],
+    ['wash-exit', 'خروج از شست‌وشو'],
+    ['slice', 'ثبت اسلایس'],
+    ['FREEZE', 'خروج فریز و بسته‌بندی'],
+    ['DRY', 'خروج خشک‌کن و بسته‌بندی'],
+    ['FREEZE_DRY_ENTRY', 'ورود به فریزدرای'],
+    ['FREEZE_DRY_EXIT', 'خروج فریزدرای و بسته‌بندی'],
+    ['results', 'نتایج و رویدادها'],
   ];
+
+  const liveBatches = inventory.filter((b) => !['CANCELLED', 'CONSUMED', 'SCRAPPED', 'SHIPPED'].includes(b.status));
+  const activeCycles = cycles.filter((c) => ['CREATED', 'RUNNING', 'IN_PROGRESS', 'PAUSED', 'COMPLETING'].includes(c.status));
+
   return (
     <div className="space-y-4" dir="rtl">
-      <div className="flex flex-wrap gap-2">
-        {tabs.map((t) => (
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="text-[22px] font-bold text-[#18302a]">تولید</h2>
+          <p className="text-[13px] text-[#718079]">عملیات خط تولید، شست‌وشو، اسلایس و چرخه‌های دستگاه</p>
+        </div>
+        <StatusBadge text="سایت ایران" tone="good" />
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {tabs.map(([id, label]) => (
           <button
-            key={t.id}
+            key={id}
             type="button"
-            onClick={() => setTab(t.id)}
-            className={`rounded-xl px-4 py-2 text-[12px] font-bold ${tab === t.id ? 'bg-[#176b50] text-white' : 'border border-[#cbd8d2] bg-white text-[#174237]'}`}
+            onClick={() => setTab(id)}
+            className={`rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-colors ${
+              tab === id ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#718079] hover:bg-[#d0e0da]'
+            }`}
           >
-            {t.label}
+            {label}
           </button>
         ))}
       </div>
-      <Card className="overflow-hidden">
-        <TerminalSharedScaleBar stationLabel="خط تولید (وب)" />
-        {tab === 'SORTING' && <SortingStation />}
-        {(tab === 'WASH' || tab === 'SLICE') && <ProcessingStation process={tab} />}
-        {(tab === 'FREEZE' || tab === 'DRY' || tab === 'FREEZE_DRY') && <CyclesStation cycleType={tab} />}
-      </Card>
+
+      {tab === 'overview' && (
+        <div className="space-y-5">
+          {[
+            { title: 'عملیات نظارتی', hint: 'نظارت بر صف و نتیجه فرایندها', items: [['overview', 'صف کار و مسیر', '↯'], ['results', 'نتایج و رویدادها', '▣']] },
+            { title: 'عملیات سورتینگ', hint: 'ورودی و خروجی در دو ایستگاه مستقل', items: [['sorting-entry', 'ورود به سورتینگ', '⇥'], ['sorting-exit', 'خروج از سورتینگ', '⇤']] },
+            { title: 'عملیات شست‌وشو', hint: 'ورودی و خروجی در دو ایستگاه مستقل', items: [['wash-entry', 'ورود به شست‌وشو', '⇥'], ['wash-exit', 'خروج از شست‌وشو', '⇤']] },
+            { title: 'عملیات فریزینگ', hint: 'ثبت خروج، وزن و بسته‌بندی', items: [['FREEZE', 'ثبت خروج از فریز و بسته‌بندی', '❄']] },
+            { title: 'عملیات اسلایس و خشک‌کن', hint: 'تأیید اسلایس و ثبت محصول خشک‌شده', items: [['slice', 'ثبت ورود به اسلایس', '▦'], ['DRY', 'ثبت خروج از خشک‌کن و بسته‌بندی', '♨']] },
+            { title: 'عملیات فریزدرای', hint: 'ورود سینی از فریزر و خروج محصول نهایی', items: [['FREEZE_DRY_ENTRY', 'ثبت ورود به فریزدرای', '✣'], ['FREEZE_DRY_EXIT', 'ثبت خروج از فریزدرای و بسته‌بندی', '⇥']] },
+          ].map((group) => (
+            <section key={group.title}>
+              <div className="mb-2.5 flex items-center gap-3">
+                <b className="whitespace-nowrap text-[13px] text-[#18302a]">● {group.title}</b>
+                <span className="h-px flex-1 bg-[#d8e4df]" />
+                <small className="text-[11px] text-[#718079]">{group.hint}</small>
+              </div>
+              <div className={`grid gap-4 ${group.items.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
+                {group.items.map(([id, label, icon]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setTab(id as ProductionTabId)}
+                    className="cursor-pointer rounded-2xl border border-[#d8e4df] bg-white p-4 shadow-sm transition hover:border-[#176b50]"
+                  >
+                    <span
+                      className={`block rounded-xl px-4 py-3 text-[14px] font-extrabold text-white ${
+                        id === 'overview' ? 'bg-[#17332d]' : 'bg-[#115d49]'
+                      }`}
+                    >
+                      {icon}　{label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <StatCard label="بچ جاری" value={faKg(liveBatches.length)} />
+            <StatCard label="مجموع وزن جاری" value={`${faKg(liveBatches.reduce((s, b) => s + Number(b.weightKg || 0), 0))} kg`} />
+            <StatCard label="چرخه فعال ماشین" value={faKg(activeCycles.length)} />
+          </div>
+        </div>
+      )}
+
+      {tab === 'results' && (
+        <Card className="overflow-hidden">
+          <div className="border-b border-[#edf2ef] p-4">
+            <h3 className="text-[15px] font-bold text-[#18302a]">وضعیت زنده بچ‌های خط تولید ({faKg(liveBatches.length)})</h3>
+          </div>
+          {liveBatches.length === 0 ? (
+            <div className="p-6 text-center text-[12px] text-[#718079]">بچی در خط تولید ثبت نشده است.</div>
+          ) : (
+            <div>
+              <TableHeader cols={['وضعیت', 'زون', 'وزن', 'محصول / گرید', 'کد بچ']} />
+              {liveBatches.slice(0, 20).map((b) => (
+                <TableRow
+                  key={b.id}
+                  cells={[
+                    statusLabel(b.status),
+                    b.zone || '—',
+                    `${faKg(b.weightKg)} kg`,
+                    `${b.product} / ${b.grade}`,
+                    <b key="c" className="font-mono">{b.code}</b>,
+                  ]}
+                  badge={{ text: statusLabel(b.status), color: '#176b50', bg: '#e1f2eb' }}
+                />
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {tab !== 'overview' && tab !== 'results' && (
+        <Card className="overflow-hidden">
+          <TerminalSharedScaleBar stationLabel="خط تولید (وب)" />
+          {tab === 'sorting-entry' && <SortingEntryStation />}
+          {tab === 'sorting-exit' && <SortingExitStation />}
+          {tab === 'wash-entry' && <WashEntryStation />}
+          {tab === 'wash-exit' && <WashExitStation />}
+          {tab === 'slice' && <SliceStation />}
+          {tab === 'FREEZE' && <FreezeOutputStation />}
+          {tab === 'DRY' && <DryerOutputStation />}
+          {tab === 'FREEZE_DRY_ENTRY' && <FreezeDryEntryStation />}
+          {tab === 'FREEZE_DRY_EXIT' && <FreezeDryOutputStation />}
+        </Card>
+      )}
     </div>
   );
 }
@@ -457,8 +600,7 @@ export function WebFreshExportScreen() {
 }
 
 export function WebShipmentsScreen() {
-  const { api, ensureSession } = useAuth();
-  const [shipments, setShipments] = useState<any[]>([]);
+  const { api } = useAuth();
   const [customers, setCustomers] = useState<any[]>([]);
   const [salesOrders, setSalesOrders] = useState<any[]>([]);
   const [custCode, setCustCode] = useState('');
@@ -470,8 +612,7 @@ export function WebShipmentsScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [sh, cu, so] = await Promise.all([api.shipments(), api.customers(), api.salesOrders().catch(() => [])]);
-      setShipments(sh);
+      const [cu, so] = await Promise.all([api.customers(), api.salesOrders().catch(() => [])]);
       setCustomers(cu);
       setSalesOrders(so);
       setOrderCustId((prev) => prev || cu[0]?.id || '');
@@ -516,26 +657,13 @@ export function WebShipmentsScreen() {
     }
   };
 
-  const handleTransition = async (id: string, action: string) => {
-    setBusy(true);
-    try {
-      const sessionId = await ensureSession();
-      await api.transitionShipment(id, action, { sessionId });
-      setNotice({ tone: 'success', text: `وضعیت ارسال به ${action} تغییر یافت.` });
-      await load();
-    } catch (err) {
-      setNotice({ tone: 'error', text: translateOperationalError(err) });
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div className="space-y-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+      <ShippingStation />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
-          <h3 className="mb-3 text-[15px] font-extrabold text-[#17342d]">ثبت مشتری جدید ({faKg(customers.length)})</h3>
+          <h3 className="mb-3 text-[15px] font-extrabold text-[#18302a]">ثبت مشتری جدید ({faKg(customers.length)})</h3>
           <form onSubmit={handleCreateCustomer} className="flex flex-wrap gap-2">
             <input value={custCode} onChange={(e) => setCustCode(e.target.value)} required placeholder="کد مشتری" dir="ltr" className="h-10 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
             <input value={custName} onChange={(e) => setCustName(e.target.value)} required placeholder="نام مشتری" className="h-10 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
@@ -543,7 +671,7 @@ export function WebShipmentsScreen() {
           </form>
         </Card>
         <Card className="p-5">
-          <h3 className="mb-3 text-[15px] font-extrabold text-[#17342d]">ثبت سفارش فروش ({faKg(salesOrders.length)})</h3>
+          <h3 className="mb-3 text-[15px] font-extrabold text-[#18302a]">ثبت سفارش فروش ({faKg(salesOrders.length)})</h3>
           <form onSubmit={handleCreateOrder} className="flex flex-wrap gap-2">
             <select value={orderCustId} onChange={(e) => setOrderCustId(e.target.value)} className="h-10 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[12px]">
               {customers.map((c) => <option key={c.id} value={c.id}>{c.name || c.code}</option>)}
@@ -553,31 +681,6 @@ export function WebShipmentsScreen() {
           </form>
         </Card>
       </div>
-
-      <Card className="p-5">
-        <h2 className="mb-3 text-[16px] font-extrabold text-[#17342d]">محموله‌های ارسال ({faKg(shipments.length)})</h2>
-        {shipments.length === 0 ? (
-          <EmptyState>ارسالی ثبت نشده است.</EmptyState>
-        ) : (
-          <div className="space-y-2">
-            {shipments.map((s) => (
-              <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3 text-[12px]">
-                <div>
-                  <b className="font-mono">{s.code}</b>
-                  <span className="mx-2 text-[#5c726b]">{s.destination || '—'}</span>
-                  <StatusBadge text={statusLabel(s.status)} tone={s.status === 'SHIPPED' ? 'good' : 'neutral'} />
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {s.status === 'DRAFT' && <ActionButton secondary onClick={() => handleTransition(s.id, 'START_PICKING')}>شروع جمع‌آوری</ActionButton>}
-                  {s.status === 'PICKING' && <ActionButton secondary onClick={() => handleTransition(s.id, 'READY')}>آماده بارگیری</ActionButton>}
-                  {s.status === 'READY' && <ActionButton secondary onClick={() => handleTransition(s.id, 'LOAD')}>بارگیری</ActionButton>}
-                  {s.status === 'LOADED' && <ActionButton onClick={() => handleTransition(s.id, 'SHIP')}>ارسال نهایی</ActionButton>}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
     </div>
   );
 }

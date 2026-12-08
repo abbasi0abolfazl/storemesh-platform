@@ -48,16 +48,16 @@ function PDALogin() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#0d2b24] p-4" dir="rtl">
-      <div className="w-full max-w-sm space-y-5 rounded-3xl bg-[#133a31] p-6 shadow-2xl">
-        <div className="flex flex-col items-center gap-2 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#c6a45c] text-[18px] font-extrabold text-white">
-            SM
-          </div>
-          <div className="text-[11px] tracking-widest text-[#adc8bf]">STOREMESH PDA</div>
-          <h1 className="text-[20px] font-extrabold text-white">ورود اپراتور سیار</h1>
+      <div className="flex h-[750px] w-full max-w-sm flex-col items-center justify-center gap-6 overflow-hidden rounded-3xl bg-[#133a31] p-6 shadow-2xl">
+        <div className="mb-2 flex items-center justify-center rounded-2xl bg-[#c6a45c]" style={{ width: 64, height: 64 }}>
+          <span className="text-[18px] font-extrabold text-white">SM</span>
+        </div>
+        <div className="text-center">
+          <p className="mb-1 text-[12px] tracking-widest text-[#adc8bf]">STOREMESH PDA</p>
+          <h2 className="text-[22px] font-bold text-white">ورود اپراتور</h2>
         </div>
 
-        <Card className="p-4">
+        <Card variant="pda" className="w-full p-5">
           <div className="mb-3 grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -79,19 +79,20 @@ function PDALogin() {
 
           {tab === 'password' ? (
             <form onSubmit={submitPassword} className="space-y-3">
-              <input value={username} onChange={(e) => setUsername(e.target.value)} required placeholder="نام کاربری" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[13px]" />
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="رمز عبور" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[13px]" />
+              <input value={username} onChange={(e) => setUsername(e.target.value)} required placeholder="شناسه کاربری" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-4 text-[13px]" />
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="رمز عبور" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-4 text-[13px]" />
               <ActionButton type="submit" disabled={busy} fullWidth>{busy ? 'در حال ورود...' : 'ورود به سیستم'}</ActionButton>
               {showLocalHint && <p className="text-center text-[11px] text-[#718079]">حساب توسعه: operator / operator-demo</p>}
             </form>
           ) : (
             <form onSubmit={submitBadge} className="space-y-3">
               <ScannerInput label="اسکن کارت پرسنلی" scanner={badgeScanner} required />
-              <input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} required placeholder="PIN شش‌رقمی" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[13px]" />
+              <input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} required placeholder="PIN شش‌رقمی" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-4 text-[13px]" />
               <ActionButton type="submit" disabled={busy} fullWidth>{busy ? 'در حال بررسی...' : 'ورود با کارت و PIN'}</ActionButton>
             </form>
           )}
         </Card>
+        <p className="text-[11px] text-[#5c8d7d]">StoreMesh · نسخه ۳.۲.۱</p>
       </div>
     </div>
   );
@@ -117,6 +118,8 @@ export function PDAApp() {
   // Screen-specific controls
   const scanField = useScannerField('');
   const [traceMatch, setTraceMatch] = useState<any>(null);
+  const [recentScans, setRecentScans] = useState<Array<{ id: string; type: string; time: string }>>([]);
+  const [taskFilter, setTaskFilter] = useState<'ALL' | 'OPEN' | 'IN_PROGRESS' | 'COMPLETED'>('ALL');
   const [quickMoveZone, setQuickMoveZone] = useState('');
   const [invSearch, setInvSearch] = useState('');
   const [selectedShipId, setSelectedShipId] = useState('');
@@ -257,12 +260,17 @@ export function PDAApp() {
 
   const handleScanLookup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!scanField.value.trim()) return;
+    const code = scanField.value.trim();
+    if (!code) return;
     setBusy(true);
     setNotice(null);
     try {
-      const found = await api.traceSearch(scanField.value.trim());
+      const found = await api.traceSearch(code);
       setTraceMatch(found);
+      setRecentScans((prev) => [
+        { id: code, type: found?.matchedObject?.type || 'QR', time: new Date().toLocaleTimeString('fa-IR') },
+        ...prev.slice(0, 4),
+      ]);
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
       setTraceMatch(null);
@@ -271,12 +279,22 @@ export function PDAApp() {
     }
   };
 
+  const pdaScreenHeader: Record<PDAScreen, { title: string; subtitle: string }> = {
+    scan: { title: 'اسکن QR', subtitle: 'اسکن سریع ظرف یا محموله' },
+    tasks: { title: 'کارهای من', subtitle: `${claims.name || claims.username || 'اپراتور'} · ${roleLabel(selectedRole)}` },
+    inventory: { title: 'موجودی سیار', subtitle: 'بررسی موجودی در محل' },
+    shipping: { title: 'ارسال', subtitle: 'بارگیری و تأیید ارسال' },
+    consumables: { title: 'اقلام مصرفی', subtitle: 'درخواست و تحویل مواد مصرفی' },
+    transfer: { title: 'انتقال داخلی', subtitle: 'جابجایی موجودی بین مکان‌ها' },
+    queue: { title: 'صف آفلاین', subtitle: 'داده‌های در انتظار ارسال به سرور' },
+  };
+
   const tabs: Array<{ id: PDAScreen; label: string; icon: string }> = [
     { id: 'scan', label: 'اسکن', icon: '⌗' },
     { id: 'tasks', label: 'کارها', icon: '☑' },
     { id: 'inventory', label: 'موجودی', icon: '⊟' },
     { id: 'shipping', label: 'ارسال', icon: '▤' },
-    { id: 'consumables', label: 'مصرفی', icon: '◫' },
+    { id: 'consumables', label: 'مصرفی', icon: '◧' },
     { id: 'transfer', label: 'انتقال', icon: '⇄' },
   ];
 
@@ -284,16 +302,18 @@ export function PDAApp() {
     ? inventory.filter((b) => [b.code, b.product, b.zone, b.grade].some((v) => String(v || '').toLowerCase().includes(invSearch.trim().toLowerCase())))
     : inventory;
 
+  const filteredTasks = taskFilter === 'ALL' ? tasks : tasks.filter((t) => t.status === taskFilter);
+
   const totalInvKg = inventory.reduce((sum, b) => sum + Number(b.weightKg || 0), 0);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#0d2b24] sm:p-4" dir="rtl">
-      <div className="flex h-screen w-full flex-col overflow-hidden bg-[#f4f7f5] sm:h-[780px] sm:max-w-sm sm:rounded-3xl sm:border sm:border-[#1d4f40] sm:shadow-2xl">
-        <header className="shrink-0 bg-[#0f382f] px-4 py-3 text-white">
-          <div className="flex items-center justify-between gap-2">
+      <div className="flex h-screen w-full flex-col overflow-hidden bg-[#f4f7f5] sm:h-[750px] sm:max-w-sm sm:rounded-3xl sm:border sm:border-[#1d4f40] sm:shadow-2xl">
+        <header className="shrink-0 bg-[#0f382f] px-5 py-4 text-white">
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-[10px] text-[#adc8bf]">STOREMESH PDA · {roleLabel(selectedRole)}</div>
-              <div className="text-[15px] font-extrabold">{claims.name || claims.username}</div>
+              <h2 className="text-[18px] font-bold">{pdaScreenHeader[screen].title}</h2>
+              <p className="text-[12px] text-[#adc8bf]">{pdaScreenHeader[screen].subtitle}</p>
             </div>
             <div className="flex items-center gap-1.5">
               <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${online ? 'bg-[#176b50] text-[#c9f7e4]' : 'bg-[#6b2020] text-[#ffdada]'}`}>
@@ -305,21 +325,33 @@ export function PDAApp() {
           </div>
         </header>
 
-        <main className="flex-1 space-y-3 overflow-auto p-3.5">
+        <main className="flex-1 space-y-3 overflow-auto p-4">
           {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
 
           {screen === 'scan' && (
-            <div className="space-y-3">
-              <Card className="p-4">
-                <h2 className="mb-2 text-[14px] font-extrabold text-[#17342d]">اسکن QR و استعلام</h2>
+            <div className="space-y-4">
+              {/* Exact Figma 4-Corner Viewfinder Card */}
+              <Card variant="pda" className="flex flex-col items-center gap-4 p-6">
+                <div className="relative flex h-40 w-40 items-center justify-center rounded-2xl border-4 border-[#176b50] bg-[#f4f7f5]">
+                  <div className="absolute left-2 top-2 h-6 w-6 rounded-tl-lg border-l-4 border-t-4 border-[#176b50]" />
+                  <div className="absolute right-2 top-2 h-6 w-6 rounded-tr-lg border-r-4 border-t-4 border-[#176b50]" />
+                  <div className="absolute bottom-2 left-2 h-6 w-6 rounded-bl-lg border-b-4 border-l-4 border-[#176b50]" />
+                  <div className="absolute bottom-2 right-2 h-6 w-6 rounded-br-lg border-b-4 border-r-4 border-[#176b50]" />
+                  <span className="text-[13px] text-[#adc8bf]">دوربین فعال</span>
+                </div>
+                <p className="text-center text-[13px] text-[#718079]">کد QR را جلوی دوربین قرار دهید</p>
+              </Card>
+
+              <Card variant="pda" className="p-4">
+                <h4 className="mb-3 text-[14px] font-bold text-[#18302a]">ورود دستی</h4>
                 <form onSubmit={handleScanLookup} className="space-y-3">
-                  <ScannerInput label="اسکن کد ظرف / بچ / بسته" scanner={scanField} required devSuggestedCode={containers[0]?.code} />
-                  <ActionButton type="submit" disabled={busy} fullWidth>بررسی کد</ActionButton>
+                  <ScannerInput label="شناسه ظرف یا محموله" scanner={scanField} placeholder="مثال: CTR-001" required devSuggestedCode={containers[0]?.code} />
+                  <ActionButton type="submit" disabled={busy} fullWidth>تأیید</ActionButton>
                 </form>
               </Card>
 
               {traceMatch && (
-                <Card className="p-4 text-[12px]">
+                <Card variant="pda" className="p-4 text-[12px]">
                   <div className="flex justify-between">
                     <b>{traceMatch.matchedObject?.code || traceMatch.matchedObject?.id}</b>
                     <StatusBadge text={traceMatch.matchedObject?.type || 'OBJECT'} tone="good" />
@@ -349,34 +381,68 @@ export function PDAApp() {
                   )}
                 </Card>
               )}
+
+              {recentScans.length > 0 && (
+                <Card variant="pda" className="p-4">
+                  <h4 className="mb-3 text-[13px] font-bold text-[#18302a]">اسکن‌های اخیر</h4>
+                  <div className="space-y-2">
+                    {recentScans.map((item, i) => (
+                      <div key={i} className="flex items-center justify-between border-b border-[#edf2ef] py-2 text-[12px]">
+                        <div>
+                          <span className="font-mono font-bold text-[#18302a]">{item.id}</span>
+                          <span className="mr-2 text-[11px] text-[#718079]">{item.type}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] text-[#718079]">{item.time}</span>
+                          <StatusBadge text="OK" tone="good" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
             </div>
           )}
 
           {screen === 'tasks' && (
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-[14px] font-extrabold">کارهای من ({faKg(tasks.length)})</h2>
-                <button type="button" onClick={loadAll} className="text-[11px] font-bold text-[#176b50]">↻ بروزرسانی</button>
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                {([
+                  ['ALL', 'همه'],
+                  ['OPEN', 'باز'],
+                  ['IN_PROGRESS', 'در حال انجام'],
+                  ['COMPLETED', 'تکمیل'],
+                ] as const).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setTaskFilter(id)}
+                    className={`rounded-full px-3 py-1.5 text-[11px] ${
+                      taskFilter === id ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#718079]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-              {tasks.length === 0 ? <EmptyState>کاری برای این نقش یافت نشد.</EmptyState> : tasks.map((t) => (
-                <Card key={t.id} className="p-3.5 text-[12px]">
-                  <div className="flex justify-between">
-                    <b>{t.title}</b>
+              {filteredTasks.length === 0 ? <EmptyState>کاری برای این فیلتر یافت نشد.</EmptyState> : filteredTasks.map((t) => (
+                <Card variant="pda" key={t.id} className="p-4 text-[12px]">
+                  <div className="mb-2 flex items-start justify-between">
+                    <span className="font-mono text-[11px] text-[#718079]">{t.code || t.id}</span>
                     <StatusBadge text={statusLabel(t.status)} tone={t.status === 'IN_PROGRESS' ? 'good' : 'warn'} />
                   </div>
-                  <div className="mt-1 text-[11px] text-[#718079]">زون: {t.zone} · اولویت: {t.priority}</div>
-                  <div className="mt-2 flex gap-2">
-                    {t.status === 'OPEN' && (
-                      <ActionButton fullWidth onClick={async () => { const s = await ensureSession(selectedRole); await mutateOrQueue('شروع کار', 'POST', `/api/tasks/${encodeURIComponent(t.id)}/claim`, { sessionId: s }, 'کار تخصیص یافت.'); }}>
-                        شروع کار
-                      </ActionButton>
-                    )}
-                    {t.status === 'IN_PROGRESS' && (
-                      <ActionButton fullWidth onClick={() => mutateOrQueue('تکمیل کار', 'POST', `/api/tasks/${encodeURIComponent(t.id)}/complete`, {}, 'کار تکمیل شد.')}>
-                        تکمیل کار
-                      </ActionButton>
-                    )}
-                  </div>
+                  <h4 className="mb-1 text-[14px] font-bold text-[#18302a]">{t.title}</h4>
+                  <p className="mb-3 text-[12px] text-[#718079]">زون: {t.zone} · اولویت: {t.priority}</p>
+                  {t.status === 'OPEN' && (
+                    <ActionButton fullWidth onClick={async () => { const s = await ensureSession(selectedRole); await mutateOrQueue('شروع کار', 'POST', `/api/tasks/${encodeURIComponent(t.id)}/claim`, { sessionId: s }, 'کار تخصیص یافت.'); }}>
+                      شروع کار
+                    </ActionButton>
+                  )}
+                  {t.status === 'IN_PROGRESS' && (
+                    <ActionButton fullWidth onClick={() => mutateOrQueue('تکمیل کار', 'POST', `/api/tasks/${encodeURIComponent(t.id)}/complete`, {}, 'کار تکمیل شد.')}>
+                      تکمیل کار
+                    </ActionButton>
+                  )}
                 </Card>
               ))}
             </div>
@@ -558,23 +624,25 @@ export function PDAApp() {
               key={t.id}
               type="button"
               onClick={() => setScreen(t.id)}
-              className={`flex flex-1 flex-col items-center py-2.5 text-[10px] font-bold ${screen === t.id ? 'text-[#176b50]' : 'text-[#718079]'}`}
+              className={`flex flex-1 flex-col items-center gap-0.5 py-3 transition-colors ${screen === t.id ? 'text-[#176b50]' : 'text-[#718079]'}`}
             >
-              <span className="text-[16px] leading-none">{t.icon}</span>
-              <span className="mt-1">{t.label}</span>
+              <span className="text-[18px] leading-none">{t.icon}</span>
+              <span className="text-[10px]">{t.label}</span>
+              {screen === t.id && <div className="mt-0.5 h-1 w-1 rounded-full bg-[#176b50]" />}
             </button>
           ))}
           <button
             type="button"
             onClick={() => setScreen('queue')}
-            className={`relative flex flex-1 flex-col items-center py-2.5 text-[10px] font-bold ${screen === 'queue' ? 'text-[#176b50]' : 'text-[#718079]'}`}
+            className={`relative flex flex-1 flex-col items-center gap-0.5 py-3 transition-colors ${screen === 'queue' ? 'text-[#176b50]' : 'text-[#718079]'}`}
           >
-            <span className="text-[16px] leading-none">↻</span>
-            <span className="mt-1">صف</span>
+            <span className="text-[18px] leading-none">⋯</span>
+            <span className="text-[10px]">صف</span>
+            {screen === 'queue' && <div className="mt-0.5 h-1 w-1 rounded-full bg-[#176b50]" />}
             {queue.length > 0 && (
-              <span className="absolute top-1.5 right-2 rounded-full bg-[#c64545] px-1.5 text-[9px] text-white">
-                {queue.length}
-              </span>
+              <div className="absolute right-3 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#c64545]">
+                <span className="text-[8px] font-extrabold text-white">{queue.length}</span>
+              </div>
             )}
           </button>
         </nav>

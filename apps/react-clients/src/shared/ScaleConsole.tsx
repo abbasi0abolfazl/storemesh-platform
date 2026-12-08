@@ -141,3 +141,114 @@ export function TerminalSharedScaleBar({
     </section>
   );
 }
+
+export function ProductionScaleBanner({
+  title,
+  mode = 'EXIT',
+  code,
+  net,
+  previousNet = 0,
+  tare = 0,
+  netOnly = false,
+  onSetWeight,
+  testWeights = [0.5, 2.5, 5],
+}: {
+  title: string;
+  mode?: 'ENTRY' | 'EXIT';
+  code?: string;
+  net: number;
+  previousNet?: number;
+  tare?: number;
+  netOnly?: boolean;
+  onSetWeight?: (weight: number) => void;
+  testWeights?: number[];
+}) {
+  const { hardwareConnected, selectedScale } = useLiveScale();
+  const allowLocalTest = isLocalTestHost() && !hardwareConnected;
+  const isEntry = mode === 'ENTRY';
+  const gross = Math.round((net + tare) * 1000) / 1000;
+
+  return (
+    <div style={{ margin: '12px 0', padding: 10, border: '1px solid #cfe0d9', borderRadius: 12, background: '#edf7f2' }} dir="rtl">
+      <b style={{ fontSize: 12, color: '#17342d' }}>{title}</b>
+      <section
+        style={{
+          width: '100%',
+          marginTop: 8,
+          background: '#06291f',
+          border: '1px solid #1b5a46',
+          borderRadius: 12,
+          padding: 10,
+          color: 'white',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '6px 14px',
+            padding: '5px 10px',
+            borderRadius: 8,
+            background: '#041d16',
+            fontSize: 10,
+          }}
+        >
+          <b style={{ color: '#c9f7e4' }}>● {selectedScale?.code || 'باسکول ایستگاه'}</b>
+          <span style={{ fontFamily: 'monospace', color: '#62e5ad' }}>RS485 · 10 Hz</span>
+          <span style={{ color: '#91b9aa' }}>قرائت پایدار ± 0.002 kg</span>
+          {code && <b style={{ fontFamily: 'monospace', color: '#62e5ad' }}>{code}</b>}
+        </div>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: netOnly ? '1fr' : 'repeat(auto-fit, minmax(160px, 1fr))',
+            gap: 8,
+            marginTop: 8,
+          }}
+        >
+          <div style={{ border: '1px solid #1b5a46', borderRadius: 10, padding: '8px 12px', background: '#041d16', textAlign: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#c9f7e4' }}>
+              <b>{isEntry ? 'وزن خالص جدید' : 'وزن خالص خروجی'}</b>
+              <span style={{ fontFamily: 'monospace', color: '#62e5ad' }}>SENS: HIGH</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 6, margin: '6px 0' }} dir="ltr">
+              <strong style={{ fontFamily: 'monospace', fontSize: 26 }}>{fmt3(net)}</strong>
+              <span style={{ fontSize: 10, color: '#62e5ad' }}>kg</span>
+            </div>
+            <small style={{ color: '#91b9aa' }}>{netOnly ? 'وزن خالص محصول' : `وزن ظرف (Tare): ${fmt3(tare)} kg`}</small>
+          </div>
+          {!netOnly && (
+            <div style={{ border: '1px solid #1b5a46', borderRadius: 10, padding: '8px 12px', background: '#041d16', textAlign: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#c9f7e4' }}>
+                <b>{isEntry ? 'وزن خالص قبلی' : 'وزن ناخالص (Gross)'}</b>
+                <span style={{ fontFamily: 'monospace', color: '#62e5ad' }}>{isEntry ? 'DELTA' : 'GROSS'}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 6, margin: '6px 0' }} dir="ltr">
+                <strong style={{ fontFamily: 'monospace', fontSize: 24 }}>{fmt3(isEntry ? previousNet : gross)}</strong>
+                <span style={{ fontSize: 10, color: '#62e5ad' }}>kg</span>
+              </div>
+              <small style={{ color: '#91b9aa' }}>{isEntry ? `اختلاف ${fmt3(net - previousNet)} kg` : 'STATUS: READY'}</small>
+            </div>
+          )}
+        </div>
+        {allowLocalTest && onSetWeight && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 6, marginTop: 8, fontSize: 10 }}>
+            <span style={{ color: '#91b9aa' }}>وزن آزمایشی:</span>
+            {testWeights.map((w) => (
+              <button
+                key={w}
+                type="button"
+                onClick={() => onSetWeight(w)}
+                style={{ border: '1px solid #1b5a46', background: '#041d16', color: '#62e5ad', borderRadius: 8, padding: '4px 10px', cursor: 'pointer' }}
+              >
+                {fmt3(w)} kg
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
