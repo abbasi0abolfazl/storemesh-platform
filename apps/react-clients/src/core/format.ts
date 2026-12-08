@@ -1,0 +1,126 @@
+export const ROLE_LABELS_FA: Record<string, string> = {
+  ADMIN: 'مدیر سامانه',
+  MANAGER: 'مدیر عملیات',
+  SUPERVISOR: 'سرپرست شیفت',
+  RECEIVING_OPERATOR: 'دریافت',
+  SORTING_OPERATOR: 'تفکیک',
+  WASHING_OPERATOR: 'شست‌وشو',
+  SLICING_OPERATOR: 'اسلایس',
+  FREEZING_OPERATOR: 'انجماد',
+  DRYING_OPERATOR: 'خشک‌کردن',
+  FREEZE_DRY_OPERATOR: 'فریزدرای',
+  PACKAGING_OPERATOR: 'بسته‌بندی',
+  FRESH_EXPORT_OPERATOR: 'صادرات تازه',
+  SHIPPING_OPERATOR: 'ارسال',
+  QUALITY_OPERATOR: 'کنترل کیفیت',
+  STORAGE_OPERATOR: 'انبار',
+  VIEWER: 'مشاهده‌گر',
+};
+
+export function roleLabel(code: string | undefined | null): string {
+  if (!code) return '—';
+  return ROLE_LABELS_FA[code] ?? String(code);
+}
+
+export function faNumber(value: unknown, maxDigits = 3): string {
+  const numeric = Number(value) || 0;
+  const safe = Object.is(numeric, -0) ? 0 : numeric;
+  return new Intl.NumberFormat('fa-IR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: maxDigits,
+  }).format(safe);
+}
+
+export function faKg(value: unknown): string {
+  return faNumber(value, 3);
+}
+
+export function dtTehran(value: string | number | Date | undefined | null): string {
+  if (!value) return '—';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return '—';
+  return new Intl.DateTimeFormat('fa-IR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'Asia/Tehran',
+  }).format(parsed);
+}
+
+export const OPERATIONAL_ERROR_MESSAGES: Record<string, string> = {
+  PACKAGE_NOT_READY_TO_SHIP: 'کارتن آماده ارسال نیست',
+  FRESH_SHIPPING_BOX_NOT_READY: 'جعبه Fresh آماده ارسال نیست',
+  SHIPMENT_QC_APPROVAL_REQUIRED: 'QC قلم تأیید نشده است',
+  BATCH_QC_REJECTED: 'آخرین نتیجه QC رد شده است',
+  SHIPMENT_LABEL_NOT_PRINTED: 'لیبل معتبر چاپ نشده است',
+  SHIPMENT_ITEM_LOCKED: 'قلم قفل است',
+  SHIPMENT_BLOCKING_EXCEPTION: 'استثنای عملیاتی مانع ارسال است',
+  SHIPMENT_SCAN_INCOMPLETE: 'همه اقلام مورد انتظار هنوز اسکن نشده‌اند',
+  SHIPMENT_ITEM_UNEXPECTED: 'این قلم در محموله انتظار نمی‌رود',
+  SHIPMENT_ITEM_DUPLICATE: 'این قلم قبلاً اسکن شده است',
+  SHIPMENT_VEHICLE_REQUIRED: 'شناسه خودرو الزامی است',
+  CONSUMABLE_STOCK_INSUFFICIENT: 'موجودی قلم مصرفی کافی نیست',
+  SCAN_VERIFICATION_REQUIRED: 'اسکن سخت‌افزاری معتبر الزامی است',
+  MEASUREMENT_REQUIRED: 'ثبت وزن رسمی از باسکول متصل الزامی است',
+  INVALID_CREDENTIALS: 'نام کاربری یا رمز عبور نادرست است',
+  CREDENTIALS_REQUIRED: 'اطلاعات ورود الزامی است',
+};
+
+export function translateOperationalError(error: unknown, customMap: Record<string, string> = {}): string {
+  const err = error as { code?: string; errorCode?: string; message?: string } | null | undefined;
+  const code = err?.code || err?.errorCode || '';
+  if (code && customMap[code]) return customMap[code];
+  if (code && OPERATIONAL_ERROR_MESSAGES[code]) return OPERATIONAL_ERROR_MESSAGES[code];
+  return err?.message || code || 'خطای عملیاتی';
+}
+
+export const STAGE_LABELS: Record<string, { code: string; label: string }> = {
+  RECEIVING: { code: 'RC', label: 'دریافت' },
+  SORTING: { code: 'ST', label: 'سورت' },
+  WASHING: { code: 'WS', label: 'شست‌وشو' },
+  SLICING: { code: 'SL', label: 'اسلایس' },
+  FREEZING: { code: 'FR', label: 'انجماد' },
+  FREEZE_DRYING: { code: 'FD', label: 'فریزدرای' },
+  DRYING: { code: 'DR', label: 'خشک‌کن' },
+  FRESH_EXPORT: { code: 'FE', label: 'صادرات تازه' },
+  PACKAGING: { code: 'PK', label: 'بسته‌بندی' },
+  SHIPPING: { code: 'SH', label: 'ارسال' },
+  QUARANTINE: { code: 'QR', label: 'قرنطینه' },
+};
+
+export const STATUS_LABELS_FA: Record<string, string> = {
+  OPEN: 'باز',
+  ACTIVE: 'فعال',
+  INACTIVE: 'غیرفعال',
+  COMPLETED: 'تکمیل‌شده',
+  CANCELLED: 'لغوشده',
+  RECEIVED: 'دریافت‌شده',
+  STORED: 'انبارشده',
+  SORTED: 'سورت‌شده',
+  WASHED: 'شسته‌شده',
+  SLICED: 'اسلایس‌شده',
+  FROZEN: 'منجمدشده',
+  DRIED: 'خشک‌شده',
+  FREEZE_DRIED: 'فریزدرای‌شده',
+  READY_FOR_PACKAGING: 'آماده بسته‌بندی',
+  QUARANTINED: 'قرنطینه',
+  APPROVED: 'تأییدشده',
+  REJECTED: 'ردشده',
+  PACKING: 'در حال بسته‌بندی',
+  PACKED: 'بسته‌بندی‌شده',
+  SEALED: 'پلمب‌شده',
+  READY: 'آماده ارسال',
+  SHIPPED: 'ارسال‌شده',
+  DRAFT: 'پیش‌نویس',
+  RUNNING: 'در حال اجرا',
+  PAUSED: 'متوقف',
+  FAILED: 'ناموفق',
+  IN_PROGRESS: 'در حال انجام',
+  ASSIGNED: 'تخصیص‌یافته',
+  BLOCKED: 'مسدود',
+  AWAITING_GATE_SCAN: 'در انتظار اسکن ورود',
+};
+
+export function statusLabel(value: string | undefined | null): string {
+  if (!value) return '—';
+  return STATUS_LABELS_FA[value] ?? String(value);
+}
