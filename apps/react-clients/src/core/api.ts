@@ -91,6 +91,7 @@ export async function apiRequest<T = any>(
   path: string,
   token: string | null | undefined,
   options: RequestOptions = {},
+  onUnauthorized?: () => void,
 ): Promise<T> {
   const method = (options.method || 'GET').toUpperCase();
   const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
@@ -118,6 +119,9 @@ export async function apiRequest<T = any>(
   }
 
   if (!res.ok) {
+    if (res.status === 401 && onUnauthorized && !path.startsWith('/api/auth/login')) {
+      onUnauthorized();
+    }
     throw new ApiError(json?.message || json?.errorCode || `HTTP ${res.status}`, {
       code: json?.errorCode || json?.code,
       status: res.status,
@@ -127,9 +131,13 @@ export async function apiRequest<T = any>(
   return (json?.data !== undefined ? json.data : json) as T;
 }
 
-export function createSiteApi(getBaseUrl: () => string, getToken: () => string | null | undefined) {
+export function createSiteApi(
+  getBaseUrl: () => string,
+  getToken: () => string | null | undefined,
+  onUnauthorized?: () => void,
+) {
   const req = <T = any>(path: string, options?: RequestOptions) =>
-    apiRequest<T>(getBaseUrl(), path, getToken(), options);
+    apiRequest<T>(getBaseUrl(), path, getToken(), options, onUnauthorized);
 
   const get = <T = any>(path: string) => req<T>(path, { method: 'GET' });
   const post = <T = any>(path: string, body: unknown = {}) => req<T>(path, { method: 'POST', body });

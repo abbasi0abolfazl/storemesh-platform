@@ -6,7 +6,14 @@ const DEVICE_KEY = 'storemesh_device_id';
 
 function readStoredToken(storageKey: string): string {
   try {
-    return sessionStorage.getItem(storageKey) || '';
+    const raw = sessionStorage.getItem(storageKey) || '';
+    if (!raw) return '';
+    const claims = decodeJwtClaims(raw);
+    if (claims.exp && claims.exp * 1000 <= Date.now()) {
+      sessionStorage.removeItem(storageKey);
+      return '';
+    }
+    return raw;
   } catch {
     return '';
   }
@@ -57,13 +64,6 @@ export function AuthProvider({
   const sessionIdRef = useRef(sessionId);
   sessionIdRef.current = sessionId;
 
-  const api = useMemo(
-    () => createSiteApi(() => resolveApiBase(), () => tokenRef.current),
-    [],
-  );
-
-  const claims = useMemo(() => decodeJwtClaims(token), [token]);
-
   const persistToken = useCallback((nextToken: string) => {
     tokenRef.current = nextToken;
     setToken(nextToken);
@@ -74,6 +74,20 @@ export function AuthProvider({
       // ignore storage errors
     }
   }, [storageKey]);
+
+  const logout = useCallback(() => {
+    persistToken('');
+    setSessionId('');
+    sessionIdRef.current = '';
+    setSelectedRole(null);
+  }, [persistToken]);
+
+  const api = useMemo(
+    () => createSiteApi(() => resolveApiBase(), () => tokenRef.current, logout),
+    [logout],
+  );
+
+  const claims = useMemo(() => decodeJwtClaims(token), [token]);
 
   const login = useCallback(async (username: string, password: string) => {
     const res = await api.login(username.trim(), password, deviceId);
@@ -92,13 +106,6 @@ export function AuthProvider({
   const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
     await api.changePassword(currentPassword, newPassword);
   }, [api]);
-
-  const logout = useCallback(() => {
-    persistToken('');
-    setSessionId('');
-    sessionIdRef.current = '';
-    setSelectedRole(null);
-  }, [persistToken]);
 
   const ensureSession = useCallback(async (roleOverride?: string | null) => {
     if (sessionIdRef.current && roleOverride === undefined) {
