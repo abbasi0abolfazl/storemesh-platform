@@ -1,5 +1,24 @@
 const CACHE='storemesh-pda-v6';
-const ASSETS=['./','./index.html','./style.css','./touch.css','./consumables.css','./app.js','./transfer-ui.js','./internal-transfer.js','./queue.js','./browser-uuid.js','./scanner-capture.js','./view-html.js','./manifest.json'];
+const ASSETS=[
+  './',
+  './index.html',
+  './style.css',
+  './touch.css',
+  './consumables.css',
+  './app.js',
+  './transfer-ui.js',
+  './internal-transfer.js',
+  './queue.js',
+  './browser-uuid.js',
+  './scanner-capture.js',
+  './view-html.js',
+  './ui-core-format.js',
+  './ui-core-http.js',
+  './ui-core-dialog.js',
+  './ui-core-widgets.js',
+  './ui-core-workflows.js',
+  './manifest.json'
+];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key))))));
 self.addEventListener('fetch',event=>{
