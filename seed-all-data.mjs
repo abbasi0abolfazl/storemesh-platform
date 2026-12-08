@@ -1,7 +1,7 @@
-import { StoreMesh } from './workspace/storemesh-site-server/src/domain.js';
-import { JsonRepository } from './workspace/storemesh-site-server/src/persistence.js';
-import { JsonEventRepository } from './workspace/storemesh-cloud/src/repository.js';
-import { Aggregator } from './workspace/storemesh-cloud/src/server.js';
+import { StoreMesh } from './apps/site-server/src/domain.js';
+import { JsonRepository } from './apps/site-server/src/persistence.js';
+import { JsonEventRepository } from './apps/cloud/src/repository.js';
+import { Aggregator } from './apps/cloud/src/server.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -132,6 +132,19 @@ for (const c of containerConfigs) {
     }, `seed-container-${c.codeSuffix}`);
   }
   createdContainers.push(existing);
+}
+
+// 7b. Hardware Devices (Scales & Printers for live local testing)
+const demoHardware = [
+  { code: 'SCALE-RECV-01', type: 'SCALE', assignedStation: null },
+  { code: 'SCALE-PKG-01', type: 'SCALE', assignedStation: null },
+  { code: 'PRINTER-ZEBRA-01', type: 'PRINTER', assignedStation: null }
+];
+for (const hw of demoHardware) {
+  if (!app.state.devices.some(d => d.code === hw.code)) {
+    const dev = app.registerDevice(hw, `seed-device-${hw.code}`);
+    dev.lastSeenAt = new Date().toISOString();
+  }
 }
 
 // 8. Open an Operator Session to perform operational actions
