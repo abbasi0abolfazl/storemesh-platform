@@ -49,6 +49,10 @@ Read the relevant specification, addenda, dated decisions and fix requests befor
 
 For the target commit, use Node.js 22 and npm, record their versions, and verify reproducible installation from `package-lock.json` (`npm ci --include=optional`), then run `npm run build` in `apps/figma-make-ui`. Start the development server bound only to localhost as shown in the [README](../README.md). In a browser smoke-test the prototype's Web, Terminal and PDA views; compare appearance and approved workflows with the applicable approved references and record visual and workflow regressions, evidence, environment and limitations. Clearly identify simulated devices and browser-local prototype data; neither represents server-validated operational data. Record actual results and do not claim checks were run without evidence.
 
+## Frontend CI
+
+The [frontend-ci workflow](../.github/workflows/frontend-ci.yml) runs for pull requests targeting `main` and pushes to `main`, without path filters. On Ubuntu with Node.js 22, it caches npm using the prototype lockfile, installs optional dependencies with `npm ci --include=optional`, runs `npm audit --audit-level=high`, and builds `apps/figma-make-ui`. Each step must succeed. It is separate from the existing backend CI and does not replace browser, visual, workflow, hardware or operational acceptance. Branch protection is not asserted to be enabled.
+
 ## Prototype technical debt
 
 The current Vite build warns that `vite.config.ts` uses `__dirname` and a JSON import without import attributes, which are incompatible with the planned future native config loader default. The production JavaScript bundle also exceeds Vite’s 500 kB minified chunk warning threshold. Review configuration compatibility and bundle splitting separately; these warnings are not evidence of a failed build.
