@@ -4,7 +4,7 @@ React + Vite + Tailwind CSS project running inside Figma Make.
 
 ## Development Server
 
-A Vite development server is **already running** on `$PORT` (default 8443). You don't need to start it manually.
+For local development use Node.js 22 and npm: run `npm ci --include=optional`, then `npm run dev -- --host 127.0.0.1 --port 8443`. Run `npm run build` for a production build. A Figma Make environment may provide its own running preview server.
 
 - Preview URL: The user can access the running app through the preview panel
 - Hot reload: Changes to source files are reflected immediately
@@ -19,7 +19,7 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
 - `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
 - `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
-- `.mise.toml` - Toolchain versions for Node.js and pnpm
+- `.mise.toml` - Node.js toolchain version; npm is the package manager
 
 ## Dependencies
 

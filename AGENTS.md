@@ -49,3 +49,15 @@ Rules:
 - If `graphify-out/wiki/index.md` exists, use it for broad navigation instead of raw source browsing.
 - Read `graphify-out/GRAPH_REPORT.md` only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+
+---
+
+## ۵. خط مبنای پروژه و همکاری
+
+- پیش از پیاده‌سازی، [خط مبنا](docs/project-baseline.md)، بخش‌های مرتبط [مشخصات کامل](docs/anbarsys-spec.md) شامل Addendum 01، تصمیم‌های بعدی در [کنترل تغییر](docs/ui-backend-change-control.md)، قواعد دامنه و درخواست اصلاح مرتبط را بخوانید.
+- مراجع تأییدشده `apps/figma-make-ui` شامل مرجع بصری `9abc305ed808e31a928cf35f313ebcb53d19004b` و رابط ماژولار `e4b36181e794adb3c26f1628a4bd81d62c6438f1` در `integration/ui-backend` هستند؛ مرجع ماژولار با checkout مبتنی بر `main` فعلی متفاوت است. ظاهر و جریان‌های تأییدشده را با اصلاحات جزئی حفظ کنید؛ توسعه آینده در کد منبع است و تثبیت UI پیش از اتصال Backend انجام می‌شود.
+- معماری و قواعد کسب‌وکار، امنیت، یکپارچگی داده و قراردادهای API را رعایت کنید. تغییرات نامرتبط انجام ندهید. داده و سخت‌افزار شبیه‌سازی‌شده نمونه اولیه را از داده و تأیید عملیاتی متمایز نگه دارید.
+- هیچ تست اجرا نشده‌ای را موفق گزارش نکنید؛ فرمان، نتیجه واقعی، تعداد skip و محدودیت‌های محیط را صریح بنویسید. ابهام نیازمندی، تعارض تصمیم‌ها و موانع را گزارش کنید و درباره قواعد کسب‌وکار حدس نزنید.
+- راهنمای [مشارکت](CONTRIBUTING.md) و فایل‌های `AGENTS.md` تو در تو در محدوده تغییر را رعایت کنید. از تغییر یا حذف دستورهای موجود بدون دلیل و هماهنگی خودداری کنید.
+
+- برای نمونه اولیه، نصب تکرارپذیر با lockfile، build تولیدی، اجرای محدود به localhost، آزمون مرورگری Web و Terminal و PDA و بازبینی تغییرات بصری و جریان‌ها را طبق [خط مبنا](docs/project-baseline.md#prototype-validation) بررسی و نتیجه واقعی را ثبت کنید. معیار خط مبنای توسعه با معیار انتشار عملیاتی متفاوت است.

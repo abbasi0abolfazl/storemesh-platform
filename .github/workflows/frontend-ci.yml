@@ -1,0 +1,30 @@
+name: frontend-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  figma-ui:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/figma-make-ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/figma-make-ui/package-lock.json
+      - name: Install dependencies
+        run: npm ci --include=optional
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+      - name: Build prototype
+        run: npm run build
