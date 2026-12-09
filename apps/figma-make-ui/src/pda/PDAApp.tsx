@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ProtoCard, ProtoButton, ProtoInput, ProtoBadge } from "../shared/PrototypeUI";
 
 type PDAScreen = "login" | "role" | "scan" | "inventory" | "tasks" | "shipping" | "consumables" | "queue" | "transfer";
 
@@ -11,45 +12,19 @@ const tabs: { screen: PDAScreen; label: string; icon: string }[] = [
 ];
 
 function PDACard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={`bg-white rounded-2xl border border-[#d8e4df] shadow-sm ${className}`}>
-      {children}
-    </div>
-  );
+  return <ProtoCard variant="pda" className={className}>{children}</ProtoCard>;
 }
 
 function PDAGreenBtn({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="w-full bg-[#176b50] text-white rounded-xl px-4 py-3 text-[15px] font-['Vazirmatn:Bold',sans-serif] font-bold hover:bg-[#14573f] transition-colors"
-      dir="rtl"
-    >
-      {children}
-    </button>
-  );
+  return <ProtoButton variant="pda" onClick={onClick}>{children}</ProtoButton>;
 }
 
 function PDAInputField({ label, placeholder, type = "text" }: { label: string; placeholder?: string; type?: string }) {
-  return (
-    <div className="flex flex-col gap-1.5" dir="rtl">
-      <label className="font-['Vazirmatn:Regular',sans-serif] text-[#718079] text-[13px]">{label}</label>
-      <input
-        type={type}
-        className="bg-[#fbfdfc] border border-[#cbd8d2] rounded-xl px-4 py-3 text-[14px] font-['Vazirmatn:Regular',sans-serif] text-[#18302a] focus:outline-none focus:border-[#176b50] w-full"
-        placeholder={placeholder || label}
-        dir="rtl"
-      />
-    </div>
-  );
+  return <ProtoInput variant="pda" label={label} placeholder={placeholder} type={type} />;
 }
 
 function PDABadge({ text, color, bg }: { text: string; color: string; bg: string }) {
-  return (
-    <span className="px-2.5 py-1 rounded-full text-[11px] font-['Vazirmatn:ExtraBold',sans-serif] font-extrabold" style={{ color, background: bg }}>
-      {text}
-    </span>
-  );
+  return <ProtoBadge variant="pda" text={text} color={color} bg={bg} />;
 }
 
 /* ─── LOGIN SCREEN ─── */
