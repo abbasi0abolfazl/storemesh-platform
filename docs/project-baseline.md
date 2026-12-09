@@ -47,7 +47,13 @@ Read the relevant specification, addenda, dated decisions and fix requests befor
 
 ## Prototype validation
 
-For the target commit, document the Node and pnpm versions and verify reproducible installation from the committed lockfile (`pnpm install --frozen-lockfile`), then run `pnpm build` in `apps/figma-make-ui`. Start the development server bound only to localhost as shown in the [README](../README.md). In a browser smoke-test the prototype's Web, Terminal and PDA views; compare appearance and approved workflows with the applicable approved references and record visual and workflow regressions, evidence, environment and limitations. Clearly identify simulated devices and browser-local prototype data; neither represents server-validated operational data. Record actual results and do not claim checks were run without evidence.
+For the target commit, use Node.js 22 and npm, record their versions, and verify reproducible installation from `package-lock.json` (`npm ci --include=optional`), then run `npm run build` in `apps/figma-make-ui`. Start the development server bound only to localhost as shown in the [README](../README.md). In a browser smoke-test the prototype's Web, Terminal and PDA views; compare appearance and approved workflows with the applicable approved references and record visual and workflow regressions, evidence, environment and limitations. Clearly identify simulated devices and browser-local prototype data; neither represents server-validated operational data. Record actual results and do not claim checks were run without evidence.
+
+## Prototype technical debt
+
+The current Vite build warns that `vite.config.ts` uses `__dirname` and a JSON import without import attributes, which are incompatible with the planned future native config loader default. The production JavaScript bundle also exceeds Vite’s 500 kB minified chunk warning threshold. Review configuration compatibility and bundle splitting separately; these warnings are not evidence of a failed build.
+
+Legacy root launchers and prototype scripts target the separate `workspace/figma-make-ui-prototype` source and still use pnpm; they do not install or build `apps/figma-make-ui` and are not the npm workflow for this checkout.
 
 ## Stable Development Baseline acceptance
 
