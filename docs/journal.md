@@ -76,3 +76,7 @@ Append new dated entries; do not rewrite historical evidence.
 ## 2026-12-10 — Recent Deliveries card order correction
 
 - Correction to the previous entry, per the user's clarification: in the terminal station selector, «تحویل‌های اخیر» is the FIRST card and «دریافت» comes after it (not the other way around). Verified in the browser at 800x480: order is Recent Deliveries (enabled), Receiving (enabled), then the 12 locked stations.
+
+## 2026-12-10 — No inline basket list in the terminal receiving capture
+
+- At the user's request, the inline «ظروف ثبت‌شده در این محموله» table no longer renders under the terminal receiving capture/review stages; in the terminal the registered baskets are viewed and edited only through the «مشاهده لیست و اصلاح» modal, as before. The web console keeps its inline table (it has no such modal button). Validation: production build passed; at 800x480 two hardware scans (CTR-001, CTR-002) registered, no inline list appeared under the capture card, and the modal listed both baskets.
