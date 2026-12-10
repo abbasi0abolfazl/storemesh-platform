@@ -85,3 +85,7 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request, in the receiving capture actions the colours of the two primary buttons were swapped: «ظرف یکبار مصرف» now uses the dark green (#0e3d2e) and the review button uses the brighter green (#176b50); the review button was also renamed from «بازبینی محموله» to «ثبت». The change is in the shared ReceivingScreen, so it applies to both terminal and web. Note: the inline basket list the user flagged on the review stage was already removed by the previous commit (e60a974) — verified again on this build: the review stage shows no inline list.
 - Validation: production build passed; browser check confirmed the swapped colours, the new «ثبت» label, and that «ثبت» still navigates to the review/dispatch stage.
+
+## 2026-12-10 — Single-use button restyled as outline
+
+- At the user's request, the «ظرف یکبار مصرف» button in the receiving capture actions now uses the same outline style as the «افزودن گرید مورد انتظار» button: white background, 1px green (#176b50) border, green bold text. Verified by computed style in the browser (bg white, text and border #176b50) at 800x480; production build passed.
