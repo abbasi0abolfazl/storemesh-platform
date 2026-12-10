@@ -243,7 +243,7 @@ function TerminalScaleBar({ station }: { station: TerminalStationId }) {
 }
 function TsMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden="true"><path d="M14 13 H86 V27 H59 C59 36 59 45 57 52 C66 56 72 63 72 73 C72 85 62 92 49 92 C35 92 26 84 25 72 L40 68 C41 74 44 78 49 78 C54 78 56 75 56 72 C56 67 51 65 43 61 C31 55 26 47 26 36 L26 27 H14 Z" fill="#0f382f" /></svg>
+    <svg viewBox="0 0 100 100" className={className} aria-hidden="true"><g fill="#0f382f"><rect x="12" y="12" width="76" height="17" rx="2" /><rect x="42" y="12" width="16" height="26" /><path d="M64 38 C64 28 34 28 34 42 C34 56 66 54 66 68 C66 82 36 82 36 72" fill="none" stroke="#0f382f" strokeWidth="15" strokeLinecap="round" /></g></svg>
   );
 }
 
