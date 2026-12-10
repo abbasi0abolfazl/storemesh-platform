@@ -2,8 +2,8 @@ import test from'node:test';
 import assert from'node:assert/strict';
 import{randomUUID}from'node:crypto';
 import{prepareQcSubmission}from'../qc-response.js';
-import{StoreMesh}from'../../storemesh-site-server/src/domain.js';
-import{PostgresRepository}from'../../storemesh-site-server/src/postgres-repository.js';
+import{StoreMesh}from'../../site-server/src/domain.js';
+import{PostgresRepository}from'../../site-server/src/postgres-repository.js';
 import{readFile}from'node:fs/promises';
 
 const key=()=>randomUUID();
