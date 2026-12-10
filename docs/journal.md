@@ -80,3 +80,8 @@ Append new dated entries; do not rewrite historical evidence.
 ## 2026-12-10 — No inline basket list in the terminal receiving capture
 
 - At the user's request, the inline «ظروف ثبت‌شده در این محموله» table no longer renders under the terminal receiving capture/review stages; in the terminal the registered baskets are viewed and edited only through the «مشاهده لیست و اصلاح» modal, as before. The web console keeps its inline table (it has no such modal button). Validation: production build passed; at 800x480 two hardware scans (CTR-001, CTR-002) registered, no inline list appeared under the capture card, and the modal listed both baskets.
+
+## 2026-12-10 — Capture actions: colour swap and «ثبت» rename
+
+- At the user's request, in the receiving capture actions the colours of the two primary buttons were swapped: «ظرف یکبار مصرف» now uses the dark green (#0e3d2e) and the review button uses the brighter green (#176b50); the review button was also renamed from «بازبینی محموله» to «ثبت». The change is in the shared ReceivingScreen, so it applies to both terminal and web. Note: the inline basket list the user flagged on the review stage was already removed by the previous commit (e60a974) — verified again on this build: the review stage shows no inline list.
+- Validation: production build passed; browser check confirmed the swapped colours, the new «ثبت» label, and that «ثبت» still navigates to the review/dispatch stage.
