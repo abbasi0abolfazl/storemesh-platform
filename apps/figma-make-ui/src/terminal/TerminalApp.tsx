@@ -1,11 +1,43 @@
 import { useEffect, useRef, useState } from "react";
 import {
   authenticatePrototypeTerminal,
+  listPrototypeTerminalUsers,
   TERMINAL_STATIONS,
   TerminalStationWorkspace,
   type PrototypeTerminalIdentity,
   type TerminalStationId,
 } from "../web/WebApp";
+
+import receivingIcon from "./station-icons/receiving.png";
+import sortingEntryIcon from "./station-icons/sorting-entry.png";
+import sortingExitIcon from "./station-icons/sorting-exit.png";
+import washEntryIcon from "./station-icons/wash-entry.png";
+import washExitIcon from "./station-icons/wash-exit.png";
+import sliceIcon from "./station-icons/slice.png";
+import freezeOutputIcon from "./station-icons/freeze-output.png";
+import dryerOutputIcon from "./station-icons/dryer-output.png";
+import freezeDryEntryIcon from "./station-icons/freeze-dry-entry.png";
+import freezeDryOutputIcon from "./station-icons/freeze-dry-output.png";
+import packagingIcon from "./station-icons/packaging.png";
+import freshExportIcon from "./station-icons/fresh-export.png";
+import shippingIcon from "./station-icons/shipping.png";
+
+// Station icons: Icons8 "Color" set (https://icons8.com), one per station.
+const STATION_ICONS: Record<TerminalStationId, string> = {
+  receiving: receivingIcon,
+  "sorting-entry": sortingEntryIcon,
+  "sorting-exit": sortingExitIcon,
+  "wash-entry": washEntryIcon,
+  "wash-exit": washExitIcon,
+  slice: sliceIcon,
+  "freeze-output": freezeOutputIcon,
+  "dryer-output": dryerOutputIcon,
+  "freeze-dry-entry": freezeDryEntryIcon,
+  "freeze-dry-output": freezeDryOutputIcon,
+  packaging: packagingIcon,
+  "fresh-export": freshExportIcon,
+  shipping: shippingIcon,
+};
 
 let lastCycledSelect: HTMLSelectElement | null = null;
 let lastCycleAt = 0;
@@ -65,7 +97,7 @@ function RaspberryTerminalStyles() {
     .terminal-sorting-complete-row select { height:40px !important; }
     .terminal-shared-scale { min-height:82px; height:82px; }
     .terminal-shared-scale-grid { grid-template-columns:1.2fr .9fr 1.1fr auto; }
-    .terminal-fit-canvas { transform-origin:top right; will-change:transform; }
+    .terminal-fit-canvas { transform-origin:top left; will-change:transform; }
     .raspberry-terminal .fixed > .bg-white { max-height:calc(100vh - 24px); }
 
     .raspberry-station-content .rounded-2xl { border-radius:12px !important; }
@@ -106,6 +138,11 @@ function RaspberryTerminalStyles() {
       .terminal-receiving-setup-actions button { min-width:162px; height:50px !important; }
       .terminal-receiving-recent-hidden { display:none !important; }
       .terminal-receiving-recent-open { position:fixed !important; inset:72px 16px 16px 16px; z-index:120; overflow:auto; box-shadow:0 18px 50px #09231d70 !important; }
+    .raspberry-terminal .raspberry-station-content .terminal-done-grid { grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+    .raspberry-station-content .terminal-sorting-output-card .terminal-sorting-exit-editor { grid-template-columns:repeat(5,minmax(0,1fr)) !important; }
+    .raspberry-station-content .terminal-sorting-output-card .terminal-sorting-exit-row { grid-template-columns:repeat(5,minmax(0,1fr)) !important; padding:6px 10px !important; }
+    .raspberry-station-content .terminal-sorting-output-card .terminal-sorting-exit-tabs { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+    .raspberry-station-content .pw-wash-box { padding:8px !important; }
       .terminal-receiving-capture-card { min-height:188px; margin:18px 6px 0 !important; padding:12px !important; }
       .terminal-receiving-scan-actions { gap:78px !important; padding-inline:44px; }
       .terminal-receiving-scan-actions button { height:50px !important; }
@@ -204,20 +241,49 @@ function TerminalScaleBar({ station }: { station: TerminalStationId }) {
   return <section className="terminal-shared-scale shrink-0 border-b border-[#245849] bg-[#07231a] p-2 text-white" dir="rtl" aria-label="باسکول مشترک ترمینال"><div className="terminal-shared-scale-grid grid h-full items-stretch gap-2"><div className="terminal-shared-scale-cell flex min-w-0 flex-col justify-center rounded-lg border border-[#255b49] bg-[#0b3025] px-3"><small className="text-[9px] text-[#8fb8aa]">باسکول مشترک · {TERMINAL_STATIONS.find(item=>item.id===station)?.label}</small><b className="truncate font-mono text-[13px] text-[#62e5ad]">{snapshot.code}</b><small className="truncate text-[8px] text-[#8fb8aa]">{snapshot.detail}</small></div><div className="terminal-shared-scale-cell flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#0b3025] px-3"><small className="text-[9px] text-[#8fb8aa]">اتصال</small><b className="text-[12px] text-[#62e5ad]">● لودسل آنلاین</b><small className="text-[8px] text-[#8fb8aa]">COM 4 · 10 Hz</small></div><div className="terminal-shared-scale-cell flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#041711] px-3"><small className="text-[9px] text-[#8fb8aa]">{snapshot.label}</small><b className="terminal-shared-scale-weight font-mono text-[29px] leading-none text-white" dir="ltr">{snapshot.weight}</b></div><button type="button" disabled={!snapshot.hasAction} onClick={triggerActiveScale} className="min-w-[116px] rounded-lg border border-[#36775f] bg-[#176b50] px-3 text-[11px] font-extrabold text-white disabled:cursor-default disabled:opacity-35">↻ ثبت وزن</button></div></section>;
 }
 function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdentity) => void }) {
-  const [mode, setMode] = useState<"PASSWORD" | "QR">("PASSWORD");
-  const [username, setUsername] = useState("ali.rezaei");
-  const [password, setPassword] = useState("1234");
-  const [qr, setQr] = useState("");
   const [error, setError] = useState("");
-  const submit = (method: "PASSWORD" | "QR", scannedQr = qr) => {
+  const [view, setView] = useState<"SCAN" | "ACCOUNTS">("SCAN");
+  const accounts = listPrototypeTerminalUsers();
+  const submitQr = (scannedQr: string) => {
     try {
-      const identity = authenticatePrototypeTerminal({ method, username, password, qr: scannedQr });
+      const identity = authenticatePrototypeTerminal({ method: "QR", qr: scannedQr });
       setError("");
       onLogin(identity);
     } catch (failure: any) {
       setError(failure.message || "ورود به ترمینال انجام نشد.");
     }
   };
+  const loginWithAccount = (account: PrototypeTerminalIdentity) => { setError(""); onLogin(account); };
+  // Hardware scanners type the card code as a rapid key burst ending with Enter;
+  // on the scan and accounts views a burst is treated as a card/QR scan and logs in.
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  useEffect(() => {
+    let buffer = "";
+    let lastAt = 0;
+    let startedAt = 0;
+    const onKey = (event: KeyboardEvent) => {
+      if (viewRef.current !== "SCAN" && viewRef.current !== "ACCOUNTS") return;
+      const now = performance.now();
+      if (event.key === "Enter") {
+        if (buffer.length >= 4 && now - startedAt < 700) {
+          event.preventDefault();
+          const code = buffer;
+          buffer = "";
+          submitQr(code);
+        }
+        buffer = "";
+        return;
+      }
+      if (event.key.length !== 1) return;
+      if (now - lastAt > 60) { buffer = ""; startedAt = now; }
+      buffer += event.key;
+      lastAt = now;
+      if (buffer.length >= 2) event.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <main className="grid min-h-0 flex-1 place-items-center overflow-auto bg-[#eef4f1] p-6" dir="rtl">
       <div className="raspberry-login-card grid w-full max-w-[1040px] overflow-hidden rounded-3xl border border-[#cdded7] bg-white shadow-xl lg:grid-cols-[1fr_1.1fr]">
@@ -228,32 +294,35 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
             <h1 className="mt-3 text-[28px] font-extrabold">ورود اپراتور</h1>
             <p className="mt-3 text-[13px] leading-7 text-[#b7d2c8]">پس از احراز هویت، اپراتور یکی از ۱۳ ایستگاه مجاز را انتخاب می‌کند و نشست عملیاتی روی همین ترمینال ساخته می‌شود.</p>
           </div>
-          <div className="raspberry-login-device mt-8 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4 text-[12px]">
-            <div className="flex justify-between"><span className="text-[#9fc4b6]">شناسه دستگاه</span><b className="font-mono">RPI-TERM-IRAN-01</b></div>
-            <div className="flex justify-between"><span className="text-[#9fc4b6]">نوع</span><b>Raspberry Pi · ثابت</b></div>
-            <div className="border-t border-white/10 pt-3 text-center text-[#72d9ad]">● اسکنر متصل　● باسکول متصل　● چاپگر متصل</div>
-          </div>
         </section>
         <section className="p-8">
-          <div className="mb-6 grid grid-cols-2 rounded-xl bg-[#edf3f0] p-1">
-            <button type="button" onClick={() => { setMode("PASSWORD"); setError(""); }} className={`rounded-lg px-4 py-3 text-[13px] font-bold ${mode === "PASSWORD" ? "bg-white text-[#176b50] shadow" : "text-[#718079]"}`}>نام کاربری و رمز</button>
-            <button type="button" onClick={() => { setMode("QR"); setError(""); }} className={`rounded-lg px-4 py-3 text-[13px] font-bold ${mode === "QR" ? "bg-white text-[#176b50] shadow" : "text-[#718079]"}`}>اسکن QR اپراتور</button>
-          </div>
           {error && <p role="alert" className="mb-4 rounded-xl bg-[#fbe6e6] p-3 text-[12px] text-[#a43838]">{error}</p>}
-          {mode === "PASSWORD" ? (
-            <form onSubmit={(event) => { event.preventDefault(); submit("PASSWORD"); }} className="space-y-4">
-              <label className="block text-[12px] font-bold text-[#425b52]">نام کاربری<input autoFocus value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
-              <label className="block text-[12px] font-bold text-[#425b52]">رمز عبور<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" /></label>
-              <button type="submit" className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">ورود و ساخت نشست ترمینال</button>
-              <p className="text-center text-[11px] text-[#87968f]">ورود آزمایشی لوکال: ali.rezaei / 1234</p>
-            </form>
-          ) : (
-            <div className="space-y-4">
-              <div className="grid min-h-[150px] place-items-center rounded-2xl border-2 border-dashed border-[#78a99a] bg-[#f5faf8] text-center">
-                <div><span className="text-[42px] text-[#176b50]">⌗</span><b className="mt-2 block text-[14px] text-[#18302a]">QR کارت اپراتور را اسکن کنید</b><small className="text-[#718079]">اسکنر سخت‌افزاری یا شبیه‌ساز از همین مسیر ورود استفاده می‌کند.</small></div>
+          {view === "SCAN" && (
+            <div>
+              <div className="grid min-h-[260px] place-items-center rounded-2xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] p-8 text-center">
+                <div>
+                  <div className="text-[54px] leading-none text-[#176b50]">⌗</div>
+                  <p className="mt-4 text-[16px] font-extrabold text-[#18302a]">کارت یا QR اپراتور را اسکن کنید</p>
+                  <p className="mt-2 text-[12px] leading-6 text-[#718079]">به‌محض اسکن، ورود به‌صورت خودکار انجام می‌شود؛ نیازی به وارد کردن چیزی نیست.</p>
+                </div>
               </div>
-              <input autoFocus value={qr} onChange={(event) => setQr(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submit("QR"); }} placeholder="کد QR اپراتور" className="h-12 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]" dir="ltr" />
-              <button type="button" onClick={() => { setQr("USR-U1"); submit("QR", "USR-U1"); }} className="h-12 w-full rounded-xl border border-[#176b50] bg-white text-[13px] font-bold text-[#176b50]">⌗ شبیه‌ساز اسکن QR اپراتور</button>
+              <button type="button" onClick={() => { setError(""); setView("ACCOUNTS"); }} className="mt-4 h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white hover:bg-[#125941]">حساب کاربری</button>
+            </div>
+          )}
+          {view === "ACCOUNTS" && (
+            <div className="space-y-3">
+              <h2 className="text-[16px] font-extrabold text-[#18302a]">حساب‌های کاربری</h2>
+              <p className="text-[12px] leading-6 text-[#718079]">برای ورود، روی حساب کاربری خود بزنید.</p>
+              {accounts.map((account) => (
+                <button key={account.id} type="button" onClick={() => loginWithAccount(account)} className="flex w-full items-center justify-between rounded-xl border border-[#cbd9d3] px-4 py-3 text-right hover:border-[#176b50] hover:bg-[#f4faf7]">
+                  <span>
+                    <b className="block text-[14px] text-[#18302a]">{account.name}</b>
+                    <span className="text-[11px] text-[#718079]">{account.role}</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-[#718079]" dir="ltr">{account.username}</span>
+                </button>
+              ))}
+              <button type="button" onClick={() => { setError(""); setView("SCAN"); }} className="w-full text-center text-[12px] font-bold text-[#718079]">بازگشت به اسکن</button>
             </div>
           )}
         </section>
@@ -269,11 +338,12 @@ function StationSelector({ onSelect }: { onSelect: (station: TerminalStationId) 
         <div className="terminal-station-grid mx-auto grid w-full gap-3">
           {TERMINAL_STATIONS.map((station, index) => (
             <button key={station.id} type="button" aria-label={station.label} onClick={() => onSelect(station.id)} className="terminal-station-card group flex flex-col items-center justify-center rounded-2xl border border-[#d5e2dc] bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#176b50] hover:shadow-lg">
-              <span className="mb-3 grid h-9 w-9 place-items-center rounded-xl bg-[#e4f3ed] font-mono text-[13px] font-bold text-[#176b50]">{String(index + 1).padStart(2, "0")}</span>
+              <span className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#e4f3ed]"><img src={STATION_ICONS[station.id]} alt="" className="h-9 w-9 object-contain" /></span>
               <b className="text-[15px] leading-6 text-[#17342d] group-hover:text-[#176b50]">{station.label}</b>
             </button>
           ))}
         </div>
+        <p className="mt-2 text-center text-[9px] text-[#8aa79b]">Icons by <a href="https://icons8.com" target="_blank" rel="noreferrer" className="underline">Icons8</a></p>
       </section>
     </main>
   );

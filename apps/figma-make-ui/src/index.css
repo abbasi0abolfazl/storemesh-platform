@@ -39,3 +39,18 @@ body,
 * {
   box-sizing: border-box;
 }
+
+#single-use-print{display:none}
+@media print{
+  body *{visibility:hidden!important}
+  #single-use-print{display:flex!important;visibility:visible!important;position:fixed;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#fff}
+  #single-use-print *{visibility:visible!important}
+}
+
+#wash-label-print{display:none}
+@media print{
+  #wash-label-print{display:block!important;visibility:visible!important;position:absolute;inset:0;background:#fff;padding:16px}
+  #wash-label-print *{visibility:visible!important}
+  .wash-label{display:flex;flex-direction:column;align-items:center;gap:6px;width:340px;margin:0 auto 14px;padding:16px;border:2px solid #18302a;border-radius:12px;text-align:center;page-break-inside:avoid;font-size:14px;color:#18302a}
+  .wash-label-code{font-family:monospace;font-size:22px}
+}
