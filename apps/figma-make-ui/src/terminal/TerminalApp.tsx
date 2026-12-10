@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   authenticatePrototypeTerminal,
   listPrototypeTerminalUsers,
@@ -84,7 +84,6 @@ function RaspberryTerminalStyles() {
     .raspberry-station-content h3 { font-size:16px !important; }
     .raspberry-station-content table, .raspberry-station-content [role="table"] { font-size:12px !important; }
     .raspberry-station-content [data-scale-console] { display:none !important; }
-    [data-terminal-station="receiving"] .raspberry-station-content [dir="rtl"] > .mt-4.overflow-hidden { display:none !important; }
     [data-terminal-station="sorting-entry"] .sorting-entry-inline-list { display:none !important; }
     .terminal-sorting-list-button { display:none; }
     [data-terminal-station="sorting-entry"] .terminal-sorting-list-button { display:inline-flex; }
@@ -343,16 +342,28 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
   );
 }
 
-function StationSelector({ onSelect }: { onSelect: (station: TerminalStationId) => void }) {
+// Temporary test restriction (enabled 2026-12-10 at the user's request): only
+// the Receiving station is enabled; set to null to re-enable all stations.
+const TEST_ONLY_STATIONS: TerminalStationId[] | null = ["receiving"];
+
+function StationSelector({ onSelect, onRecent }: { onSelect: (station: TerminalStationId) => void; onRecent: () => void }) {
   return (
     <main className="raspberry-station-selector min-h-0 flex-1 overflow-hidden bg-[#f2f6f4] p-3" dir="rtl">
       <section className="h-full min-h-0">
         <div className="terminal-station-grid mx-auto grid w-full gap-3">
           {TERMINAL_STATIONS.map((station, index) => (
-            <button key={station.id} type="button" aria-label={station.label} onClick={() => onSelect(station.id)} className="terminal-station-card group flex flex-col items-center justify-center rounded-2xl border border-[#d5e2dc] bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#176b50] hover:shadow-lg">
-              <span className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#e4f3ed]"><img src={STATION_ICONS[station.id]} alt="" className="h-9 w-9 object-contain" /></span>
-              <b className="text-[15px] leading-6 text-[#17342d] group-hover:text-[#176b50]">{station.label}</b>
-            </button>
+            <Fragment key={station.id}>
+              <button type="button" aria-label={station.label} disabled={TEST_ONLY_STATIONS !== null && !TEST_ONLY_STATIONS.includes(station.id)} onClick={() => onSelect(station.id)} className="terminal-station-card group flex flex-col items-center justify-center rounded-2xl border border-[#d5e2dc] bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#176b50] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:-translate-y-0 disabled:hover:border-[#d5e2dc] disabled:hover:shadow-sm">
+                <span className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#e4f3ed]"><img src={STATION_ICONS[station.id]} alt="" className="h-9 w-9 object-contain" /></span>
+                <b className="text-[15px] leading-6 text-[#17342d] group-hover:text-[#176b50]">{station.label}</b>
+              </button>
+              {index === 0 && (
+                <button type="button" aria-label="تحویل‌های اخیر" onClick={onRecent} className="terminal-station-card group flex flex-col items-center justify-center rounded-2xl border border-[#d5e2dc] bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#176b50] hover:shadow-lg">
+                  <span className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#e4f3ed] text-[24px] text-[#176b50]">↟</span>
+                  <b className="text-[15px] leading-6 text-[#17342d] group-hover:text-[#176b50]">تحویل‌های اخیر</b>
+                </button>
+              )}
+            </Fragment>
           ))}
         </div>
         <p className="mt-2 text-center text-[9px] text-[#8aa79b]">Icons by <a href="https://icons8.com" target="_blank" rel="noreferrer" className="underline">Icons8</a></p>
@@ -361,9 +372,44 @@ function StationSelector({ onSelect }: { onSelect: (station: TerminalStationId) 
   );
 }
 
+function RecentDeliveriesPanel() {
+  const [rows] = useState<any[]>(() => {
+    const seed = [
+      { code: "D-IRAN-0017", batchCode: "BA-IRAN-0017", supplier: "تأمین‌کننده البرز", containers: 6, weightKg: 74.3, status: "COMPLETED" },
+      { code: "D-IRAN-0016", batchCode: "BA-IRAN-0016", supplier: "تأمین‌کننده خراسان", containers: 4, weightKg: 41.8, status: "COMPLETED" },
+      { code: "D-IRAN-0015", batchCode: "BA-IRAN-0015", supplier: "تأمین‌کننده گیلان", containers: 9, weightKg: 96.1, status: "COMPLETED" },
+      { code: "D-IRAN-0014", batchCode: "—", supplier: "تأمین‌کننده البرز", containers: 3, weightKg: 28.4, status: "CANCELLED" },
+    ];
+    try { return JSON.parse(localStorage.getItem("storemesh.prototype.recent-receipts") || "null") || seed; } catch { return seed; }
+  });
+  return (
+    <main className="min-h-0 flex-1 overflow-hidden bg-[#f2f6f4] p-3" dir="rtl">
+      <section className="mx-auto w-full max-w-[760px] overflow-hidden rounded-2xl border border-[#d8e4df] bg-white shadow-sm">
+        <div className="flex items-center gap-2 px-5 py-3">
+          <span className="grid h-6 w-6 place-items-center rounded-full bg-[#e1f2eb] text-[#176b50]">↟</span>
+          <h3 className="font-bold text-[#18302a] text-[16px]">تحویل‌های اخیر</h3>
+        </div>
+        <div className="grid grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.8fr] gap-3 bg-[#fbfdfc] px-5 py-2 text-[10px] font-bold text-[#718079]"><span>کد</span><span>بچ تجمیعی</span><span>تأمین‌کننده</span><span>سبدها</span><span>وزن</span><span>وضعیت</span></div>
+        {rows.length === 0 && <p className="px-5 py-6 text-center text-[12px] text-[#718079]">هنوز تحویلی ثبت نشده است.</p>}
+        {rows.map((row: any) => (
+          <div key={row.code} className="grid grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.8fr] gap-3 border-t border-[#e8efeb] px-5 py-2 items-center text-[12px]">
+            <b className="font-mono">{row.code}</b>
+            <b className="font-mono text-[#365c4f]">{row.batchCode}</b>
+            <span>{row.supplier}</span>
+            <b>{row.containers}</b>
+            <b>{Number(row.weightKg).toFixed(1)} kg</b>
+            <span className={`justify-self-start rounded-full px-3 py-1 text-[10px] font-bold ${row.status === "COMPLETED" ? "bg-[#dff3e9] text-[#16825b]" : "bg-[#fbe6e6] text-[#b84242]"}`}>{row.status}</span>
+          </div>
+        ))}
+      </section>
+    </main>
+  );
+}
+
 export default function TerminalApp({ onExit }: { onExit: () => void }) {
   const [identity, setIdentity] = useState<PrototypeTerminalIdentity | null>(null);
   const [station, setStation] = useState<TerminalStationId | null>(null);
+  const [recentOpen, setRecentOpen] = useState(false);
   useEffect(() => {
     const root = document.querySelector(".raspberry-terminal");
     const handlePointerDown = (event: Event) => cycleTerminalSelect(event);
@@ -375,10 +421,10 @@ export default function TerminalApp({ onExit }: { onExit: () => void }) {
   return (
     <div className="raspberry-terminal flex h-screen min-h-0 w-full flex-col overflow-hidden bg-[#f2f6f4]">
       <RaspberryTerminalStyles />
-      <header className={`raspberry-terminal-header flex min-h-16 shrink-0 items-center justify-between gap-4 bg-[#0f382f] px-6 ${identity && station ? "raspberry-workspace-header" : ""}`} dir="rtl">
+      <header className={`raspberry-terminal-header flex min-h-16 shrink-0 items-center justify-between gap-4 bg-[#0f382f] px-6 ${identity && (station || recentOpen) ? "raspberry-workspace-header" : ""}`} dir="rtl">
         <div className="flex items-center gap-4">
           <div className="terminal-header-logo grid h-10 w-10 place-items-center rounded-xl bg-[#c6a45c]"><TsMark className="h-6 w-6" /></div>
-          {identity && station ? (
+          {identity && (station || recentOpen) ? (
             <>
               <div className="terminal-header-brand">
                 <b className="block text-[15px] text-white">TStock</b>
@@ -386,8 +432,8 @@ export default function TerminalApp({ onExit }: { onExit: () => void }) {
               </div>
               <span className="terminal-header-divider" aria-hidden="true" />
               <div className="terminal-workspace-title">
-                <small>ایستگاه {String(TERMINAL_STATIONS.findIndex(item => item.id === station) + 1).padStart(2, "0")} از ۱۳</small>
-                <b>{selected?.label}</b>
+                <small>{recentOpen ? "بخش جداگانه" : `ایستگاه ${String(TERMINAL_STATIONS.findIndex(item => item.id === station) + 1).padStart(2, "0")} از ۱۳`}</small>
+                <b>{recentOpen ? "تحویل‌های اخیر" : selected?.label}</b>
               </div>
             </>
           ) : (
@@ -398,14 +444,14 @@ export default function TerminalApp({ onExit }: { onExit: () => void }) {
           )}
         </div>
         <div className="flex items-center gap-2">
-          {identity && station && <span className="terminal-operator-chip" title={`${identity.name} · ${identity.role}`}>{identity.name}</span>}
+          {identity && (station || recentOpen) && <span className="terminal-operator-chip" title={`${identity.name} · ${identity.role}`}>{identity.name}</span>}
           <span className="raspberry-device-badges hidden rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[11px] text-[#9fc4b6] lg:block">● اسکنر　● باسکول　● چاپگر</span>
-          {identity && station && (
-            <button type="button" onClick={() => setStation(null)} className="rounded-lg border border-[#78a99a] px-4 py-2 text-[12px] font-bold text-white hover:bg-white/10">
+          {identity && (station || recentOpen) && (
+            <button type="button" onClick={() => { setStation(null); setRecentOpen(false); }} className="rounded-lg border border-[#78a99a] px-4 py-2 text-[12px] font-bold text-white hover:bg-white/10">
               انتخاب ایستگاه دیگر
             </button>
           )}
-          <button type="button" onClick={() => { if (identity) { setStation(null); setIdentity(null); } else onExit(); }} className="rounded-lg bg-[#c6a45c] px-4 py-2 text-[12px] font-bold text-[#17342d]">
+          <button type="button" onClick={() => { if (identity) { setStation(null); setRecentOpen(false); setIdentity(null); } else onExit(); }} className="rounded-lg bg-[#c6a45c] px-4 py-2 text-[12px] font-bold text-[#17342d]">
             {identity ? "خروج اپراتور" : "بازگشت به Hub"}
           </button>
         </div>
@@ -417,8 +463,10 @@ export default function TerminalApp({ onExit }: { onExit: () => void }) {
           <TerminalScaleBar station={station} />
           <TerminalAutoFit station={station} />
         </div>
+      ) : recentOpen ? (
+        <RecentDeliveriesPanel />
       ) : (
-        <StationSelector onSelect={setStation} />
+        <StationSelector onSelect={setStation} onRecent={() => setRecentOpen(true)} />
       )}
     </div>
   );
