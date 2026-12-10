@@ -89,3 +89,8 @@ Append new dated entries; do not rewrite historical evidence.
 ## 2026-12-10 — Single-use button restyled as outline
 
 - At the user's request, the «ظرف یکبار مصرف» button in the receiving capture actions now uses the same outline style as the «افزودن گرید مورد انتظار» button: white background, 1px green (#176b50) border, green bold text. Verified by computed style in the browser (bg white, text and border #176b50) at 800x480; production build passed.
+
+## 2026-12-10 — Paged list modal fits the 800x480 terminal again
+
+- At the user's report, the receiving basket list modal («مشاهده لیست و اصلاح») overflowed the 800x480 screen: its rows were 69px tall (the terminal's global 44px button min-height inflates the delete buttons) and the pagination buttons sat below the viewport (y=482), so baskets past the first page were unreachable — the Pi has no scroll. Fix: the shared ProtoPagedModal list container is tagged `proto-paged-list` and the modal card `proto-modal-card`; terminal CSS compacts list-row buttons (30px), tightens the modal card padding and title, and the receiving rows use py-2. Rows are now 47px and the pager sits fully on screen (bottom edge 477 of 480). The washing entry list modal was spot-checked through the full sorting-to-washing chain and its pager was already visible (y=382); no change needed there.
+- Validation: production build passed; browser checks at 800x480 confirmed page 1 shows 4 baskets with a visible pager, and page 2 («صفحه 2 از 2») lists the remaining baskets.

@@ -137,6 +137,9 @@ function RaspberryTerminalStyles() {
       .terminal-receiving-setup-actions { margin-top:auto !important; }
       .terminal-receiving-setup-actions button { min-width:162px; height:50px !important; }
       .terminal-receiving-recent-hidden { display:none !important; }
+      .raspberry-terminal .proto-paged-list button { min-height:0 !important; height:30px; padding-top:0; padding-bottom:0; }
+      .raspberry-terminal .proto-modal-card { padding:14px !important; }
+      .raspberry-terminal .proto-modal-card h3 { font-size:15px !important; }
       .terminal-receiving-recent-open { position:fixed !important; inset:72px 16px 16px 16px; z-index:120; overflow:auto; box-shadow:0 18px 50px #09231d70 !important; }
     .raspberry-terminal .raspberry-station-content .terminal-done-grid { grid-template-columns:repeat(3,minmax(0,1fr))!important;}
     .raspberry-station-content .terminal-sorting-output-card .terminal-sorting-exit-editor { grid-template-columns:repeat(5,minmax(0,1fr)) !important; }

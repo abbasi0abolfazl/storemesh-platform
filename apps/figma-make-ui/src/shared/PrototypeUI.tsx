@@ -305,7 +305,7 @@ export function ProtoModal({
       dir="rtl"
     >
       <ProtoCard
-        className={`w-full ${maxWidthClass} max-h-[90vh] overflow-auto p-6 relative`}
+        className={`proto-modal-card w-full ${maxWidthClass} max-h-[90vh] overflow-auto p-6 relative`}
         onClick={(e: React.MouseEvent<HTMLDivElement>) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 mb-4">
@@ -356,7 +356,7 @@ export function ProtoPagedModal({
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   return (
     <ProtoModal open={open} title={title} subtitle={subtitle} onClose={onClose} maxWidthClass="max-w-[820px]" zClass="z-[130]">
-      <div className="overflow-hidden rounded-xl border border-[#dce5e0]">
+      <div className="proto-paged-list overflow-hidden rounded-xl border border-[#dce5e0]">
         <div className="grid bg-[#f3f6f4] px-4 py-2 text-[10px] font-bold text-[#718079]" style={{ gridTemplateColumns: gridTemplate }}>
           {headerCols.map((c, idx) => (
             <span key={idx}>{c}</span>
