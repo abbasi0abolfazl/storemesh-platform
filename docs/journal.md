@@ -57,3 +57,8 @@ Append new dated entries; do not rewrite historical evidence.
 ## 2026-12-10 — INT-02 migration published
 
 - With the user's explicit approval, the six ported categories were committed and pushed to `team/development`: `7be255b` (prototype flows: receiving, terminal login and icons, sorting, washing, settings) and `6a00eb4` (official web/PDA/terminal UI/UX fixes and the INT-02 records). Before pushing, the live remote was re-verified unchanged at `56ae14381f228c387095fbe17a50f238606b8f1e` (ahead 0 / behind 0); after pushing, `ls-remote` confirmed the branch at the new HEAD. Working tree clean. Remaining: owner review and acceptance of INT-02.
+
+## 2026-12-10 — TStock rebrand of the prototype terminal login
+
+- At the user's direction, after their approval of the final mockup, the prototype terminal login was rebranded from StoreMesh to TStock. The login side panel now shows the user-supplied warehouse vector (converted from their EPS to a transparent lossless WebP, 2020x1640, about 150 KB, recoloured to the existing theme palette) at the top; at the bottom centre, the TS monogram tile sits left of the "TStock" wordmark with the "ULTRAFLE WAREHOUSE" tagline beneath it, above «ورود اپراتور». The "FIXED RASPBERRY PI TERMINAL" kicker, the old "SM" badge, and the descriptive paragraph were removed. The terminal header uses the TS monogram and "TStock" in both the login and workspace states. Theme colours and all login behaviour (hardware-scan and account-tap sign-in) are unchanged.
+- Validation: production build passed; a browser check at 800x480 confirmed the login fits with no scroll overflow, the artwork loads and blends into the panel, scan sign-in (USR-U2) works, and all 13 stations render. No new decision was recorded in `docs/desicion.md`.

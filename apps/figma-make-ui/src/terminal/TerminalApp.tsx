@@ -21,6 +21,7 @@ import freezeDryOutputIcon from "./station-icons/freeze-dry-output.png";
 import packagingIcon from "./station-icons/packaging.png";
 import freshExportIcon from "./station-icons/fresh-export.png";
 import shippingIcon from "./station-icons/shipping.png";
+import warehouseScene from "./warehouse-scene.webp";
 
 // Station icons: Icons8 "Color" set (https://icons8.com), one per station.
 const STATION_ICONS: Record<TerminalStationId, string> = {
@@ -240,6 +241,12 @@ function TerminalScaleBar({ station }: { station: TerminalStationId }) {
   const triggerActiveScale = () => document.querySelector<HTMLButtonElement>(".raspberry-station-content [data-scale-console] .terminal-scale-action")?.click();
   return <section className="terminal-shared-scale shrink-0 border-b border-[#245849] bg-[#07231a] p-2 text-white" dir="rtl" aria-label="باسکول مشترک ترمینال"><div className="terminal-shared-scale-grid grid h-full items-stretch gap-2"><div className="terminal-shared-scale-cell flex min-w-0 flex-col justify-center rounded-lg border border-[#255b49] bg-[#0b3025] px-3"><small className="text-[9px] text-[#8fb8aa]">باسکول مشترک · {TERMINAL_STATIONS.find(item=>item.id===station)?.label}</small><b className="truncate font-mono text-[13px] text-[#62e5ad]">{snapshot.code}</b><small className="truncate text-[8px] text-[#8fb8aa]">{snapshot.detail}</small></div><div className="terminal-shared-scale-cell flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#0b3025] px-3"><small className="text-[9px] text-[#8fb8aa]">اتصال</small><b className="text-[12px] text-[#62e5ad]">● لودسل آنلاین</b><small className="text-[8px] text-[#8fb8aa]">COM 4 · 10 Hz</small></div><div className="terminal-shared-scale-cell flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#041711] px-3"><small className="text-[9px] text-[#8fb8aa]">{snapshot.label}</small><b className="terminal-shared-scale-weight font-mono text-[29px] leading-none text-white" dir="ltr">{snapshot.weight}</b></div><button type="button" disabled={!snapshot.hasAction} onClick={triggerActiveScale} className="min-w-[116px] rounded-lg border border-[#36775f] bg-[#176b50] px-3 text-[11px] font-extrabold text-white disabled:cursor-default disabled:opacity-35">↻ ثبت وزن</button></div></section>;
 }
+function TsMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden="true"><path d="M14 13 H86 V27 H59 C59 36 59 45 57 52 C66 56 72 63 72 73 C72 85 62 92 49 92 C35 92 26 84 25 72 L40 68 C41 74 44 78 49 78 C54 78 56 75 56 72 C56 67 51 65 43 61 C31 55 26 47 26 36 L26 27 H14 Z" fill="#0f382f" /></svg>
+  );
+}
+
 function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdentity) => void }) {
   const [error, setError] = useState("");
   const [view, setView] = useState<"SCAN" | "ACCOUNTS">("SCAN");
@@ -287,12 +294,17 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
   return (
     <main className="grid min-h-0 flex-1 place-items-center overflow-auto bg-[#eef4f1] p-6" dir="rtl">
       <div className="raspberry-login-card grid w-full max-w-[1040px] overflow-hidden rounded-3xl border border-[#cdded7] bg-white shadow-xl lg:grid-cols-[1fr_1.1fr]">
-        <section className="raspberry-login-intro flex flex-col justify-between bg-[#0f382f] p-8 text-white">
-          <div>
-            <span className="mb-6 grid h-14 w-14 place-items-center rounded-2xl bg-[#c6a45c] text-[15px] font-extrabold text-[#17342d]">SM</span>
-            <p className="raspberry-login-kicker text-[11px] tracking-[.18em] text-[#8fb8aa]">FIXED RASPBERRY PI TERMINAL</p>
-            <h1 className="mt-3 text-[28px] font-extrabold">ورود اپراتور</h1>
-            <p className="mt-3 text-[13px] leading-7 text-[#b7d2c8]">پس از احراز هویت، اپراتور یکی از ۱۳ ایستگاه مجاز را انتخاب می‌کند و نشست عملیاتی روی همین ترمینال ساخته می‌شود.</p>
+        <section className="raspberry-login-intro flex flex-col bg-[#0f382f] p-6 text-white">
+          <img src={warehouseScene} alt="" className="mx-auto w-full max-w-[250px] object-contain" />
+          <div className="mt-auto flex flex-col items-center pt-5 text-center">
+            <div dir="ltr" className="flex items-center gap-3">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#c6a45c] shadow-lg"><TsMark className="h-8 w-8" /></span>
+              <span className="text-left">
+                <b className="block text-[24px] font-extrabold leading-6 text-white">TStock</b>
+                <span className="mt-1 block text-[9px] font-bold tracking-[.22em] text-[#c6a45c]">ULTRAFLE WAREHOUSE</span>
+              </span>
+            </div>
+            <h1 className="mt-4 text-[26px] font-extrabold">ورود اپراتور</h1>
           </div>
         </section>
         <section className="p-8">
@@ -365,11 +377,11 @@ export default function TerminalApp({ onExit }: { onExit: () => void }) {
       <RaspberryTerminalStyles />
       <header className={`raspberry-terminal-header flex min-h-16 shrink-0 items-center justify-between gap-4 bg-[#0f382f] px-6 ${identity && station ? "raspberry-workspace-header" : ""}`} dir="rtl">
         <div className="flex items-center gap-4">
-          <div className="terminal-header-logo grid h-10 w-10 place-items-center rounded-xl bg-[#c6a45c] text-[12px] font-extrabold text-white">SM</div>
+          <div className="terminal-header-logo grid h-10 w-10 place-items-center rounded-xl bg-[#c6a45c]"><TsMark className="h-6 w-6" /></div>
           {identity && station ? (
             <>
               <div className="terminal-header-brand">
-                <b className="block text-[15px] text-white">StoreMesh</b>
+                <b className="block text-[15px] text-white">TStock</b>
                 <span className="text-[10px] text-[#a9c9bd]">RPI-TERM-IRAN-01</span>
               </div>
               <span className="terminal-header-divider" aria-hidden="true" />
@@ -380,7 +392,7 @@ export default function TerminalApp({ onExit }: { onExit: () => void }) {
             </>
           ) : (
             <div>
-              <b className="block text-[16px] text-white">ترمینال ایستگاهی StoreMesh</b>
+              <b className="block text-[16px] text-white">ترمینال ایستگاهی TStock</b>
               <span className="text-[12px] text-[#a9c9bd]">{!identity ? "RPI-TERM-IRAN-01 · در انتظار ورود" : `${identity.name} · ${identity.role}`}</span>
             </div>
           )}
