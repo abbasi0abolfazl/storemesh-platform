@@ -1,0 +1,5 @@
+# Agent instructions
+
+Read [root instructions](../AGENTS.md), [onboarding](instructure.md), [baseline](project-baseline.md), relevant specifications, decisions and nested instructions before changing anything. Inspect `git status --short --branch` and the existing diff first. Preserve all user changes and other worktrees. Never automatically stash, reset, clean, overwrite, migrate changes or rewrite history.
+
+Ordinary team agents work only on `team/development`. Do not create branches; a local tracking branch for the existing remote `team/development` is the sole exception. Do not commit, push, merge or deploy without explicit user authorization. Coordinate scope and shared files with Abolfazl; do not make business decisions or change unrelated work. Use fetch and fast-forward-only pull only when safe; if changes or conflicts prevent synchronization, stop and ask Abolfazl. Review the diff, run applicable checks from [CONTRIBUTING](../CONTRIBUTING.md), update the task register and journal with actual evidence, including failures, skipped checks and limitations.

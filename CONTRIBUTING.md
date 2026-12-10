@@ -4,11 +4,9 @@ Read the [project baseline](docs/project-baseline.md), relevant [requirements](d
 
 ## Branches and review
 
-Start from the latest fetched `main` and create a focused `feature/<issue>-<description>` or `fix/<issue>-<description>` branch; use a descriptive `docs/` branch for documentation. Coordinate ownership and acceptance criteria in an issue or agreed task. Use pull requests into `main`, describe behavior, evidence, documentation and known limitations, and obtain an appropriate peer review, involving Abolfazl for architecture and integration and management for business decisions. Do not push directly or force push to `main`.
+Ordinary team members work only on `team/development`. Follow the [onboarding guide](docs/instructure.md) and coordinate file ownership. Do not create remote branches, force push, or push or merge to `main`. Abolfazl may create authorized infrastructure and integration branches. Owner-approved integration into `main` uses a reviewed pull request. Rules must be verified on GitHub; documentation alone does not enforce them.
 
-Proposed repository policy: protect `main` with required pull requests, reviews and relevant passing checks, and restrict direct and force pushes. This is a proposed setting; its actual enforcement has not been verified.
-
-Use Conventional Commits (for example `docs: clarify release criteria` or `fix: validate device identity`). Breaking contract changes require a migration note and coordinated version update. Resolve conflicts against current `main` without discarding either side's approved decisions; consult the owners when requirements conflict, then rerun affected checks and request renewed review as appropriate. Never invent business decisions to resolve a conflict.
+Use Conventional Commits. Review changes and synchronize safely before a normal push. Escalate conflicts to Abolfazl; do not discard either side or invent business decisions. Agents require explicit authorization for commits, pushes, merges and deployments.
 
 ## Testing and documentation
 

@@ -10,3 +10,11 @@ Start with the [project baseline](project-baseline.md) for confirmed decisions, 
 - [Implementation audit](anbarsys-implementation-audit.md), [fix request audit](fix-request-audit-2026-09-01.md), and [technical audit](technical-audit-2026-11-26.md): dated assessments, not current test results.
 - The dated `*-review-2026-08-24.txt` files document reviews of receiving, inventory, production, packaging, quality control, shipping, transfers, traceability, consumables, events, settings, tasks, printing, fresh export and multi-site Cloud. Treat their findings as historical and verify their current status.
 - [Contribution guide](../CONTRIBUTING.md) and [agent rules](../AGENTS.md): team workflow and engineering constraints.
+
+## Team governance
+
+- [Agent rules](agent.md)
+- [Onboarding and workflow](instructure.md)
+- [Task register](status.md)
+- [Journal](journal.md)
+- [Decisions](desicion.md)

@@ -51,7 +51,7 @@ For the target commit, use Node.js 22 and npm, record their versions, and verify
 
 ## Frontend CI
 
-The [frontend-ci workflow](../.github/workflows/frontend-ci.yml) runs for pull requests targeting `main` and pushes to `main`, without path filters. On Ubuntu with Node.js 22, it caches npm using the prototype lockfile, installs optional dependencies with `npm ci --include=optional`, runs `npm audit --audit-level=high`, and builds `apps/figma-make-ui`. Each step must succeed. It is separate from the existing backend CI and does not replace browser, visual, workflow, hardware or operational acceptance. Branch protection is not asserted to be enabled.
+The [frontend-ci workflow](../.github/workflows/frontend-ci.yml) is configured in this proposed change to run for pull requests targeting `main` and pushes to `main` and `team/development`, without path filters. On Ubuntu with Node.js 22, it caches npm using the prototype lockfile, installs optional dependencies with `npm ci --include=optional`, runs `npm audit --audit-level=high`, and builds `apps/figma-make-ui`. Each step must succeed. It is separate from the existing backend CI and does not replace browser, visual, workflow, hardware or operational acceptance. Branch protection is not asserted to be enabled.
 
 ## Prototype technical debt
 
@@ -66,3 +66,7 @@ The development baseline must be reproducible from identified sources with docum
 ## Production Release acceptance
 
 In addition to the applicable development baseline criteria, a production candidate needs reviewed changes against current `main`, approved requirements and visual/workflow acceptance, documented resolution of applicable open decisions, and all applicable [roadmap Go/No-Go criteria](roadmap.md). This includes full site-server and Cloud tests against real PostgreSQL 17 with `DATABASE_URL` and zero skips, applicable contract, client and end-to-end tests, production security configuration, and factory tests of scanners, scales and printers. Record actual results, limitations and release approval. Historical test reports and simulated prototype behavior are not release evidence. No release or production readiness is asserted here.
+
+## Team development policy (2026-12-10)
+
+Ordinary team members use only `team/development`; the owner controls integration and infrastructure branches. This supersedes earlier instructions to create individual feature branches. See [onboarding](instructure.md) and [decisions](desicion.md). Stable Development and Production Release remain distinct acceptance levels above.

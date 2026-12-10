@@ -1,0 +1,24 @@
+# Open task register
+
+Statuses are open unless explicitly stated. Acceptance requires recorded evidence; priorities are planning priorities.
+
+| ID | Priority | Status | Owner | Acceptance criteria |
+| --- | --- | --- | --- | --- |
+| GOV-01 | P0 | In progress: publication and CI pending | Abolfazl | Publish docs and CI, verify Actions, confirm accounts before invitations and test enforcement with a non-admin identity. |
+| INF-01 | P1 | Open | Abolfazl | Prepare infrastructure independently with reviewed plan; no implementation in onboarding. |
+| INF-02 | P1 | Open | Abolfazl | Resolve legacy launcher and workspace paths and verify documented startup. |
+| INF-03 | P1 | Open | Abolfazl | Validate Docker Compose configuration and actual services. |
+| INF-04 | P1 | Open | Mohammad Hossein | Validate PostgreSQL 17 migrations, backup and restore with evidence. |
+| API-01 | P1 | Open | Mohammad Hossein | Align API contracts and route parity; pass required tests. |
+| SEC-01 | P1 | Open | Mohammad Hossein | Validate authentication and authorization against approved requirements. |
+| SEC-02 | P1 | Open | Abolfazl | Establish secrets management and access review without exposing values. |
+| OPS-01 | P2 | Open | Abolfazl | Define and validate monitoring and observability. |
+| INT-01 | P1 | Open | Mohammad Hossein | Review and selectively integrate applicable Hossein changes with evidence. |
+| INT-02 | P1 | Deferred | Ilia | Review Ilia UI changes against approved reference and acceptance before integration. |
+| INT-03 | P1 | Deferred | Abolfazl | Integrate UI/backend only after readiness, approved rules and acceptance. |
+| UI-01 | P2 | Open | Yahya | Resolve Vite config compatibility and bundle-size warnings; measure build. |
+| DEC-01 | P1 | Open | Abolfazl / management | Resolve Persian RTL versus English specification discrepancy without silently changing requirements. |
+| CAND-01 | P1 | Candidate defect, not verified on Stable | Mohammad Hossein | Investigate reported acceptance of unknown basket identifier in candidate integration; reproduce and validate correction. |
+| CAND-02 | P2 | Candidate defect, not verified on Stable | Ilia | Investigate reported reduced terminal readability at 800×480 in candidate; validate on target. |
+| CAND-03 | P2 | Candidate coverage gap, not verified on Stable | Yahya | Complete applicable Playwright coverage and record results. |
+| CAND-04 | P2 | Candidate evidence gap | Abolfazl | Identify and execute two previously unexecuted tests; record results. |

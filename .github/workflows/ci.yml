@@ -6,7 +6,7 @@ name: backend-ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, team/development]
     paths:
       - "apps/site-server/**"
       - "apps/cloud/**"
@@ -20,6 +20,9 @@ on:
       - "packages/contracts/**"
       - "infrastructure/**"
       - ".github/workflows/ci.yml"
+
+permissions:
+  contents: read
 
 jobs:
   backend:

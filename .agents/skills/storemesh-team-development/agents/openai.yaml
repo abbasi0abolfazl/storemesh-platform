@@ -1,0 +1,4 @@
+interface:
+  display_name: "StoreMesh Team Development"
+  short_description: "Safe shared-branch coding and onboarding"
+  default_prompt: "Use $storemesh-team-development to check my StoreMesh repository and preserve all previous changes before starting."
