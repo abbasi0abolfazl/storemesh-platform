@@ -66,3 +66,16 @@ First Backend increment assessment: NO-GO pending a coherent approved feature an
 ## DEC-INF-002 — دروازه ورود به Phase 1
 
 - تاریخ: 2026-12-10؛ نتیجه: **GO مشروط برای شروع پیاده‌سازی Phase 1، نه تأیید آمادگی عملیاتی یا پذیرش vertical slice**. شرط پذیرش فاز: رفع دسترسی محیط آزمون ایزوله PostgreSQL 17، اجرای کامل Site و Cloud با صفر skip، اثبات سناریوهای کسب‌وکار و استقلال از Cloud، و بازبینی تغییرات انتخابی قبل از انتقال. اطلاعات remote و PR باید جداگانه با دسترسی معتبر تأیید شوند.
+
+## DEC-INF-005 — Phase 2 local infrastructure authorization
+
+- 2026-12-11; owner: Abolfazl; approved for implementation, not acceptance. Develop a single-site Compose environment with PostgreSQL 17 persistent local storage, Site Server, independent test resources and no Cloud runtime dependency. Preserve Phase 1 and defer the existing feature and product decisions.
+- Technical acceptance requires actual Compose runtime evidence and the mandatory PostgreSQL regression suites; implementation and configuration checks alone do not constitute GO. Production and Phase 3 remain outside the authorization.
+
+- 2026-12-11 technical recommendation for DEC-INF-005: GO for the requested local-development implementation, based on `/tmp/storemesh-p2-20261210210512-129782` and nested evidence `/tmp/storemesh-operational-20261210210601-136333`. Owner acceptance remains separate. This does not authorize Phase 3 or production use; existing deferred capabilities and product decisions remain deferred.
+
+## DEC-INF-006 — Owner acceptance of Phase 2 local development
+
+- 2026-12-11; owner: Abolfazl; status: accepted for local single-site development only. The accepted candidate and its PostgreSQL, Compose and regression evidence are recorded in `/tmp/storemesh-p2-20261210210512-129782` and `/tmp/storemesh-operational-20261210210601-136333`.
+- Acceptance does not cover production readiness, deployment, formal production upgrades, Cloud runtime, multi-site operation, final UI integration or deferred features (`f8ad532`, `cabb411`, migrations 081–083 and related changes). The cold-storage and QC product decisions remain unresolved. It does not authorize Phase 3.
+- The owner separately authorized one local checkpoint commit; no push, merge or deployment is authorized.

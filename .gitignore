@@ -4,3 +4,5 @@ data/
 *.log
 .vite-temp/
 .DS_Store
+
+infrastructure/local/.env.local

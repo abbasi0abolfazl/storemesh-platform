@@ -11,3 +11,9 @@ Ordinary team agents work only on `team/development`. Do not create branches; a 
 ## پذیرش Phase 1
 
 مالک Phase 1 را فقط برای توسعه محلی تک‌سایتی پذیرفته است؛ جزئیات و محدودیت‌ها در [تصمیم‌ها](desicion.md) و [وضعیت](status.md) ثبت شده‌اند. این پذیرش مجوز شروع Phase 2، انتشار، ادغام قابلیت‌های معوق یا تغییر سیاست شاخه و نیاز به مجوز صریح commit نیست.
+
+## Phase 2 local development
+
+The owner authorized single-site local infrastructure work on `feat/infrastructure-foundation`. Preserve the Phase 1 checkpoint and deferred product decisions. Use [local-development.md](local-development.md) for the new environment; existing multi-site and Cloud configurations remain separate. Do not infer production readiness or approval to start Phase 3.
+
+Owner accepted Phase 2 for local single-site development only. This acceptance does not authorize Phase 3, production use, Cloud runtime, UI integration or deferred Backend features. See [decision record](desicion.md) and [status](status.md).

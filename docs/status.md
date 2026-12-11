@@ -79,3 +79,15 @@ INF-01 در جدول تاریخی با DEC-INF-001 به P0 زیرساخت ارت
 | INF-P1-06 | P1 | باز | اصلاح و آزمون launcher/seed بدون تخریب داده؛ restore واقعی در پایگاه disposable. |
 | INF-P1-07 | P1 | باز | تأیید live شاخه‌ها، PR #2 و CI و شاخه‌های جدید با دسترسی معتبر؛ حفظ کار سایر worktreeها. |
 | INF-P1-08 | P1 | باز | تعیین مرجع قطعی اختلاف مقصد سردخانه و وضعیت QC بین prototype و backend با مالک محصول؛ بدون فرض قاعده. |
+
+## Phase 2 — local infrastructure (2026-12-11)
+
+Phase 2 implementation is authorized; owner acceptance and Phase 3 are not authorized. The single-site Compose runtime, local setup/launcher, synthetic seed and isolated validation are implemented. An end-to-end Docker run at `/tmp/storemesh-p2-20261210205926-91066` passed startup, Receiving, PostgreSQL persistence, restart, recovery after database outage and independent Phase 1 suites; the test-isolation comparison was subsequently strengthened and requires the final rerun recorded in the journal. Deferred backend features, cold-storage/QC decisions, UI integration and production deployment remain unchanged.
+
+### Phase 2 final technical validation
+
+The final implementation candidate passed the complete isolated Docker runner `/tmp/storemesh-p2-20261210210512-129782` (exit 0), including authenticated role denial on the Compose service, Receiving, restart, failure/recovery, repeat setup/seed, migration 080 and data isolation. Nested Phase 1 evidence is `/tmp/storemesh-operational-20261210210601-136333`: contracts 80, Site 553 and Cloud 12 passed with zero failures, cancellations or skips; five operational cases passed individually. Technical recommendation: GO for Phase 2 local-development scope, subject to owner acceptance. Phase 3 is NO-GO without separate authorization. `graphify update .` could not run because graphify is not installed; no graphify graph was present.
+
+### Owner acceptance — Phase 2
+
+The owner accepted Phase 2 for local single-site development only, based on `/tmp/storemesh-p2-20261210210512-129782` and `/tmp/storemesh-operational-20261210210601-136333`. The prior statements that owner acceptance was pending are historical. Phase 3 remains unauthorized; production readiness, Cloud runtime, final UI integration, deferred Backend changes and outstanding cold-storage/QC decisions remain outside the acceptance.
