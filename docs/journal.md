@@ -183,3 +183,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - Audited every reachable web screen at 390x844 for overlapping text, scrolling each page through its content. One real overlap found: container cards in Settings had a fixed-height (h-8) type/zones line that wrapped over the capacity and tare text on narrow cards. Changed to min-height with relaxed leading. Also gave the settings sub-navigation a stacking context so content scrolls cleanly beneath it, and capped modal width/height on phone.
 - Validation: production build passed; git diff --check passed; overlap audit now reports OK on dashboard, receiving, production, sorting entry/exit, settings and all nine settings sub-screens.
+
+## 2026-12-12 — Operator QR card on user creation
+
+- At the user's request, creating a user in Settings now immediately shows their operator login card: a real QR encoding `USR-<id>`, name, role, username and code, with a print button that prints only the card (dedicated print portal/CSS). Each user row also has a «QR ورود» action to re-show/reprint the card. New user IDs are now sequential (U4, U5, ...) instead of timestamps, so card codes stay short; terminal QR authentication already accepts the `USR-` payload.
+- Validation: production build passed; git diff --check passed; browser check creates a user and confirms the card modal, print button, print portal and `USR-U4` QR payload.

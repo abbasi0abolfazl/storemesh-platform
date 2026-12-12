@@ -85,3 +85,9 @@ body,
 @media (max-width:560px){
   .web-app main .grid-cols-3,.web-app main .grid-cols-5,.web-app main .grid-cols-6{grid-template-columns:minmax(0,1fr)!important}
 }
+
+#user-qr-print{display:none}
+@media print{
+  #user-qr-print{display:flex!important;visibility:visible!important;position:fixed;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#fff}
+  #user-qr-print *{visibility:visible!important}
+}
