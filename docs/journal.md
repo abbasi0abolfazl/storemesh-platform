@@ -158,3 +158,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request, the terminal test lock now also enables Sorting Exit (`TEST_ONLY_STATIONS = ["receiving", "sorting-entry", "sorting-exit"]`); the other 10 stations remain disabled. Web test lock unchanged.
 - Validation: production build passed; git diff --check passed; browser check at 800x480 confirms Recent Deliveries, Receiving, Sorting Entry and Sorting Exit are enabled and the sorting-exit screen opens (shows the no-active-session state until a sorting session is locked).
+
+## 2026-12-12 — Container create form initial type from managed list
+
+- Fixed a mismatch in both container create forms (Settings workspace and lifecycle screen): the initial type was hardcoded to «سبد پلاستیکی», which may not exist in the managed container-types list, so the select displayed the first listed type while the form would save the hardcoded one. The initial type now comes from the first entry of the managed list.
+- Validation: production build passed; git diff --check passed; browser check with only «کارتن تامین کننده» in the list confirms the select value matches and a created container is stored with that type (BSK-0001).
