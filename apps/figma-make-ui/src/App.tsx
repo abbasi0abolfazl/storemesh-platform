@@ -23,7 +23,7 @@ function HubCard({
   return (
     <button
       onClick={onClick}
-      className="group relative flex flex-col items-start p-8 rounded-3xl text-left transition-all duration-200 hover:scale-[1.02] hover:shadow-2xl"
+      className="group relative flex flex-col items-start p-6 sm:p-8 rounded-3xl text-left transition-all duration-200 hover:scale-[1.02] hover:shadow-2xl"
       style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)" }}
     >
       <div
@@ -66,7 +66,7 @@ function Hub({ onEnter }: { onEnter: (mode: AppMode) => void }) {
       style={{ background: "linear-gradient(171deg, #0d3028 0%, #1d7659 100%)" }}
     >
       {/* Header */}
-      <div className="px-12 py-10 flex items-center justify-between">
+      <div className="px-5 py-8 sm:px-12 sm:py-10 flex flex-col items-start gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-4">
           <div className="bg-[#c6a45c] rounded-2xl flex items-center justify-center" style={{ width: 48, height: 48 }}>
             <span className="font-['Vazirmatn:ExtraBold',sans-serif] font-extrabold text-white text-[14px]">SM</span>
@@ -80,7 +80,7 @@ function Hub({ onEnter }: { onEnter: (mode: AppMode) => void }) {
             </span>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {["۲۰ صفحه Web", "۹ صفحه PDA", "۱۳ ایستگاه Terminal", "۴۲ Screen"].map((tag) => (
             <span
               key={tag}
@@ -94,20 +94,20 @@ function Hub({ onEnter }: { onEnter: (mode: AppMode) => void }) {
       </div>
 
       {/* Hero */}
-      <div className="px-12 pb-10">
+      <div className="px-5 pb-8 sm:px-12 sm:pb-10">
         <p className="font-['Vazirmatn:ExtraBold',sans-serif] font-extrabold text-[#dfc176] text-[11px] tracking-[2px] mb-3">
           STOREMESH · COMPLETE UX INVENTORY
         </p>
-        <h1 className="font-['Vazirmatn:Bold',sans-serif] font-bold text-white text-[48px] mb-3" dir="rtl">
+        <h1 className="font-['Vazirmatn:Bold',sans-serif] font-bold text-white text-[34px] leading-snug sm:text-[48px] mb-3" dir="rtl">
           تمام صفحات محصول در یک Canvas
         </h1>
-        <p className="font-['Vazirmatn:Regular',sans-serif] text-[#c4d8d1] text-[18px]">
+        <p className="font-['Vazirmatn:Regular',sans-serif] text-[#c4d8d1] text-[15px] leading-relaxed sm:text-[18px]">
           Web Operations + PDA + Industrial Terminal · RTL · Vazirmatn · پروتوتایپ تعاملی کامل
         </p>
       </div>
 
       {/* Cards */}
-      <div className="px-12 pb-16 grid grid-cols-3 gap-6 flex-1">
+      <div className="px-5 pb-12 sm:px-12 sm:pb-16 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 flex-1">
         <HubCard
           label="مرکز عملیات وب"
           sublabel="WEB OPERATIONS · 20 SCREENS"
@@ -135,7 +135,7 @@ function Hub({ onEnter }: { onEnter: (mode: AppMode) => void }) {
       </div>
 
       {/* Footer */}
-      <div className="px-12 pb-8 border-t border-[rgba(255,255,255,0.08)] pt-6 flex justify-between items-center">
+      <div className="px-5 pb-8 sm:px-12 border-t border-[rgba(255,255,255,0.08)] pt-6 flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:items-center">
         <div>
           <p className="font-['Vazirmatn:Regular',sans-serif] text-[#5c8d7d] text-[13px]">WEB OPERATIONS · 20 SCREENS</p>
           <p className="font-['Vazirmatn:Bold',sans-serif] font-bold text-[#18302a] text-[22px]" dir="rtl" style={{ color: "#adc8bf" }}>مرکز عملیات وب</p>

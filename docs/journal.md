@@ -198,3 +198,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The user reported the printed operator card lost its green header and pill because browsers drop background graphics by default, leaving the white title invisible. Added `print-color-adjust: exact` to the card print portal so backgrounds always print.
 - Validation: rendered a print PDF with background graphics disabled; header, gold subtitle, QR, name, role and pill all print correctly. git diff --check passed.
+
+## 2026-12-12 — Hub canvas page responsive
+
+- At the user's request, the prototype hub (Complete UX Inventory) page is now responsive: header stacks with wrapping tags on phone, hero type scales down, the three entry cards stack full-width on phone and return to three columns from tablet up, and the footer stacks. Desktop layout unchanged.
+- Validation: production build passed; git diff --check passed; browser checks at 390x844, 820x1180 and 1440x900 show zero horizontal overflow.
