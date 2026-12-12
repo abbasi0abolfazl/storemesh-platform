@@ -94,3 +94,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's report, the receiving basket list modal («مشاهده لیست و اصلاح») overflowed the 800x480 screen: its rows were 69px tall (the terminal's global 44px button min-height inflates the delete buttons) and the pagination buttons sat below the viewport (y=482), so baskets past the first page were unreachable — the Pi has no scroll. Fix: the shared ProtoPagedModal list container is tagged `proto-paged-list` and the modal card `proto-modal-card`; terminal CSS compacts list-row buttons (30px), tightens the modal card padding and title, and the receiving rows use py-2. Rows are now 47px and the pager sits fully on screen (bottom edge 477 of 480). The washing entry list modal was spot-checked through the full sorting-to-washing chain and its pager was already visible (y=382); no change needed there.
 - Validation: production build passed; browser checks at 800x480 confirmed page 1 shows 4 baskets with a visible pager, and page 2 («صفحه 2 از 2») lists the remaining baskets.
+
+## 2026-12-12 — Exact user TS logo artwork on the terminal
+
+- The user supplied their own TS logo as an Illustrator EPS and asked for exactly that artwork. The file contains two filled paths: a gold rounded square and the dark-green TS mark. Both paths were extracted verbatim from the EPS artwork section (no redraw) and the CMYK fills converted to RGB (gold #c2aa3f, mark #0e321e). `TsMark` now renders this artwork full-bleed; the login panel and header tiles no longer add their own background or corner radius, since the artwork carries both.
+- Validation: production build passed; the 800x480 login screenshot shows the exact logo on the panel tile and the header tile.

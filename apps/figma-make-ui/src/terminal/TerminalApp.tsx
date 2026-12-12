@@ -245,7 +245,7 @@ function TerminalScaleBar({ station }: { station: TerminalStationId }) {
 }
 function TsMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden="true"><g fill="#0f382f"><rect x="12" y="12" width="76" height="17" rx="2" /><rect x="42" y="12" width="16" height="26" /><path d="M64 38 C64 28 34 28 34 42 C34 56 66 54 66 68 C66 82 36 82 36 72" fill="none" stroke="#0f382f" strokeWidth="15" strokeLinecap="round" /></g></svg>
+    <svg viewBox="0 0 456.511 443.489" className={className} aria-hidden="true"><path d="M336.636 443.489 L119.875 443.489 C53.6699 443.489 0 389.819 0 323.614 L0 119.875 C0 53.6699 53.6699 0 119.875 0 L336.636 0 C402.841 0 456.511 53.6699 456.511 119.875 L456.511 323.614 C456.511 389.819 402.841 443.489 336.636 443.489 Z" fill="#c2aa3f" /><path d="M125.362 132.553 C193.957 132.553 262.553 132.553 331.149 132.553 L300.511 186.17 L237.447 186.17 L264.766 139.447 L245.362 139.447 C233.106 160.553 220.851 181.66 208.596 202.766 C208.482 203.106 208.369 203.447 208.255 203.787 C216.879 203.787 225.504 203.787 234.128 203.787 C234.797 203.74 235.771 203.704 236.936 203.787 C244.728 204.344 250.1 209.43 252.681 211.872 C257.766 216.686 264.287 225.774 264.511 238.085 C264.689 247.884 260.796 255.153 258.809 258.34 C248.624 275.872 238.44 293.404 228.255 310.936 C221.191 298.965 214.128 286.993 207.064 275.021 C213.872 263.56 220.681 252.099 227.489 240.638 C218.241 240.298 208.993 239.957 199.745 239.617 C199.287 239.506 198.639 239.339 197.872 239.106 C185.2 235.267 178.213 225.184 177.617 224.298 C176.674 222.896 169.478 211.845 171.83 198.085 C172.751 192.695 174.795 188.893 175.915 186.851 C186.521 167.514 199.934 145.331 203.66 139.191 C197.135 139.021 190.61 138.851 184.085 138.681 C174.837 154.567 165.589 170.454 156.34 186.34 C146.014 168.411 135.688 150.482 125.362 132.553 Z" fill="#0e321e" /></svg>
   );
 }
 
@@ -300,7 +300,7 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
           <img src={warehouseScene} alt="" className="mx-auto w-full max-w-[250px] object-contain" />
           <div className="mt-auto flex flex-col items-center pt-5 text-center">
             <div dir="ltr" className="flex items-center gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#c6a45c] shadow-lg"><TsMark className="h-8 w-8" /></span>
+              <span className="block h-12 w-12 shrink-0 drop-shadow-lg"><TsMark className="h-full w-full" /></span>
               <span className="text-left">
                 <b className="block text-[24px] font-extrabold leading-6 text-white">TStock</b>
                 <span className="mt-1 block text-[9px] font-bold tracking-[.22em] text-[#c6a45c]">ULTRAFLE WAREHOUSE</span>
@@ -422,7 +422,7 @@ export default function TerminalApp({ onExit }: { onExit: () => void }) {
       <RaspberryTerminalStyles />
       <header className={`raspberry-terminal-header flex min-h-16 shrink-0 items-center justify-between gap-4 bg-[#0f382f] px-6 ${identity && (station || recentOpen) ? "raspberry-workspace-header" : ""}`} dir="rtl">
         <div className="flex items-center gap-4">
-          <div className="terminal-header-logo grid h-10 w-10 place-items-center rounded-xl bg-[#c6a45c]"><TsMark className="h-6 w-6" /></div>
+          <div className="terminal-header-logo h-10 w-10"><TsMark className="h-full w-full" /></div>
           {identity && (station || recentOpen) ? (
             <>
               <div className="terminal-header-brand">
