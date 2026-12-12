@@ -168,3 +168,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request, the permanent-container create forms (Settings workspace and lifecycle screen) no longer read their type options from the single-use container-types list. The main container type is «سبد پلاستیکی»; the managed single-use list now feeds only the receiving single-use dialog, and its section description says so. Editing an existing container with another type still shows that type.
 - Validation: production build passed; git diff --check passed; browser check with only «کارتن تامین کننده» in the single-use list confirms the create select shows «سبد پلاستیکی» and a created container is stored with that type (BSK-0001).
+
+## 2026-12-12 — Web production section opened for sorting only
+
+- At the user's request, the web test lock now also enables the Production section (`TEST_ONLY_SECTIONS = ["config", "receiving", "production"]`), mirroring the terminal sorting unlock. Inside the web production desk only Sorting Entry and Sorting Exit are open: the other operation cards are disabled and tab switching to them is guarded. Terminal lock unchanged.
+- Validation: production build passed; git diff --check passed; browser check confirms Production is enabled in the sidebar, only the queue overview and the two sorting cards are enabled, and the sorting-entry screen opens in web.

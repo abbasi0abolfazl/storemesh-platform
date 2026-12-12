@@ -193,9 +193,11 @@ const sidebarSections: { label: string; item: string; screens: WebScreen[] }[] =
 ];
 
 // Temporary test restriction (enabled 2026-12-10 at the user's request): in
-// the web console only the Receiving and Settings sections are enabled; every
-// other tab is disabled. Set to null to re-enable all sections.
-const TEST_ONLY_SECTIONS: string[] | null = ["config", "receiving"];
+// the web console only the Receiving, Production and Settings sections are
+// enabled (production opened 2026-12-12 for sorting entry/exit only, see
+// ProductionScreen); every other tab is disabled. Set to null to re-enable
+// all sections.
+const TEST_ONLY_SECTIONS: string[] | null = ["config", "receiving", "production"];
 
 export function isScreenAllowedInTestMode(screen: WebScreen) {
   if (!TEST_ONLY_SECTIONS) return true;
@@ -1764,6 +1766,9 @@ function ProductionScreen(props: any) {
     return new FormData(event.currentTarget)
   }
   const switchTab = (value: string) => {
+    // Web test lock (2026-12-12): only sorting entry/exit are open in the
+    // web production desk; terminal stations keep their own lock.
+    if (!props.terminalMode && !["overview", "sorting-entry", "sorting-exit"].includes(value)) return
     setTab(value)
     setChosen("")
     setCycleEntryIds([])
@@ -2555,7 +2560,7 @@ function ProductionScreen(props: any) {
             {title:"عملیات فریزدرای",hint:"ورود سینی از فریزر و خروج محصول نهایی",items:[["FREEZE_DRY_ENTRY","ثبت ورود به فریزدرای","✣"],["FREEZE_DRY_EXIT","ثبت خروج از فریزدرای و بسته‌بندی","⇥"]]},
           ].map((group:any)=><section key={group.title}>
             <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:10}}><b style={{whiteSpace:"nowrap"}}>● {group.title}</b><span style={{height:1,background:"#d8e4df",flex:1}}/><small style={{color:"#718079"}}>{group.hint}</small></div>
-            <div style={{display:"grid",gridTemplateColumns:group.items.length>1?"1fr 1fr":"1fr",gap:16}}>{group.items.map(([id,label,icon]:string[])=><button key={id} type="button" onClick={()=>id==="overview"?document.getElementById("production-queue")?.scrollIntoView({behavior:"smooth"}):switchTab(id)} style={{border:"1px solid #d8e4df",borderRadius:16,background:"white",padding:18,boxShadow:"0 2px 8px #143b2f12",cursor:"pointer"}}><span style={{display:"block",background:id==="overview"?"#17332d":"#115d49",color:"white",borderRadius:11,padding:"13px 16px",fontWeight:800,fontSize:14}}>{icon}　{label}</span></button>)}</div>
+            <div style={{display:"grid",gridTemplateColumns:group.items.length>1?"1fr 1fr":"1fr",gap:16}}>{group.items.map(([id,label,icon]:string[])=>{const locked=!["overview","sorting-entry","sorting-exit"].includes(id);return <button key={id} type="button" disabled={locked} onClick={()=>id==="overview"?document.getElementById("production-queue")?.scrollIntoView({behavior:"smooth"}):switchTab(id)} style={{border:"1px solid #d8e4df",borderRadius:16,background:"white",padding:18,boxShadow:"0 2px 8px #143b2f12",cursor:locked?"not-allowed":"pointer",opacity:locked?0.4:1}}><span style={{display:"block",background:id==="overview"?"#17332d":"#115d49",color:"white",borderRadius:11,padding:"13px 16px",fontWeight:800,fontSize:14}}>{icon}　{label}</span></button>})}</div>
           </section>)}
           <div id="production-queue" style={{...pwBox,display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12}}>
             <div><small>بچ جاری</small><b style={{display:"block",fontSize:24}}>{live.length}</b></div>
