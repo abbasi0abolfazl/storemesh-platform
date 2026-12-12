@@ -124,3 +124,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The user supplied a reference image of the login panel and asked for the scene placement to match it: enlarged, anchored toward the top-right, roof bleeding off the panel's top edge and the right wall flush with the panel's right edge, forklift fully visible, clear space above the brand lockup. The intro section is now relative with overflow hidden; the scene image is absolutely positioned at 106% panel width, offset -7% top and -11% right; the brand block renders above it.
 - Validation: production build passed; the 800x480 login screenshot matches the reference placement with no overlap and no scroll.
+
+## 2026-12-12 — Login scene smaller, logo palette
+
+- At the user's request the login scene is slightly smaller (101% panel width, offsets -5% top / -8% right) and recolored to the logo palette using the mapping from the user's own SVG export: walls #bbb717 -> logo gold #c2aa3f, dark green #0e321e -> panel green #0f382f, amber #ffb915 -> #ffbe2e, cream #fff2c9 -> #ffeecc, near-blacks -> #16110d. Geometry unchanged.
+- Validation: production build passed; the 800x480 login screenshot shows the smaller scene in logo colors with clear space above the brand lockup, no scroll.
