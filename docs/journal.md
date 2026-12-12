@@ -99,3 +99,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The user supplied their own TS logo as an Illustrator EPS and asked for exactly that artwork. The file contains two filled paths: a gold rounded square and the dark-green TS mark. Both paths were extracted verbatim from the EPS artwork section (no redraw) and the CMYK fills converted to RGB (gold #c2aa3f, mark #0e321e). `TsMark` now renders this artwork full-bleed; the login panel and header tiles no longer add their own background or corner radius, since the artwork carries both.
 - Validation: production build passed; the 800x480 login screenshot shows the exact logo on the panel tile and the header tile.
+
+## 2026-12-12 — Exact user warehouse scene on the terminal login
+
+- The user supplied their own converted EPS of the warehouse scene and asked for exactly that artwork in place of the earlier recolored crop. All 1972 filled paths were extracted verbatim from the EPS artwork section (CMYK fills converted to RGB, 6 colors), rendered at 2020px wide on transparency, and saved as a lossless WebP replacing `warehouse-scene.webp` (2020x1764, ~174KB). No recoloring or cropping was applied by the agent.
+- Validation: production build passed; the 800x480 login screenshot shows the exact scene on the intro panel with the TStock lockup and operator-login heading unchanged and no scroll.
