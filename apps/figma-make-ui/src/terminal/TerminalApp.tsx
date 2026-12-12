@@ -345,9 +345,10 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
   );
 }
 
-// Temporary test restriction (enabled 2026-12-10 at the user's request): only
-// the Receiving station is enabled; set to null to re-enable all stations.
-const TEST_ONLY_STATIONS: TerminalStationId[] | null = ["receiving"];
+// Temporary test restriction (enabled 2026-12-10 at the user's request):
+// only the Receiving and Sorting Entry stations are enabled (sorting entry
+// opened 2026-12-12); set to null to re-enable all stations.
+const TEST_ONLY_STATIONS: TerminalStationId[] | null = ["receiving", "sorting-entry"];
 
 function StationSelector({ onSelect, onRecent }: { onSelect: (station: TerminalStationId) => void; onRecent: () => void }) {
   return (

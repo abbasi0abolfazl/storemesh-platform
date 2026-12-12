@@ -148,3 +148,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request, the dashed hardware-scanner hint in receiving capture is now centered in the card (shared terminal/web markup; the basket counter badge is pinned to the left edge). Removed the terminal CSS that forced the hint into a two-column grid with wide padding, which had pushed it off-center.
 - Validation: production build passed; git diff --check passed; browser check at 800x480 measures hint center = card center = 400px, counter badge still visible.
+
+## 2026-12-12 — Sorting entry station opened for testing
+
+- At the user's request, the terminal test lock now enables Receiving and Sorting Entry (`TEST_ONLY_STATIONS = ["receiving", "sorting-entry"]`); the other 11 stations remain disabled. Web test lock unchanged (Receiving + Settings).
+- Validation: production build passed; git diff --check passed; browser check at 800x480 confirms only Recent Deliveries, Receiving and Sorting Entry are enabled and the sorting-entry screen opens.
