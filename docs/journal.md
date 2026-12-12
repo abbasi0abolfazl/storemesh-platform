@@ -129,3 +129,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request the login scene is slightly smaller (101% panel width, offsets -5% top / -8% right) and recolored to the logo palette using the mapping from the user's own SVG export: walls #bbb717 -> logo gold #c2aa3f, dark green #0e321e -> panel green #0f382f, amber #ffb915 -> #ffbe2e, cream #fff2c9 -> #ffeecc, near-blacks -> #16110d. Geometry unchanged.
 - Validation: production build passed; the 800x480 login screenshot shows the smaller scene in logo colors with clear space above the brand lockup, no scroll.
+
+## 2026-12-12 — Login scene smaller again
+
+- At the user's request the login scene was reduced further (94% panel width, offsets -3% top / -4% right) so the whole artwork, including the boxes by the dock doors, sits inside the panel with margins.
+- Validation: production build passed; the 800x480 login screenshot shows the full scene inside the panel, no scroll.
