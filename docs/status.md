@@ -22,3 +22,8 @@ Statuses are open unless explicitly stated. Acceptance requires recorded evidenc
 | CAND-02 | P2 | Candidate defect, not verified on Stable | Ilia | Investigate reported reduced terminal readability at 800×480 in candidate; validate on target. |
 | CAND-03 | P2 | Candidate coverage gap, not verified on Stable | Yahya | Complete applicable Playwright coverage and record results. |
 | CAND-04 | P2 | Candidate evidence gap | Abolfazl | Identify and execute two previously unexecuted tests; record results. |
+
+
+## Local UI validation — 2026-12-12
+
+- Terminal login artwork: user-requested edge alignment, dock cargo occlusion and smaller size implemented locally on team/development; ready for visual review. Build, dependency audit and 800x480 browser layout check passed. TypeScript remains blocked by 2 errors in unchanged WebApp.tsx; see the journal entry. Publication authorized by the user on 2026-12-12; no new decision.

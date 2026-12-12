@@ -134,3 +134,12 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request the login scene was reduced further (94% panel width, offsets -3% top / -4% right) so the whole artwork, including the boxes by the dock doors, sits inside the panel with margins.
 - Validation: production build passed; the 800x480 login screenshot shows the full scene inside the panel, no scroll.
+
+
+## 2026-12-12 — Login scene edge alignment, dock occlusion and smaller size (local)
+
+- At the user's request, aligned the artwork roof and right wall to the login panel edges, then reduced its width to 94% while retaining that alignment. Both dock cargo groups are clipped to their respective door openings so the wall covers their right-hand edges, matching the supplied reference. Existing SVG paths and colours are preserved.
+- Validation: Node.js 22.24.0; npm ci --include=optional passed after stopping Vite to release its Windows native-module lock; npm run build passed; npm audit --audit-level=high found 0 vulnerabilities; git diff --check passed. Browser check at 800x480 confirms the scene placement, dock occlusion and no page overflow; screenshot: outputs/terminal-login-aligned.png in the parent chat workspace. LAN URL responds HTTP 200.
+- TypeScript check (node node_modules/typescript/bin/tsc --noEmit): failed with 2 existing errors in unchanged WebApp.tsx, at lines 1654 (null versus any[]) and 3615 (unsupported onSimulate prop). No application error was observed; browser logs included an unrelated chrome-extension content-script error. Graphify executable/graph are unavailable. No new business decision; no commit or push.
+
+- Publication follow-up: user explicitly authorized commit/push on 2026-12-12 after the build results and the two existing TypeScript errors were reported. Live remote verified unchanged at 9d766b0 before publication; only these four task files are included.

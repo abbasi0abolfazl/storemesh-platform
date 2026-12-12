@@ -297,7 +297,7 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
     <main className="grid min-h-0 flex-1 place-items-center overflow-auto bg-[#eef4f1] p-6" dir="rtl">
       <div className="raspberry-login-card grid w-full max-w-[1040px] overflow-hidden rounded-3xl border border-[#cdded7] bg-white shadow-xl lg:grid-cols-[1fr_1.1fr]">
         <section className="raspberry-login-intro relative flex flex-col overflow-hidden bg-[#0f382f] p-6 text-white">
-          <img src={warehouseScene} alt="" className="pointer-events-none absolute -top-[3%] -right-[4%] w-[94%] max-w-none object-contain" />
+          <img src={warehouseScene} alt="" className="pointer-events-none absolute top-0 -right-[7.60%] w-[94%] max-w-none -translate-y-[5.51%] object-contain" />
           <div className="relative mt-auto flex flex-col items-center pt-5 text-center">
             <div dir="ltr" className="flex items-center gap-3">
               <span className="block h-12 w-12 shrink-0 drop-shadow-lg"><TsMark className="h-full w-full" /></span>
