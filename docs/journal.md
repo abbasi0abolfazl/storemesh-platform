@@ -173,3 +173,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request, the web test lock now also enables the Production section (`TEST_ONLY_SECTIONS = ["config", "receiving", "production"]`), mirroring the terminal sorting unlock. Inside the web production desk only Sorting Entry and Sorting Exit are open: the other operation cards are disabled and tab switching to them is guarded. Terminal lock unchanged.
 - Validation: production build passed; git diff --check passed; browser check confirms Production is enabled in the sidebar, only the queue overview and the two sorting cards are enabled, and the sorting-entry screen opens in web.
+
+## 2026-12-12 — Web console responsive with slide-in sidebar
+
+- At the user's request, the whole web console is now responsive for phone use. At widths up to 820px the sidebar becomes a slide-in drawer from the right with a hamburger button in the top bar, backdrop, close button and auto-close on navigation; content grids collapse to two/one columns, arbitrary-column grids stack, flex rows wrap, inputs use 16px text with 44px touch targets, tables scroll horizontally and headings shrink. Desktop layout is unchanged.
+- Validation: production build passed; git diff --check passed; browser checks at 390x844 confirm the drawer opens/closes, navigation closes it, and receiving/production/containers have zero horizontal overflow; at 1440px the sidebar is static 220px and the menu button is hidden.

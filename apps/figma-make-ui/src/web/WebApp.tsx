@@ -219,10 +219,11 @@ function getActiveSidebarSection(screen: WebScreen) {
   return sidebarSections.find((s) => s.screens.includes(screen));
 }
 
-function Sidebar({ screen, onNavigate }: { screen: WebScreen; onNavigate: (s: WebScreen) => void }) {
+function Sidebar({ screen, onNavigate, open, onClose }: { screen: WebScreen; onNavigate: (s: WebScreen) => void; open?: boolean; onClose?: () => void }) {
   const activeSection = getActiveSidebarSection(screen);
   return (
-    <div className="flex flex-col bg-[#133a31] w-[220px] min-h-full px-3 py-4 shrink-0" dir="rtl">
+    <div className={`web-sidebar flex flex-col bg-[#133a31] w-[220px] min-h-full px-3 py-4 shrink-0 ${open ? "open" : ""}`} dir="rtl">
+      <button type="button" onClick={onClose} className="web-sidebar-close" aria-label="بستن منو">✕ بستن</button>
       <div
         className="bg-[#c6a45c] rounded-xl flex items-center justify-center mb-5 self-start"
         style={{ width: 40, height: 40 }}
@@ -254,16 +255,17 @@ function Sidebar({ screen, onNavigate }: { screen: WebScreen; onNavigate: (s: We
   );
 }
 
-function TopBar({ title, subtitle }: { title: string; subtitle?: string }) {
+function TopBar({ title, subtitle, onMenu }: { title: string; subtitle?: string; onMenu?: () => void }) {
   return (
     <div className="bg-[#0f382f] h-14 flex items-center px-5 justify-between shrink-0">
       <div className="flex items-center gap-2">
+        <button type="button" onClick={onMenu} className="web-menu-btn" aria-label="باز کردن منو">☰</button>
         <span className="font-['Vazirmatn:Bold',sans-serif] font-bold text-white text-[15px]" dir="rtl">{title}</span>
         {subtitle && (
           <span className="font-['Vazirmatn:Regular',sans-serif] text-[#adc8bf] text-[13px]">· {subtitle}</span>
         )}
       </div>
-      <span className="font-['Vazirmatn:Regular',sans-serif] text-[#adc8bf] text-[12px]">1920 × 1080</span>
+      <span className="web-topbar-res font-['Vazirmatn:Regular',sans-serif] text-[#adc8bf] text-[12px]">1920 × 1080</span>
     </div>
   );
 }
@@ -2560,9 +2562,9 @@ function ProductionScreen(props: any) {
             {title:"عملیات فریزدرای",hint:"ورود سینی از فریزر و خروج محصول نهایی",items:[["FREEZE_DRY_ENTRY","ثبت ورود به فریزدرای","✣"],["FREEZE_DRY_EXIT","ثبت خروج از فریزدرای و بسته‌بندی","⇥"]]},
           ].map((group:any)=><section key={group.title}>
             <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:10}}><b style={{whiteSpace:"nowrap"}}>● {group.title}</b><span style={{height:1,background:"#d8e4df",flex:1}}/><small style={{color:"#718079"}}>{group.hint}</small></div>
-            <div style={{display:"grid",gridTemplateColumns:group.items.length>1?"1fr 1fr":"1fr",gap:16}}>{group.items.map(([id,label,icon]:string[])=>{const locked=!["overview","sorting-entry","sorting-exit"].includes(id);return <button key={id} type="button" disabled={locked} onClick={()=>id==="overview"?document.getElementById("production-queue")?.scrollIntoView({behavior:"smooth"}):switchTab(id)} style={{border:"1px solid #d8e4df",borderRadius:16,background:"white",padding:18,boxShadow:"0 2px 8px #143b2f12",cursor:locked?"not-allowed":"pointer",opacity:locked?0.4:1}}><span style={{display:"block",background:id==="overview"?"#17332d":"#115d49",color:"white",borderRadius:11,padding:"13px 16px",fontWeight:800,fontSize:14}}>{icon}　{label}</span></button>})}</div>
+            <div className="production-group-grid" style={{display:"grid",gridTemplateColumns:group.items.length>1?"1fr 1fr":"1fr",gap:16}}>{group.items.map(([id,label,icon]:string[])=>{const locked=!["overview","sorting-entry","sorting-exit"].includes(id);return <button key={id} type="button" disabled={locked} onClick={()=>id==="overview"?document.getElementById("production-queue")?.scrollIntoView({behavior:"smooth"}):switchTab(id)} style={{border:"1px solid #d8e4df",borderRadius:16,background:"white",padding:18,boxShadow:"0 2px 8px #143b2f12",cursor:locked?"not-allowed":"pointer",opacity:locked?0.4:1}}><span style={{display:"block",background:id==="overview"?"#17332d":"#115d49",color:"white",borderRadius:11,padding:"13px 16px",fontWeight:800,fontSize:14}}>{icon}　{label}</span></button>})}</div>
           </section>)}
-          <div id="production-queue" style={{...pwBox,display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12}}>
+          <div id="production-queue" className="production-queue-grid" style={{...pwBox,display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12}}>
             <div><small>بچ جاری</small><b style={{display:"block",fontSize:24}}>{live.length}</b></div>
             <div><small>نشست شست‌وشوی باز / قفل‌شده</small><b style={{display:"block",fontSize:24}}>{ledger.washSessions.filter((x:any)=>["DRAFT","ACTIVE","LOCKED"].includes(x.status)).length}</b></div>
             <div><small>چرخه فعال ماشین</small><b style={{display:"block",fontSize:24}}>{ledger.cycles.filter((x:any)=>PW_ACTIVE.includes(x.status)).length}</b></div>
@@ -4775,9 +4777,10 @@ export default function WebApp({ onExit }: { onExit: () => void }) {
   ensurePrototypeTestFixtures();
   const [screen, setScreen] = useState<WebScreen>("dashboard");
   const [productionHomeKey,setProductionHomeKey]=useState(0);
+  const [sidebarOpen,setSidebarOpen]=useState(false);
   const section = getActiveSidebarSection(screen);
   const { title, subtitle } = screenTitles[screen];
-  const navigateFromSidebar=(next:WebScreen)=>{if(!isScreenAllowedInTestMode(next))return;if(next==="production")setProductionHomeKey(value=>value+1);setScreen(next)};
+  const navigateFromSidebar=(next:WebScreen)=>{if(!isScreenAllowedInTestMode(next))return;if(next==="production")setProductionHomeKey(value=>value+1);setScreen(next);setSidebarOpen(false)};
   const guardedNavigate=(next:WebScreen)=>{if(!isScreenAllowedInTestMode(next))return;setScreen(next)};
 
   function renderScreen() {
@@ -4807,11 +4810,11 @@ export default function WebApp({ onExit }: { onExit: () => void }) {
   }
 
   return (
-    <div className="flex flex-col h-full w-full" style={{ minHeight: "100vh" }}>
+    <div className="web-app flex flex-col h-full w-full" style={{ minHeight: "100dvh" }}>
       {/* App top bar */}
-      <TopBar title={title} subtitle={subtitle} />
+      <TopBar title={title} subtitle={subtitle} onMenu={() => setSidebarOpen(true)} />
 
-      <div className="grid grid-cols-[minmax(0,1fr)_220px] flex-1 min-h-0 overflow-hidden" dir="ltr">
+      <div className="web-layout grid grid-cols-[minmax(0,1fr)_220px] flex-1 min-h-0 overflow-hidden" dir="ltr">
         <main className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
           {section && section.screens.length > 1 && (
             <div className="bg-[#f4f7f5] border-b border-[#d8e4df] shrink-0">
@@ -4820,7 +4823,8 @@ export default function WebApp({ onExit }: { onExit: () => void }) {
           )}
           {renderScreen()}
         </main>
-        <Sidebar screen={screen} onNavigate={navigateFromSidebar} />
+        <Sidebar screen={screen} onNavigate={navigateFromSidebar} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+        {sidebarOpen && <button type="button" aria-label="بستن منو" className="web-backdrop" onClick={() => setSidebarOpen(false)} />}
       </div>
 
       {/* Exit button */}

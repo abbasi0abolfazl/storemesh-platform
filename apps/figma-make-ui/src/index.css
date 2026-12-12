@@ -54,3 +54,32 @@ body,
   .wash-label{display:flex;flex-direction:column;align-items:center;gap:6px;width:340px;margin:0 auto 14px;padding:16px;border:2px solid #18302a;border-radius:12px;text-align:center;page-break-inside:avoid;font-size:14px;color:#18302a}
   .wash-label-code{font-family:monospace;font-size:22px}
 }
+
+/* Web console responsive shell: slide-in sidebar drawer on phone/tablet. */
+.web-menu-btn{display:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font-size:20px;cursor:pointer}
+.web-sidebar-close{display:none;align-self:flex-start;margin-bottom:12px;padding:8px 14px;border-radius:10px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font-size:13px;cursor:pointer;min-height:44px}
+.web-backdrop{display:none}
+@media (max-width:820px){
+  .web-layout{grid-template-columns:minmax(0,1fr)!important}
+  .web-menu-btn{display:inline-flex}
+  .web-topbar-res{display:none}
+  .web-sidebar{position:fixed;top:0;right:0;height:100dvh;width:min(280px,84vw)!important;z-index:70;transform:translateX(105%);transition:transform .28s ease;box-shadow:-12px 0 32px #00000055;overflow-y:auto}
+  .web-sidebar.open{transform:none}
+  .web-sidebar-close{display:block}
+  .web-sidebar button{min-height:48px;font-size:15px}
+  .web-backdrop{display:block;position:fixed;inset:0;z-index:65;background:#0b241d99;border:0;cursor:pointer}
+  .web-app main>div:last-child{padding:12px!important}
+  .web-app main .grid-cols-2,.web-app main .grid-cols-3,.web-app main .grid-cols-4,.web-app main .grid-cols-5,.web-app main .grid-cols-6{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .web-app main [class*="grid-cols-["]{grid-template-columns:minmax(0,1fr)!important}
+  .web-app main .flex:not(.flex-col):not(.flex-nowrap){flex-wrap:wrap}
+  .web-app main input,.web-app main select,.web-app main textarea{font-size:16px!important;min-height:44px}
+  .web-app main button{min-height:44px}
+  .web-app main table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .web-app main img,.web-app main svg{max-width:100%}
+  .web-app main h1{font-size:22px!important}
+  .web-app main h2{font-size:19px!important}
+  .production-group-grid,.production-queue-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media (max-width:560px){
+  .web-app main .grid-cols-3,.web-app main .grid-cols-5,.web-app main .grid-cols-6{grid-template-columns:minmax(0,1fr)!important}
+}
