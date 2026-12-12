@@ -109,3 +109,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's instruction, the scene's main yellow (#bbb717, used for walls, boxes and the forklift across 107 paths) was replaced with the brand gold #c6a45c. All other artwork colors are unchanged from the user's EPS. The asset was re-rendered as a lossless transparent WebP (2020x1764, ~174KB).
 - Validation: production build passed; the 800x480 login screenshot shows the scene in brand gold above the TStock lockup, no scroll.
+
+## 2026-12-12 — User SVG scene, full-bleed on the login panel
+
+- The user supplied their own SVG export of the warehouse scene (Illustrator, viewBox 399.62x348.14; walls in logo gold #c2aa3f, ground/roof planes in panel green #0f382f) and asked for it with fitted corners. The SVG is now the scene asset (`warehouse-scene.svg`, replacing the rendered WebP) and the login intro image is full-bleed: it spans the panel width flush with the top and side edges, so the artwork's green planes blend into the panel.
+- Validation: production build passed; the 800x480 login screenshot shows the scene edge-to-edge on the panel with the TStock lockup and operator-login heading unchanged and no scroll.
