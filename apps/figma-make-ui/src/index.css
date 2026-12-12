@@ -89,6 +89,6 @@ body,
 #user-qr-print{display:none}
 @media print{
   #user-qr-print{display:flex!important;visibility:visible!important;position:fixed;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#fff}
-  #user-qr-print *{visibility:visible!important}
+  #user-qr-print *{visibility:visible!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .user-qr-art svg path{fill:#0f382f}

@@ -193,3 +193,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request with a reference image, the operator QR card now matches it: dark-green header with «کارت ورود اپراتور» and gold "StoreMesh Terminal", large dark-green QR, bold name, role, and a mint pill with username and `USR-<id>`, inside a rounded green-bordered card. The same card renders in the modal and in the print portal, so the printed card matches the preview.
 - Validation: production build passed; git diff --check passed; browser screenshot of Ali Rezaei's card (USR-U1) matches the reference layout.
+
+## 2026-12-12 — Operator card print colours
+
+- The user reported the printed operator card lost its green header and pill because browsers drop background graphics by default, leaving the white title invisible. Added `print-color-adjust: exact` to the card print portal so backgrounds always print.
+- Validation: rendered a print PDF with background graphics disabled; header, gold subtitle, QR, name, role and pill all print correctly. git diff --check passed.
