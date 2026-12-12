@@ -79,3 +79,18 @@ First Backend increment assessment: NO-GO pending a coherent approved feature an
 - 2026-12-11; owner: Abolfazl; status: accepted for local single-site development only. The accepted candidate and its PostgreSQL, Compose and regression evidence are recorded in `/tmp/storemesh-p2-20261210210512-129782` and `/tmp/storemesh-operational-20261210210601-136333`.
 - Acceptance does not cover production readiness, deployment, formal production upgrades, Cloud runtime, multi-site operation, final UI integration or deferred features (`f8ad532`, `cabb411`, migrations 081–083 and related changes). The cold-storage and QC product decisions remain unresolved. It does not authorize Phase 3.
 - The owner separately authorized one local checkpoint commit; no push, merge or deployment is authorized.
+
+## DEC-INF-007 — Phase 3 database lifecycle authorization
+
+- 2026-12-11; owner authorized implementation for local single-site development, not Phase 3 acceptance or Phase 4. Reuse PostgreSQL and existing migration/backup infrastructure; preserve persistent data, historical migrations and deferred feature and product decisions.
+- Backups are sensitive, local and never automatically deleted. Restore targets a newly created isolated database; no destructive reset or in-place restore is authorized. This is not a production disaster-recovery or production upgrade claim.
+
+- 2026-12-12 technical recommendation under DEC-INF-007: GO for local development based on `/tmp/storemesh-phase3-20261212045258-1787758`. Owner acceptance remains separate; no Phase 4 or production disaster-recovery authorization follows. Cold-storage and QC decisions and deferred changes remain open.
+
+- The latest candidate validation supersedes the earlier technical run: `/tmp/storemesh-phase3-20261212045645-1828705` (exit 0). Owner acceptance remains outstanding.
+
+## DEC-INF-008 — Owner acceptance of Phase 3 local development
+
+- 2026-12-12; owner: Abolfazl; accepted for local single-site development only, based on `/tmp/storemesh-phase3-20261212045645-1828705` and `/tmp/storemesh-operational-20261212045735-1838700`.
+- Backups and isolated database restore do not establish production disaster-recovery readiness or formal production upgrade support. In-place restore, destructive reset, production deployment, Cloud or multi-site runtime, final UI integration, Phase 4 and deferred features remain outside this acceptance. Cold-storage and QC decisions remain unresolved.
+- The owner separately authorized one local checkpoint commit; no push, merge or deployment is authorized.

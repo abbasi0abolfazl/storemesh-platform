@@ -17,3 +17,9 @@ Ordinary team agents work only on `team/development`. Do not create branches; a 
 The owner authorized single-site local infrastructure work on `feat/infrastructure-foundation`. Preserve the Phase 1 checkpoint and deferred product decisions. Use [local-development.md](local-development.md) for the new environment; existing multi-site and Cloud configurations remain separate. Do not infer production readiness or approval to start Phase 3.
 
 Owner accepted Phase 2 for local single-site development only. This acceptance does not authorize Phase 3, production use, Cloud runtime, UI integration or deferred Backend features. See [decision record](desicion.md) and [status](status.md).
+
+## Phase 3 database lifecycle
+
+The owner authorized local database lifecycle implementation, not acceptance or Phase 4. Preserve Phase 1/2, existing data and deferred product decisions. See [local database lifecycle](local-development.md#database-lifecycle) and the evidence and limitations in the status and journal.
+
+Owner accepted Phase 3 for local single-site development only. Preserve existing volumes and backups, use isolated restore, and do not infer production disaster-recovery readiness or authorization for Phase 4. Deferred product and integration decisions remain open.

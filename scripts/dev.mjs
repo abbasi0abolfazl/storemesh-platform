@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
+import { databaseLifecycle } from './db-lifecycle.mjs';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -43,6 +44,7 @@ try {
   } else {
     if(!existsSync(file))throw Error('Run node scripts/dev.mjs setup first.');const cfg=readConfig();
     switch(command){
+      case 'db-status': case 'migration-status': case 'migrate': case 'backup': case 'backup-verify': case 'restore': databaseLifecycle({root,file,cfg,env:composeEnv},command,process.argv[3]);break;
       case 'start': compose(['up','--build','--wait','--wait-timeout','180']);break;
       case 'stop': compose(['stop']);break;
       case 'restart': compose(['restart']);break;
@@ -50,7 +52,7 @@ try {
       case 'logs': compose(['logs','--tail=100',...process.argv.slice(3)]);break;
       case 'seed': await seed(cfg);break;
       case 'test': run('bash',['scripts/validate-phase1-operational.sh']);break;
-      default: throw Error('Usage: node scripts/dev.mjs setup|start|stop|restart|status|logs|seed|test');
+      default: throw Error('Usage: node scripts/dev.mjs setup|start|stop|restart|status|logs|seed|test|db-status|migration-status|migrate|backup|backup-verify|restore');
     }
   }
 } catch(error){console.error(error.message);process.exitCode=1;}

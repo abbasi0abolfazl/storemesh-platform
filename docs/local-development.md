@@ -26,3 +26,24 @@ bash scripts/validate-phase2.sh
 Seed uses existing Backend reference data, registers one synthetic receiving scale and creates an initial basket only when no containers exist. Repeating it preserves existing records and credentials. It does not simulate physical hardware or establish a production workflow. The test command runs the isolated Phase 1 operational and regression suites. The Phase 2 command also creates its own isolated Compose project and retains its resources and logs under a unique `/tmp/storemesh-p2-*` directory.
 
 The database is stored in the Compose named volume `storemesh-local_db_data`; stopping or restarting preserves it. PostgreSQL is not published to the host. If startup fails, inspect `node scripts/dev.mjs logs`; a failed migration prevents Site readiness. If the private configuration is lost while the volume exists, setup refuses to create replacement credentials: recover the original configuration rather than deleting the volume. There is no implicit reset or volume deletion. The legacy root launcher and legacy seed refer to obsolete paths and are not used by this workflow.
+
+## Database lifecycle
+
+With the local Compose services running, inspect identity, PostgreSQL version, size and full-filename migration status, or apply pending migrations using the existing runner:
+
+```bash
+node scripts/dev.mjs db-status
+node scripts/dev.mjs migration-status
+node scripts/dev.mjs migrate
+node scripts/dev.mjs backup
+node scripts/dev.mjs backup-verify /absolute/path/to/backup.dump
+node scripts/dev.mjs restore /absolute/path/to/backup.dump
+```
+
+Backups default to `~/.local/share/storemesh/backups` (override `STOREMESH_BACKUP_DIR` with an absolute path outside the repository). Each has a private metadata sidecar and SHA-256 checksum. Protect both files as sensitive; the checksum detects accidental changes but does not authenticate their origin. No automatic retention deletion is performed. Restore creates a uniquely named database in the same local PostgreSQL instance and does not overwrite the source; it is retained for review. The command checks archive and migration state; `scripts/validate-phase3.sh` additionally checks operational data and an isolated authenticated Site read. The restored database is logically isolated, not a separate PostgreSQL server.
+
+There is no destructive reset command. In-place recovery or deletion of an existing volume requires separate authorization and an independently verified backup. New migrations must have a unique number above 080, preserve historical files, and use the existing full-filename tracking and contract-first rules. Historical checksum tracking is not available. These tools are for local development and are not a production disaster-recovery procedure.
+
+Only restore backups from a trusted source: a logical PostgreSQL archive can contain SQL executed during restoration. SHA-256 integrity verification is not a signature and does not establish trust.
+
+Phase 3 was accepted by the owner for local single-site development only. The validation evidence and remaining limits are recorded in [status](status.md); this acceptance does not authorize Phase 4 or production recovery.

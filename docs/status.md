@@ -91,3 +91,21 @@ The final implementation candidate passed the complete isolated Docker runner `/
 ### Owner acceptance — Phase 2
 
 The owner accepted Phase 2 for local single-site development only, based on `/tmp/storemesh-p2-20261210210512-129782` and `/tmp/storemesh-operational-20261210210601-136333`. The prior statements that owner acceptance was pending are historical. Phase 3 remains unauthorized; production readiness, Cloud runtime, final UI integration, deferred Backend changes and outstanding cold-storage/QC decisions remain outside the acceptance.
+
+## Phase 3 database lifecycle — in progress
+
+The owner authorized local database lifecycle implementation. Database inspection, migration, backup verification and isolated-database restore commands and a consolidated validation entry point are prepared. Real Docker execution of the Phase 3 runner remains pending: automatic approval review returned HTTP 404 before execution. Do not treat preparation or prior Phase 2 results as Phase 3 validation. Phase 3 acceptance and Phase 4 are NO-GO pending actual evidence. No destructive reset is implemented; product decisions and deferred work remain open.
+
+Static follow-up: a mock regression exposed a CLI dispatch error, which was corrected; sandbox child-process creation then returned `EPERM`, so that regression and all real PostgreSQL scenarios remain unverified. Run `bash scripts/validate-phase3.sh` on the authorized host. GO is not established by syntax checks.
+
+The pure migration-state checks passed 2/2, zero skips; real lifecycle and process-dependent validation remain pending.
+
+### Phase 3 targeted recovery — current result
+
+The complete corrected candidate passed `/tmp/storemesh-phase3-20261212045258-1787758` with exit 0. Contracts 80/80, Site 553/553 and Cloud 12/12 passed without failures, cancellations or skips; lifecycle static and subprocess tests passed 2/2 and 1/1. Operational backup and isolated restore, authenticated restored Site read, migration and preservation checks passed. INT and TERM were separately verified as interrupted exits 130 and 143. The previous NOT_EXECUTED and NO-GO entries above are historical. Technical recommendation: GO for Phase 3 local-development scope subject to owner acceptance; Phase 4 is not authorized. Production recovery, deferred features and unresolved product decisions remain out of scope.
+
+Latest final candidate and live-output validation: `/tmp/storemesh-phase3-20261212045645-1828705`, exit 0; nested regression evidence `/tmp/storemesh-operational-20261212045735-1838700`. GO recommendation remains limited to Phase 3 local development and awaits owner acceptance; Phase 4 is not authorized.
+
+### Owner acceptance — Phase 3
+
+The owner accepted Phase 3 for local single-site development only based on `/tmp/storemesh-phase3-20261212045645-1828705` and `/tmp/storemesh-operational-20261212045735-1838700`. Earlier pending-acceptance entries are historical. Phase 4 remains unauthorized; production disaster recovery, in-place restore, destructive reset, Cloud and multi-site runtime, final UI integration and deferred Backend capabilities remain outside acceptance. Cold-storage and QC product decisions remain unresolved.

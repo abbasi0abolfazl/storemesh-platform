@@ -46,6 +46,7 @@ docker exec "$container" psql -X -v ON_ERROR_STOP=1 -U storemesh -d storemesh -c
 docker exec "$container" psql -X -v ON_ERROR_STOP=1 -U storemesh -d storemesh -c "INSERT INTO public.phase1_run_identity VALUES ('$run_id')" >> "$evidence/identity.log"
 run_case() {
   local name="$1" testfile="$2" tests passed failed skipped cancelled
+  echo "START operational test: $name"
   local -a codes
   set +e
   (cd apps/site-server && STOREMESH_DISPOSABLE_TEST_DB=yes timeout 180 node --test "$testfile") 2>&1 | tee "$evidence/$name.log"
@@ -114,6 +115,7 @@ else
 fi
 run_suite() {
   local name="$1" directory="$2" tests passed failed skipped cancelled
+  echo "START mandatory suite: $name"
   local -a pipeline_status
   set +e
   (cd "$directory" && timeout 600 pnpm test) 2>&1 | tee "$evidence/$name.log"
