@@ -143,3 +143,8 @@ Append new dated entries; do not rewrite historical evidence.
 - TypeScript check (node node_modules/typescript/bin/tsc --noEmit): failed with 2 existing errors in unchanged WebApp.tsx, at lines 1654 (null versus any[]) and 3615 (unsupported onSimulate prop). No application error was observed; browser logs included an unrelated chrome-extension content-script error. Graphify executable/graph are unavailable. No new business decision; no commit or push.
 
 - Publication follow-up: user explicitly authorized commit/push on 2026-12-12 after the build results and the two existing TypeScript errors were reported. Live remote verified unchanged at 9d766b0 before publication; only these four task files are included.
+
+## 2026-12-12 — Receiving scan hint centered
+
+- At the user's request, the dashed hardware-scanner hint in receiving capture is now centered in the card (shared terminal/web markup; the basket counter badge is pinned to the left edge). Removed the terminal CSS that forced the hint into a two-column grid with wide padding, which had pushed it off-center.
+- Validation: production build passed; git diff --check passed; browser check at 800x480 measures hint center = card center = 400px, counter badge still visible.

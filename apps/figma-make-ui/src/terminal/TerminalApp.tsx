@@ -131,7 +131,7 @@ function RaspberryTerminalStyles() {
       .terminal-shared-scale-weight { font-size:25px !important; }
       .raspberry-station-content .terminal-receiving-setup-grid { grid-template-columns:minmax(0,1fr) !important; gap:14px !important; }
       .raspberry-station-content .terminal-receiving-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
-      .raspberry-station-content .terminal-receiving-scan-actions { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+
       .terminal-receiving-setup-card { min-height:284px; margin:12px 6px !important; padding:14px !important; display:flex; flex-direction:column; }
       .terminal-receiving-setup-card h4 { margin-bottom:16px !important; font-size:14px !important; }
       .terminal-receiving-setup-actions { margin-top:auto !important; }
@@ -147,7 +147,7 @@ function RaspberryTerminalStyles() {
     .raspberry-station-content .terminal-sorting-output-card .terminal-sorting-exit-tabs { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
     .raspberry-station-content .pw-wash-box { padding:8px !important; }
       .terminal-receiving-capture-card { min-height:188px; margin:18px 6px 0 !important; padding:12px !important; }
-      .terminal-receiving-scan-actions { gap:78px !important; padding-inline:44px; }
+
       .terminal-receiving-scan-actions button { height:50px !important; }
       .terminal-receiving-product-grid { margin-top:16px; padding-inline:88px; gap:66px !important; }
       .terminal-receiving-capture-actions { min-height:78px; margin:18px 6px !important; padding:12px !important; align-items:center; }
