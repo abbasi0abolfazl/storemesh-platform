@@ -114,3 +114,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The user supplied their own SVG export of the warehouse scene (Illustrator, viewBox 399.62x348.14; walls in logo gold #c2aa3f, ground/roof planes in panel green #0f382f) and asked for it with fitted corners. The SVG is now the scene asset (`warehouse-scene.svg`, replacing the rendered WebP) and the login intro image is full-bleed: it spans the panel width flush with the top and side edges, so the artwork's green planes blend into the panel.
 - Validation: production build passed; the 800x480 login screenshot shows the scene edge-to-edge on the panel with the TStock lockup and operator-login heading unchanged and no scroll.
+
+## 2026-12-12 — EPS scene artwork restored at user request
+
+- The user re-sent the converted EPS and chose to restore that artwork over the SVG export. The scene asset now holds the verbatim EPS extraction (1972 paths, original palette with yellow-olive walls #bbb717); the full-bleed fitted-corner placement on the login panel is unchanged.
+- Validation: production build passed; the 800x480 login screenshot shows the EPS scene edge-to-edge on the panel, no scroll.
