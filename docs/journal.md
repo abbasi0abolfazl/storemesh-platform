@@ -188,3 +188,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request, creating a user in Settings now immediately shows their operator login card: a real QR encoding `USR-<id>`, name, role, username and code, with a print button that prints only the card (dedicated print portal/CSS). Each user row also has a «QR ورود» action to re-show/reprint the card. New user IDs are now sequential (U4, U5, ...) instead of timestamps, so card codes stay short; terminal QR authentication already accepts the `USR-` payload.
 - Validation: production build passed; git diff --check passed; browser check creates a user and confirms the card modal, print button, print portal and `USR-U4` QR payload.
+
+## 2026-12-12 — Operator QR card restyled after user reference
+
+- At the user's request with a reference image, the operator QR card now matches it: dark-green header with «کارت ورود اپراتور» and gold "StoreMesh Terminal", large dark-green QR, bold name, role, and a mint pill with username and `USR-<id>`, inside a rounded green-bordered card. The same card renders in the modal and in the print portal, so the printed card matches the preview.
+- Validation: production build passed; git diff --check passed; browser screenshot of Ali Rezaei's card (USR-U1) matches the reference layout.
