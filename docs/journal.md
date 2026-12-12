@@ -163,3 +163,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - Fixed a mismatch in both container create forms (Settings workspace and lifecycle screen): the initial type was hardcoded to «سبد پلاستیکی», which may not exist in the managed container-types list, so the select displayed the first listed type while the form would save the hardcoded one. The initial type now comes from the first entry of the managed list.
 - Validation: production build passed; git diff --check passed; browser check with only «کارتن تامین کننده» in the list confirms the select value matches and a created container is stored with that type (BSK-0001).
+
+## 2026-12-12 — Main container type fixed to plastic basket
+
+- At the user's request, the permanent-container create forms (Settings workspace and lifecycle screen) no longer read their type options from the single-use container-types list. The main container type is «سبد پلاستیکی»; the managed single-use list now feeds only the receiving single-use dialog, and its section description says so. Editing an existing container with another type still shows that type.
+- Validation: production build passed; git diff --check passed; browser check with only «کارتن تامین کننده» in the single-use list confirms the create select shows «سبد پلاستیکی» and a created container is stored with that type (BSK-0001).
