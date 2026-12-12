@@ -178,3 +178,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request, the whole web console is now responsive for phone use. At widths up to 820px the sidebar becomes a slide-in drawer from the right with a hamburger button in the top bar, backdrop, close button and auto-close on navigation; content grids collapse to two/one columns, arbitrary-column grids stack, flex rows wrap, inputs use 16px text with 44px touch targets, tables scroll horizontally and headings shrink. Desktop layout is unchanged.
 - Validation: production build passed; git diff --check passed; browser checks at 390x844 confirm the drawer opens/closes, navigation closes it, and receiving/production/containers have zero horizontal overflow; at 1440px the sidebar is static 220px and the menu button is hidden.
+
+## 2026-12-12 — Phone text-overlap audit and container card fix
+
+- Audited every reachable web screen at 390x844 for overlapping text, scrolling each page through its content. One real overlap found: container cards in Settings had a fixed-height (h-8) type/zones line that wrapped over the capacity and tare text on narrow cards. Changed to min-height with relaxed leading. Also gave the settings sub-navigation a stacking context so content scrolls cleanly beneath it, and capped modal width/height on phone.
+- Validation: production build passed; git diff --check passed; overlap audit now reports OK on dashboard, receiving, production, sorting entry/exit, settings and all nine settings sub-screens.

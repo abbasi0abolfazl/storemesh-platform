@@ -79,6 +79,8 @@ body,
   .web-app main h1{font-size:22px!important}
   .web-app main h2{font-size:19px!important}
   .production-group-grid,.production-queue-grid{grid-template-columns:minmax(0,1fr)!important}
+  .web-subnav{position:relative;z-index:20}
+  .web-app main .fixed>div{max-width:calc(100vw - 24px);max-height:92dvh;overflow-y:auto}
 }
 @media (max-width:560px){
   .web-app main .grid-cols-3,.web-app main .grid-cols-5,.web-app main .grid-cols-6{grid-template-columns:minmax(0,1fr)!important}
