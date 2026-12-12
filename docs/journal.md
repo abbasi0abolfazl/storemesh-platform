@@ -119,3 +119,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The user re-sent the converted EPS and chose to restore that artwork over the SVG export. The scene asset now holds the verbatim EPS extraction (1972 paths, original palette with yellow-olive walls #bbb717); the full-bleed fitted-corner placement on the login panel is unchanged.
 - Validation: production build passed; the 800x480 login screenshot shows the EPS scene edge-to-edge on the panel, no scroll.
+
+## 2026-12-12 — Login scene placement matched to user reference
+
+- The user supplied a reference image of the login panel and asked for the scene placement to match it: enlarged, anchored toward the top-right, roof bleeding off the panel's top edge and the right wall flush with the panel's right edge, forklift fully visible, clear space above the brand lockup. The intro section is now relative with overflow hidden; the scene image is absolutely positioned at 106% panel width, offset -7% top and -11% right; the brand block renders above it.
+- Validation: production build passed; the 800x480 login screenshot matches the reference placement with no overlap and no scroll.
