@@ -153,3 +153,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request, the terminal test lock now enables Receiving and Sorting Entry (`TEST_ONLY_STATIONS = ["receiving", "sorting-entry"]`); the other 11 stations remain disabled. Web test lock unchanged (Receiving + Settings).
 - Validation: production build passed; git diff --check passed; browser check at 800x480 confirms only Recent Deliveries, Receiving and Sorting Entry are enabled and the sorting-entry screen opens.
+
+## 2026-12-12 — Sorting exit station opened for testing
+
+- At the user's request, the terminal test lock now also enables Sorting Exit (`TEST_ONLY_STATIONS = ["receiving", "sorting-entry", "sorting-exit"]`); the other 10 stations remain disabled. Web test lock unchanged.
+- Validation: production build passed; git diff --check passed; browser check at 800x480 confirms Recent Deliveries, Receiving, Sorting Entry and Sorting Exit are enabled and the sorting-exit screen opens (shows the no-active-session state until a sorting session is locked).
