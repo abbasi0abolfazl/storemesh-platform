@@ -242,3 +242,7 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's correction, the «سردخانه روشن است» checkbox moved from under the transfer-mode buttons into the bottom action row, at its left end beside the completion button. Gating behaviour unchanged.
 - Validation: production build passed; git diff --check passed; browser flow confirms disabled before tick, enabled after, with the checkbox in the bottom row.
+
+## 2026-12-13 — Cold-room checkbox to the right, apart from buttons
+
+- At the user's correction, the «سردخانه روشن است» checkbox now sits alone at the right end of the bottom action row, separated from the back/completion buttons on the left. Gating unchanged; build and browser flow re-verified.
