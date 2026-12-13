@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ProtoCard, ProtoButton, ProtoInput, ProtoBadge } from "../shared/PrototypeUI";
+import { ProtoCard, ProtoButton, ProtoInput, ProtoBadge, TsMark } from "../shared/PrototypeUI";
 
 type PDAScreen = "login" | "role" | "scan" | "inventory" | "tasks" | "shipping" | "consumables" | "queue" | "transfer";
 
@@ -31,11 +31,9 @@ function PDABadge({ text, color, bg }: { text: string; color: string; bg: string
 function LoginScreen({ onLogin }: { onLogin: () => void }) {
   return (
     <div className="flex flex-col h-full bg-[#133a31] p-6 justify-center items-center gap-6">
-      <div className="bg-[#c6a45c] rounded-2xl flex items-center justify-center mb-2" style={{ width: 64, height: 64 }}>
-        <span className="font-['Vazirmatn:ExtraBold',sans-serif] font-extrabold text-white text-[18px]">SM</span>
-      </div>
+      <TsMark className="mb-2 h-16 w-16" />
       <div className="text-center">
-        <p className="font-['Vazirmatn:Regular',sans-serif] text-[#adc8bf] text-[12px] tracking-widest mb-1">STOREMESH PDA</p>
+        <p className="font-['Vazirmatn:Regular',sans-serif] text-[#adc8bf] text-[12px] tracking-widest mb-1">TSTOCK PDA</p>
         <h2 className="font-['Vazirmatn:Bold',sans-serif] font-bold text-white text-[22px]" dir="rtl">ورود اپراتور</h2>
       </div>
       <PDACard className="w-full p-5">
@@ -45,7 +43,7 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
           <PDAGreenBtn onClick={onLogin}>ورود به سیستم</PDAGreenBtn>
         </div>
       </PDACard>
-      <p className="font-['Vazirmatn:Regular',sans-serif] text-[#5c8d7d] text-[11px]" dir="rtl">StoreMesh · نسخه ۳.۲.۱</p>
+      <p className="font-['Vazirmatn:Regular',sans-serif] text-[#5c8d7d] text-[11px]" dir="rtl">TStock · نسخه ۳.۲.۱</p>
     </div>
   );
 }
@@ -61,7 +59,7 @@ function RoleScreen({ onSelect }: { onSelect: () => void }) {
   return (
     <div className="flex flex-col h-full bg-[#f4f7f5]">
       <div className="bg-[#0f382f] px-5 py-4">
-        <p className="font-['Vazirmatn:Regular',sans-serif] text-[#adc8bf] text-[11px]">STOREMESH PDA</p>
+        <p className="font-['Vazirmatn:Regular',sans-serif] text-[#adc8bf] text-[11px]">TSTOCK PDA</p>
         <h2 className="font-['Vazirmatn:Bold',sans-serif] font-bold text-white text-[18px]" dir="rtl">انتخاب نقش</h2>
       </div>
       <div className="flex-1 p-4 space-y-3 overflow-auto" dir="rtl">

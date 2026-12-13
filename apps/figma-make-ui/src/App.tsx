@@ -2,6 +2,7 @@ import { useState } from "react";
 import WebApp from "./web/WebApp";
 import PDAApp from "./pda/PDAApp";
 import TerminalApp from "./terminal/TerminalApp";
+import { TsMark } from "./shared/PrototypeUI";
 
 type AppMode = "hub" | "web" | "pda" | "terminal";
 
@@ -26,11 +27,8 @@ function HubCard({
       className="group relative flex flex-col items-start p-6 sm:p-8 rounded-3xl text-left transition-all duration-200 hover:scale-[1.02] hover:shadow-2xl"
       style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)" }}
     >
-      <div
-        className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5 text-white font-['Vazirmatn:ExtraBold',sans-serif] font-extrabold text-[16px] transition-transform group-hover:scale-110"
-        style={{ background: accent }}
-      >
-        SM
+      <div className="mb-5 transition-transform group-hover:scale-110">
+        <TsMark className="h-14 w-14" />
       </div>
       <div className="mb-2">
         <span
@@ -68,12 +66,10 @@ function Hub({ onEnter }: { onEnter: (mode: AppMode) => void }) {
       {/* Header */}
       <div className="px-5 py-8 sm:px-12 sm:py-10 flex flex-col items-start gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-4">
-          <div className="bg-[#c6a45c] rounded-2xl flex items-center justify-center" style={{ width: 48, height: 48 }}>
-            <span className="font-['Vazirmatn:ExtraBold',sans-serif] font-extrabold text-white text-[14px]">SM</span>
-          </div>
+          <TsMark className="h-12 w-12 shrink-0" />
           <div>
             <span className="font-['Vazirmatn:ExtraBold',sans-serif] font-extrabold text-[#dfc176] text-[11px] tracking-[2px] block">
-              STOREMESH · COMPLETE UX INVENTORY
+              TSTOCK · COMPLETE UX INVENTORY
             </span>
             <span className="font-['Vazirmatn:Regular',sans-serif] text-[#adc8bf] text-[13px]">
               نسخه پروتوتایپ کامل · ۳۶ صفحه
@@ -96,7 +92,7 @@ function Hub({ onEnter }: { onEnter: (mode: AppMode) => void }) {
       {/* Hero */}
       <div className="px-5 pb-8 sm:px-12 sm:pb-10">
         <p className="font-['Vazirmatn:ExtraBold',sans-serif] font-extrabold text-[#dfc176] text-[11px] tracking-[2px] mb-3">
-          STOREMESH · COMPLETE UX INVENTORY
+          TSTOCK · COMPLETE UX INVENTORY
         </p>
         <h1 className="font-['Vazirmatn:Bold',sans-serif] font-bold text-white text-[34px] leading-snug sm:text-[48px] mb-3" dir="rtl">
           تمام صفحات محصول در یک Canvas
@@ -112,7 +108,7 @@ function Hub({ onEnter }: { onEnter: (mode: AppMode) => void }) {
           label="مرکز عملیات وب"
           sublabel="WEB OPERATIONS · 20 SCREENS"
           count="۲۰ صفحه"
-          desc="داشبورد، دریافت، موجودی، تولید، کیفیت، بسته‌بندی، ارسال، رهگیری و تنظیمات — تمام Routeهای واقعی storemesh-web در یک دسکتاپ کامل"
+          desc="داشبورد، دریافت، موجودی، تولید، کیفیت، بسته‌بندی، ارسال، رهگیری و تنظیمات — تمام Routeهای واقعی وب TStock در یک دسکتاپ کامل"
           accent="#c6a45c"
           onClick={() => onEnter("web")}
         />
@@ -140,7 +136,7 @@ function Hub({ onEnter }: { onEnter: (mode: AppMode) => void }) {
           <p className="font-['Vazirmatn:Regular',sans-serif] text-[#5c8d7d] text-[13px]">WEB OPERATIONS · 20 SCREENS</p>
           <p className="font-['Vazirmatn:Bold',sans-serif] font-bold text-[#18302a] text-[22px]" dir="rtl" style={{ color: "#adc8bf" }}>مرکز عملیات وب</p>
         </div>
-        <p className="font-['Vazirmatn:Regular',sans-serif] text-[#718079] text-[14px]" dir="rtl">تمام Routeهای واقعی storemesh-web</p>
+        <p className="font-['Vazirmatn:Regular',sans-serif] text-[#718079] text-[14px]" dir="rtl">تمام Routeهای واقعی وب TStock</p>
       </div>
     </div>
   );
