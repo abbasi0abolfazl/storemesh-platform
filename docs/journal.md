@@ -237,3 +237,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request (marked spot in their screenshot), the receiving dispatch card now has a «سردخانه روشن است» checkbox under the transfer-mode buttons. The completion button («انتقال و تکمیل کل بچ» / «شروع اسکن در سردخانه») stays disabled until both a destination is chosen and the box is ticked; the tick resets with each new receiving. Shared component, so terminal and web behave the same.
 - Validation: production build passed; git diff --check passed; browser flow (supplier, scan CTR-001, review, destination) confirms the button is disabled before ticking and enabled after.
+
+## 2026-12-13 — Cold-room checkbox moved to bottom action row
+
+- At the user's correction, the «سردخانه روشن است» checkbox moved from under the transfer-mode buttons into the bottom action row, at its left end beside the completion button. Gating behaviour unchanged.
+- Validation: production build passed; git diff --check passed; browser flow confirms disabled before tick, enabled after, with the checkbox in the bottom row.
