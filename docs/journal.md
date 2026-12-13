@@ -266,3 +266,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's instruction («هرجایی هم که لوگو و اسم اومده بنویس TStock و این لوگو», with their exact TS logo EPS), the TStock rebrand now covers the whole prototype and official web/PDA clients: hub header and all three entry cards, web sidebar tile, settings «TSTOCK / IRAN» eyebrows and system descriptions, operator QR card (logo added to its header, «TStock Terminal»), PDA login/role screens and footer, official web title/login eyebrow/sidebar logo (exact TS artwork inline)/breadcrumbs/cloud heading, and official PDA title. The shared `TsMark` component moved to `src/shared/PrototypeUI.tsx` so every surface renders the identical artwork; brand colours unchanged. The standalone terminal (apps/terminal) was not touched, per the user's earlier full-revert instruction. Internal identifiers (localStorage keys, code comments) keep their names.
 - Validation: production build passed; git diff --check passed; source sweep shows no remaining visible StoreMesh/SM branding outside the standalone terminal and one code comment; hub screenshot confirms logo and TSTOCK naming.
+
+## 2026-12-13 — User cards like container cards
+
+- At the user's request, the users list is now cards like the container cards (status badge, QR thumbnail that opens the operator card, name, role · username, last login) instead of a table, with «ویرایش» (outline) and «QR ورود» (solid) as real buttons. Single-column on phone, four across on desktop.
+- Validation: production build passed; git diff --check passed; phone and desktop screenshots confirm layout with zero horizontal overflow.

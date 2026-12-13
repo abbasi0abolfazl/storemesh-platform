@@ -4530,10 +4530,22 @@ function UsersScreen() {
         <input value={query} onChange={e=>setQuery(e.target.value)} className="border border-[#d8e4df] rounded-lg px-3 py-1.5 text-[12px] font-['Vazirmatn:Regular',sans-serif] focus:outline-none w-64" placeholder="جستجو..." dir="rtl" />
         <GreenBtn onClick={() => begin()}>+ کاربر جدید</GreenBtn>
       </div>
-      <Card>
-        <div className="grid grid-cols-[.7fr_.8fr_1fr_1fr_1.2fr_1fr] gap-3 bg-[#eef3f0] p-3 text-[11px] text-[#718079]"><span>عملیات</span><span>وضعیت</span><span>آخرین ورود</span><span>نقش</span><span>نام</span><span>نام کاربری</span></div>
-        {shown.map(user=><div key={user.id} className="grid grid-cols-[.7fr_.8fr_1fr_1fr_1.2fr_1fr] gap-3 p-3 border-t text-[12px] items-center"><span className="flex gap-3"><button onClick={()=>begin(user)} className="text-[#176b50] font-bold text-right">ویرایش</button><button onClick={()=>setQrUser(user)} className="text-[#176b50] font-bold text-right">QR ورود</button></span><Badge text={user.active?"فعال":"غیرفعال"} color={user.active?"#16825b":"#718079"} bg={user.active?"#dff3e9":"#e8efec"}/><span>{user.last}</span><span>{user.role}</span><b>{user.name}</b><span className="font-mono">{user.username}</span></div>)}
-      </Card>
+      <div className="grid grid-cols-4 gap-4">
+        {shown.map(user=><article key={user.id} className="bg-white border border-[#d8e4df] rounded-2xl p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <Badge text={user.active?"فعال":"غیرفعال"} color={user.active?"#16825b":"#718079"} bg={user.active?"#dff3e9":"#e8efec"}/>
+            <button type="button" onClick={()=>setQrUser(user)} title="مشاهده QR ورود" className="border border-[#d8e4df] p-1 rounded-md bg-white"><QrCodeImage value={`USR-${user.id}`} size={38}/></button>
+          </div>
+          <b className="block text-[16px] text-[#18302a] mt-4">{user.name}</b>
+          <small className="block text-[#718079] mt-1">{user.role} · <span className="font-mono">{user.username}</span></small>
+          <small className="block text-[#718079] mt-1">آخرین ورود: {user.last}</small>
+          <div className="flex gap-2 mt-4">
+            <button onClick={()=>begin(user)} className="flex-1 rounded-lg border border-[#176b50] bg-white px-3 py-2 text-[12px] font-bold text-[#176b50]">ویرایش</button>
+            <button onClick={()=>setQrUser(user)} className="flex-1 rounded-lg bg-[#176b50] px-3 py-2 text-[12px] font-bold text-white">QR ورود</button>
+          </div>
+        </article>)}
+      </div>
+      {!shown.length&&<div className="bg-white rounded-2xl p-10 text-center text-[#718079]">کاربری یافت نشد.</div>}
       <ProtoModal open={open} title={editing?"ویرایش کاربر":"افزودن کاربر جدید"} onClose={cancel} maxWidthClass="max-w-[680px]">{error&&<p role="alert" className="bg-[#fbe7e7] text-[#a43838] p-3 rounded-lg mt-1 text-[12px]">{error}</p>}<div className="grid grid-cols-2 gap-3 mt-4"><label className="text-[11px]">نام و نام خانوادگی<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} className="w-full border rounded-lg h-11 px-3 mt-1"/></label><label className="text-[11px]">نام کاربری<input value={form.username} onChange={e=>setForm({...form,username:e.target.value})} className="w-full border rounded-lg h-11 px-3 mt-1 font-mono"/></label><label className="text-[11px]">شماره تماس<input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} className="w-full border rounded-lg h-11 px-3 mt-1"/></label><label className="text-[11px]">نقش<select value={form.role} onChange={e=>setForm({...form,role:e.target.value})} className="w-full border rounded-lg h-11 px-3 mt-1 bg-white"><option value="">انتخاب نقش…</option><option>مدیر انبار</option><option>اپراتور دریافت</option><option>اپراتور تولید</option><option>مسئول QC</option><option>سرپرست ارسال</option></select></label></div><label className="flex gap-2 mt-4 text-[12px]"><input type="checkbox" checked={form.active!==false} onChange={e=>setForm({...form,active:e.target.checked})}/>کاربر فعال باشد</label><div className="flex gap-2 mt-5"><button onClick={save} className="bg-[#176b50] text-white rounded-lg px-6 py-3 font-bold">ذخیره کاربر</button><button onClick={cancel} className="border rounded-lg px-5 py-3 text-[#718079]">انصراف</button></div></ProtoModal>
       <ProtoModal open={!!qrUser} title="کارت ورود اپراتور" onClose={()=>setQrUser(null)} maxWidthClass="max-w-[420px]">{qrUser&&<div>{qrCard(qrUser)}<span className="mx-auto mt-4 block w-fit rounded-full bg-[#dff3e9] px-3 py-1 text-[10px] font-bold text-[#176b50]">با اسکن این کارت در ترمینال، بدون رمز وارد می‌شود</span><div className="mt-5 flex gap-2"><button onClick={()=>window.print()} className="flex-1 rounded-xl bg-[#176b50] py-3 text-[12px] font-bold text-white">چاپ کارت</button><button onClick={()=>setQrUser(null)} className="flex-1 rounded-xl border py-3 text-[12px] text-[#718079]">بستن</button></div></div>}</ProtoModal>
       {qrUser&&createPortal(<div id="user-qr-print">{qrCard(qrUser)}</div>,document.body)}
