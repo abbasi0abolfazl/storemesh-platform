@@ -246,3 +246,8 @@ Append new dated entries; do not rewrite historical evidence.
 ## 2026-12-13 — Cold-room checkbox to the right, apart from buttons
 
 - At the user's correction, the «سردخانه روشن است» checkbox now sits alone at the right end of the bottom action row, separated from the back/completion buttons on the left. Gating unchanged; build and browser flow re-verified.
+
+## 2026-12-13 — Trash icon for expected-grade row removal
+
+- At the user's request, the «حذف» text button on expected grade/weight rows in receiving setup is now a small red trash-can SVG icon (with aria-label/title for accessibility). Behaviour unchanged, including dimming when only one row remains.
+- Validation: production build passed; git diff --check passed; browser screenshot confirms the icon in place.
