@@ -232,3 +232,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request, all sections were locked again except receiving, settings and recent deliveries: terminal `TEST_ONLY_STATIONS` back to `["receiving"]` (recent deliveries card stays enabled), web `TEST_ONLY_SECTIONS` back to `["config", "receiving"]` (production/sorting closed again). Synced first with the new remote commit 13f63c5 (fast-forward, preflight READY).
 - Validation: production build passed; git diff --check passed; browser check at 800x480 shows only recent deliveries and receiving enabled among terminal cards, and web sidebar shows only receiving and settings enabled.
+
+## 2026-12-13 — Cold-room-on confirmation before receiving completion
+
+- At the user's request (marked spot in their screenshot), the receiving dispatch card now has a «سردخانه روشن است» checkbox under the transfer-mode buttons. The completion button («انتقال و تکمیل کل بچ» / «شروع اسکن در سردخانه») stays disabled until both a destination is chosen and the box is ticked; the tick resets with each new receiving. Shared component, so terminal and web behave the same.
+- Validation: production build passed; git diff --check passed; browser flow (supplier, scan CTR-001, review, destination) confirms the button is disabled before ticking and enabled after.
