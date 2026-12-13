@@ -1,5 +1,5 @@
 import React from "react";
-import { ProtoButton, ProtoNotice, ProtoEmpty } from "./PrototypeUI";
+import { ProtoButton, ProtoNotice, ProtoEmpty, TrashIcon } from "./PrototypeUI";
 
 export const pwInputStyle: React.CSSProperties = {
   width: "100%",
@@ -87,9 +87,7 @@ export function GradeSplitRowsCard({
               disabled={rows.length === 1}
               onClick={() => onRemove(row.id)}
               style={{ border: 0, background: "transparent", color: "#b84242", cursor: "pointer" }}
-            >
-              حذف
-            </button>
+             aria-label="حذف" title="حذف"><TrashIcon/></button>
           </div>
         ))}
       </div>
@@ -311,9 +309,7 @@ export function EntryBasketWeighRow({
         disabled={disableRemove}
         onClick={onRemove}
         style={{ border: 0, background: "transparent", color: "#c23d3d", cursor: disableRemove ? "not-allowed" : "pointer" }}
-      >
-        حذف
-      </button>
+       aria-label="حذف" title="حذف"><TrashIcon/></button>
     </div>
   );
 }

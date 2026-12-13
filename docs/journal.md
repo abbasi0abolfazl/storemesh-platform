@@ -251,3 +251,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request, the «حذف» text button on expected grade/weight rows in receiving setup is now a small red trash-can SVG icon (with aria-label/title for accessibility). Behaviour unchanged, including dimming when only one row remains.
 - Validation: production build passed; git diff --check passed; browser screenshot confirms the icon in place.
+
+## 2026-12-13 — Red trash icon for every delete button
+
+- At the user's request, every «حذف» text button in the prototype is now a small red trash-can icon: a shared `TrashIcon` component in `src/shared/PrototypeUI.tsx`, used in receiving (expected-grade rows, basket lists and modal), sorting entry/exit rows, washing list modals, grade-split and entry-basket rows, container-type chips (previously ×), consumables and label templates. Buttons keep aria-label/title «حذف». No «حذف» text buttons remain in the prototype source.
+- Validation: production build passed; git diff --check passed; source sweep confirms zero remaining delete-text buttons; browser check confirms the icon renders.
