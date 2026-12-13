@@ -197,7 +197,7 @@ const sidebarSections: { label: string; item: string; screens: WebScreen[] }[] =
 // enabled (production opened 2026-12-12 for sorting entry/exit only, see
 // ProductionScreen); every other tab is disabled. Set to null to re-enable
 // all sections.
-const TEST_ONLY_SECTIONS: string[] | null = ["config", "receiving", "production"];
+const TEST_ONLY_SECTIONS: string[] | null = ["config", "receiving"];
 
 export function isScreenAllowedInTestMode(screen: WebScreen) {
   if (!TEST_ONLY_SECTIONS) return true;

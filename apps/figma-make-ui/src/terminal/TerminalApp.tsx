@@ -348,7 +348,7 @@ function TerminalLogin({ onLogin }: { onLogin: (identity: PrototypeTerminalIdent
 // Temporary test restriction (enabled 2026-12-10 at the user's request):
 // only the Receiving, Sorting Entry and Sorting Exit stations are enabled
 // (sorting entry/exit opened 2026-12-12); set to null to re-enable all.
-const TEST_ONLY_STATIONS: TerminalStationId[] | null = ["receiving", "sorting-entry", "sorting-exit"];
+const TEST_ONLY_STATIONS: TerminalStationId[] | null = ["receiving"];
 
 function StationSelector({ onSelect, onRecent }: { onSelect: (station: TerminalStationId) => void; onRecent: () => void }) {
   return (
