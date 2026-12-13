@@ -256,3 +256,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's request, every «حذف» text button in the prototype is now a small red trash-can icon: a shared `TrashIcon` component in `src/shared/PrototypeUI.tsx`, used in receiving (expected-grade rows, basket lists and modal), sorting entry/exit rows, washing list modals, grade-split and entry-basket rows, container-type chips (previously ×), consumables and label templates. Buttons keep aria-label/title «حذف». No «حذف» text buttons remain in the prototype source.
 - Validation: production build passed; git diff --check passed; source sweep confirms zero remaining delete-text buttons; browser check confirms the icon renders.
+
+## 2026-12-13 — Phone layout: single-column cards, Hub in menu, trash visibility
+
+- At the user's requests: on phone (≤820px) every web card/grid is now single-column full-width (stepper controls keep their 48px/1fr/48px shape); the floating «بازگشت به Hub» pill no longer overlays phone content — it moved into the slide-in menu (desktop keeps the pill); the closed drawer no longer intercepts touches (`pointer-events:none` until open), which together with removing the overlay pill fixes unresponsive bottom buttons on phone. The expected-grade trash icon now renders only when there are two or more rows.
+- Validation: production build passed; git diff --check passed; phone browser check (390x844): exit pill hidden, Hub button present in menu, receiving form single-column with zero horizontal overflow, add-grade tap works (rows 1→2, trash icons appear only from two rows).
