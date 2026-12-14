@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { createSiteApi, decodeJwtClaims, resolveApiBase, type JwtClaims, type SiteApiClient } from './api';
+import { apiRequest, createSiteApi, decodeJwtClaims, resolveApiBase, type JwtClaims, type SiteApiClient } from './api';
 
 const DEFAULT_TOKEN_KEY = 'storemesh_terminal_token';
 const DEVICE_KEY = 'storemesh_device_id';
@@ -104,6 +104,8 @@ export function AuthProvider({
   }, []);
 
   const logout = useCallback(() => {
+    const oldToken = tokenRef.current;
+    const jti = decodeJwtClaims(oldToken).jti;
     persistToken('');
     setSessionId('');
     sessionIdRef.current = '';
@@ -112,6 +114,9 @@ export function AuthProvider({
     lastVerifiedAtRef.current = 0;
     pendingSessionRef.current = null;
     setSelectedRole(null);
+    if (oldToken && jti) {
+      void apiRequest(resolveApiBase(), `/api/auth/sessions/${encodeURIComponent(jti)}/revoke`, oldToken, { method: 'POST', body: {} }).catch(() => {});
+    }
   }, [persistToken]);
 
   const setActiveStation = useCallback((next: string) => {
@@ -169,13 +174,19 @@ export function AuthProvider({
       return pendingSessionRef.current;
     }
     const task = (async () => {
+      const initiatingToken = tokenRef.current;
+      const assertSameUser = () => {
+        if (tokenRef.current !== initiatingToken) throw new Error('نشست کاربر تغییر کرده است');
+      };
       const operatorId = claims.sub || claims.username;
       if (!operatorId) throw new Error('هویت اپراتور معتبر نیست');
       const desiredRole = roleOverride !== undefined ? roleOverride : (selectedRole || claims.roles?.[0] || null);
       const desiredStation = (stationOverride !== undefined ? stationOverride : activeStationRef.current) || '';
       const sessions = await api.listSessions();
+      assertSameUser();
 
       const devices = await api.devices();
+      assertSameUser();
       const targetDeviceCode = (claims.deviceId || deviceId || '').trim();
       if (!targetDeviceCode) {
         throw new Error('کد دستگاه ثبت‌شده تنظیم نشده است؛ پیش از ورود کد دستگاه را وارد کنید');
@@ -196,6 +207,8 @@ export function AuthProvider({
         const current = sessions.find((s: any) => s.id === sessionIdRef.current);
         if (
           current &&
+          current.operatorId === operatorId &&
+          current.deviceId === resolvedDeviceId &&
           ['ACTIVE', 'SUSPENDED'].includes(current.status) &&
           current.station === resolvedStation &&
           (!desiredRole || current.selectedRole === desiredRole)
@@ -203,6 +216,7 @@ export function AuthProvider({
           if (current.status === 'SUSPENDED') {
             await api.resumeSession(current.id);
           }
+          assertSameUser();
           lastVerifiedAtRef.current = Date.now();
           return current.id;
         }
@@ -222,6 +236,7 @@ export function AuthProvider({
         if (existing.status === 'SUSPENDED') {
           await api.resumeSession(existing.id);
         }
+        assertSameUser();
         sessionIdRef.current = existing.id;
         lastVerifiedAtRef.current = Date.now();
         setSessionId(existing.id);
@@ -233,6 +248,7 @@ export function AuthProvider({
         station: resolvedStation,
         selectedRole: desiredRole,
       });
+      assertSameUser();
       sessionIdRef.current = created.id;
       lastVerifiedAtRef.current = Date.now();
       setSessionId(created.id);

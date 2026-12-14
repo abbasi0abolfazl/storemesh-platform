@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$root"
-[[ "$(git branch --show-current)" = feat/infrastructure-foundation ]]
+branch="$(git branch --show-current)"; [[ "$branch" = feat/infrastructure-foundation || "$branch" = team/development ]]
 git merge-base --is-ancestor 84fa1d201701b8aac43b03a1b2661ef6e75f70f6 HEAD
 id="$(date -u +%Y%m%d%H%M%S)-$$"; project="storemesh-p2-$id"; evidence="/tmp/$project"; mkdir "$evidence"; chmod 700 "$evidence"
 echo "Evidence: $evidence; resources: $project (retained)"

@@ -1,5 +1,6 @@
 export interface JwtClaims {
   sub?: string;
+  jti?: string;
   username?: string;
   name?: string;
   site?: string;
@@ -237,7 +238,7 @@ export function createSiteApi(
       return list.sort((a, b) => Number(b.priority || 0) - Number(a.priority || 0));
     },
     recommendedTask: (sessionId: string) =>
-      get<any>(`/api/tasks/recommended?sessionId=${encodeURIComponent(sessionId)}`).catch(() => null),
+      get<any>(`/api/tasks/recommended?sessionId=${encodeURIComponent(sessionId)}`),
     claimTask: (id: string, sessionId: string) => post(`/api/tasks/${encodeURIComponent(id)}/claim`, { sessionId }),
     transitionTask: (id: string, action: 'complete' | 'pause' | 'fail' | 'resume' | 'reopen', reason?: string) =>
       post(`/api/tasks/${encodeURIComponent(id)}/${action}`, reason ? { reason } : {}),

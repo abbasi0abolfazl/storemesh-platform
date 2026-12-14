@@ -7,7 +7,7 @@ if (false | true); then
 fi
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
-test "$(git branch --show-current)" = feat/infrastructure-foundation
+branch="$(git branch --show-current)"; [[ "$branch" = feat/infrastructure-foundation || "$branch" = team/development ]]
 node -e 'if (+process.versions.node.split(".")[0] < 22) process.exit(1)'
 command -v docker >/dev/null
 command -v pnpm >/dev/null

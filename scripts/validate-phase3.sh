@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$root"
-[[ "$(git branch --show-current)" = feat/infrastructure-foundation ]]
+branch="$(git branch --show-current)"; [[ "$branch" = feat/infrastructure-foundation || "$branch" = team/development ]]
 git merge-base --is-ancestor dd2611e87bba2ac56330bca071923a8c74ccf5ed HEAD
 id="$(date -u +%Y%m%d%H%M%S)-$$"; evidence="/tmp/storemesh-phase3-$id"; mkdir "$evidence"; chmod 700 "$evidence"; echo "Evidence: $evidence"
 git rev-parse HEAD > "$evidence/head.txt"; git status --short --branch > "$evidence/status.txt"; git diff --binary > "$evidence/tracked.patch"

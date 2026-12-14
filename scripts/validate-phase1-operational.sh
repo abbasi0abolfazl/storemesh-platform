@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
-test "$(git branch --show-current)" = feat/infrastructure-foundation
+branch="$(git branch --show-current)"; [[ "$branch" = feat/infrastructure-foundation || "$branch" = team/development ]]
 node -e 'if (+process.versions.node.split(".")[0] < 22) process.exit(1)'
 image="${STOREMESH_PG_IMAGE:-postgres:17}"
 docker image inspect "$image" >/dev/null
@@ -90,7 +90,8 @@ else
 fi
 run_upgrade() {
   local historical="$evidence/historical-079" file base
-  git diff --quiet 4aae56991168a2739a75da7ea1c2dacf058b162b HEAD -- apps/site-server/migrations || { echo 'Historical migration files differ from recorded reference' >&2; return 1; }
+  git diff --quiet 4aae56991168a2739a75da7ea1c2dacf058b162b HEAD -- apps/site-server/migrations ':(exclude)apps/site-server/migrations/081_step2_delivery_expected_and_batch_trail.sql' ':(exclude)apps/site-server/migrations/082_step3_post_confirm_edit_and_critical_shortage.sql' ':(exclude)apps/site-server/migrations/083_step4_exceptional_overrides_and_supervisor.sql' || { echo 'Historical migrations before 081 differ from recorded reference' >&2; return 1; }
+  for required in 081_step2_delivery_expected_and_batch_trail.sql 082_step3_post_confirm_edit_and_critical_shortage.sql 083_step4_exceptional_overrides_and_supervisor.sql; do test -f "apps/site-server/migrations/$required" || { echo "Required pilot migration missing: $required" >&2; return 1; }; done
   git diff --quiet HEAD -- apps/site-server/migrations || { echo 'Migration worktree has modifications' >&2; return 1; }
   mkdir -p "$historical/src" "$historical/migrations" || return 1
   cp apps/site-server/src/migrate.js "$historical/src/migrate.js" || return 1
@@ -108,9 +109,9 @@ run_upgrade() {
   (cd apps/site-server && DATABASE_URL="$upgrade_url" STOREMESH_DISPOSABLE_TEST_DB=yes PHASE1_UPGRADE_FILE="$evidence/upgrade-fixture.json" timeout 90 node support/phase1-upgrade-fixture.mjs verify) || return 1
 }
 if run_upgrade 2>&1 | tee "$evidence/upgrade.log"; then
-  echo 'development-upgrade-079-to-080 PASS' | tee -a "$evidence/scenarios.txt"
+  echo 'development-upgrade-079-to-083 PASS' | tee -a "$evidence/scenarios.txt"
 else
-  echo 'development-upgrade-079-to-080 FAIL' | tee -a "$evidence/scenarios.txt"
+  echo 'development-upgrade-079-to-083 FAIL' | tee -a "$evidence/scenarios.txt"
   overall=1
 fi
 run_suite() {
