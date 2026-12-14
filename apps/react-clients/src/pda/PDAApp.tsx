@@ -1,18 +1,21 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../core/auth';
+import { ApiError, newIdempotencyKey, resolveApiBase } from '../core/api';
 import { isLocalTestHost } from '../core/env';
 import { dtTehran, faKg, roleLabel, statusLabel, translateOperationalError } from '../core/format';
 import { useScannerField } from '../core/scanner';
+import { TsMark } from '../shared/BrandMark';
 import { ScannerInput } from '../shared/ScannerInput';
-import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatusBadge } from '../shared/UIPrimitives';
-import { enqueueMutation, flushQueue, loadQueue, removeQueued, type QueuedMutation } from './offlineQueue';
+import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatusBadge, TrashIcon } from '../shared/UIPrimitives';
+import { enqueueMutation, flushQueue, loadQueue, queueIdentity, removeQueued, type QueuedMutation } from './offlineQueue';
 
 type PDAScreen = 'scan' | 'tasks' | 'inventory' | 'shipping' | 'consumables' | 'transfer' | 'queue';
 
 function PDALogin() {
-  const { login, loginBadge } = useAuth();
+  const { login, loginBadge, deviceId, setDeviceId } = useAuth();
   const showLocalHint = isLocalTestHost();
   const [tab, setTab] = useState<'password' | 'badge'>('password');
+  const [showDeviceInput, setShowDeviceInput] = useState(!deviceId.trim());
   const [username, setUsername] = useState(showLocalHint ? 'operator' : '');
   const [password, setPassword] = useState(showLocalHint ? 'operator-demo' : '');
   const badgeScanner = useScannerField('');
@@ -47,13 +50,13 @@ function PDALogin() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0d2b24] p-4" dir="rtl">
-      <div className="flex h-[750px] w-full max-w-sm flex-col items-center justify-center gap-6 overflow-hidden rounded-3xl bg-[#133a31] p-6 shadow-2xl">
-        <div className="mb-2 flex items-center justify-center rounded-2xl bg-[#c6a45c]" style={{ width: 64, height: 64 }}>
-          <span className="text-[18px] font-extrabold text-white">SM</span>
+    <div className="flex min-h-[100dvh] items-center justify-center bg-[#133a31] sm:bg-[#0d2b24] sm:p-4" dir="rtl">
+      <div className="flex min-h-[100dvh] w-full flex-col items-center justify-center gap-6 overflow-auto bg-[#133a31] p-6 sm:min-h-0 sm:h-[750px] sm:max-w-sm sm:rounded-3xl sm:shadow-2xl">
+        <div className="mb-1 h-16 w-16 shrink-0">
+          <TsMark className="h-full w-full" />
         </div>
         <div className="text-center">
-          <p className="mb-1 text-[12px] tracking-widest text-[#adc8bf]">STOREMESH PDA</p>
+          <p className="mb-1 text-[12px] tracking-widest text-[#adc8bf]">TSTOCK PDA</p>
           <h2 className="text-[22px] font-bold text-white">ورود اپراتور</h2>
         </div>
 
@@ -75,6 +78,33 @@ function PDALogin() {
             </button>
           </div>
 
+          <div className="mb-3 flex items-center justify-between rounded-xl border border-[#d8e4df] bg-[#f7faf8] px-3 py-1.5 text-[11px]">
+            <span className="text-[#425b52]">
+              دستگاه: <b className="font-mono text-[#17342d]" dir="ltr">{deviceId || 'تنظیم‌نشده'}</b>
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowDeviceInput((v) => !v)}
+              className="font-bold text-[#176b50]"
+            >
+              {showDeviceInput ? 'بستن' : 'تغییر'}
+            </button>
+          </div>
+
+          {showDeviceInput && (
+            <label className="mb-3 block text-[11px] font-bold text-[#425b52]">
+              کد دستگاه ثبت‌شده
+              <input
+                value={deviceId}
+                onChange={(e) => setDeviceId(e.target.value)}
+                required
+                placeholder="مثال: LOCAL-PDA-01"
+                dir="ltr"
+                className="mt-1 h-10 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 font-mono text-[12px]"
+              />
+            </label>
+          )}
+
           {error && <div className="mb-3"><NoticeBanner tone="error">{error}</NoticeBanner></div>}
 
           {tab === 'password' ? (
@@ -92,18 +122,33 @@ function PDALogin() {
             </form>
           )}
         </Card>
-        <p className="text-[11px] text-[#5c8d7d]">StoreMesh · نسخه ۳.۲.۱</p>
+        <p className="text-[11px] text-[#5c8d7d]">TStock · نسخه ۳.۲.۱</p>
       </div>
     </div>
   );
 }
 
 export function PDAApp() {
-  const { token, claims, selectedRole, setSelectedRole, ensureSession, api, changePassword, logout } = useAuth();
+  const { token } = useAuth();
+  return <PDAContent key={token || 'anonymous'} />;
+}
+
+function PDAContent() {
+  const { token, claims, deviceId, selectedRole, setSelectedRole, ensureSession, api, changePassword, logout } = useAuth();
+  const queueScope = token ? queueIdentity(location.origin, resolveApiBase(), claims.site, claims.sub, deviceId, claims.deviceId) : '';
+  const activeToken = useRef(token);
+  activeToken.current = token;
+  useEffect(() => {
+    activeToken.current = token;
+    return () => { activeToken.current = ''; };
+  }, [token]);
   const [screen, setScreen] = useState<PDAScreen>('scan');
   const [online, setOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
-  const [queue, setQueue] = useState<QueuedMutation[]>(() => loadQueue());
+  const [queue, setQueue] = useState<QueuedMutation[]>([]);
   const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
+  const [loadError, setLoadError] = useState<string>('');
+  const [loadingData, setLoadingData] = useState<boolean>(false);
+  const [restrictedSections, setRestrictedSections] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
 
   // Shared PDA state loaded from site-server
@@ -145,31 +190,75 @@ export function PDAApp() {
 
   const loadAll = useCallback(async () => {
     if (!token || !selectedRole) return;
+    setLoadingData(true);
     try {
       const sid = await ensureSession(selectedRole);
-      const [cont, zn, inv, tsk, sh, cons, tr] = await Promise.all([
-        api.containers().catch(() => []),
-        api.masterData('zones').catch(() => []),
-        api.inventory().catch(() => []),
-        api.myTasks(sid).catch(() => []),
-        api.shipments().catch(() => []),
-        api.consumables().catch(() => []),
-        api.internalTransfers().catch(() => []),
+      const [contRes, znRes, invRes, tskRes, shRes, consRes, trRes] = await Promise.allSettled([
+        api.containers(),
+        api.masterData('zones'),
+        api.inventory(),
+        api.myTasks(sid),
+        api.shipments(),
+        api.consumables(),
+        api.internalTransfers(),
       ]);
-      setContainers(cont);
-      setZones(zn);
-      setInventory(inv);
-      setTasks(tsk);
-      setShipments(sh);
-      setConsumables(cons.filter((x: any) => x.status !== 'INACTIVE'));
-      setTransfers(tr);
-      setQuickMoveZone((prev) => prev || zn[0]?.code || '');
-      setTransferZone((prev) => prev || zn[0]?.code || '');
-      setSelectedShipId((prev) => prev || sh[0]?.id || '');
-      setConsId((prev) => prev || cons[0]?.id || '');
-      setOnline(true);
-    } catch {
-      setOnline(false);
+
+      const requiredFailures: string[] = [];
+      const nextRestricted: Record<string, boolean> = {};
+      let sawNetworkError = false;
+
+      const classifyFailure = (label: string, reason: unknown, optionalKey?: string) => {
+        if (reason instanceof ApiError && reason.status === 403 && optionalKey) {
+          nextRestricted[optionalKey] = true;
+          return;
+        }
+        if (reason instanceof TypeError) {
+          sawNetworkError = true;
+        }
+        requiredFailures.push(`${label}: ${translateOperationalError(reason)}`);
+      };
+
+      if (contRes.status === 'fulfilled') setContainers(contRes.value);
+      else classifyFailure('ظروف', contRes.reason);
+
+      if (znRes.status === 'fulfilled') {
+        setZones(znRes.value);
+        setQuickMoveZone((prev) => prev || znRes.value[0]?.code || '');
+        setTransferZone((prev) => prev || znRes.value[0]?.code || '');
+      } else classifyFailure('مناطق', znRes.reason);
+
+      if (invRes.status === 'fulfilled') setInventory(invRes.value);
+      else classifyFailure('موجودی', invRes.reason);
+
+      if (tskRes.status === 'fulfilled') setTasks(tskRes.value);
+      else classifyFailure('کارها', tskRes.reason);
+
+      if (shRes.status === 'fulfilled') {
+        setShipments(shRes.value);
+        setSelectedShipId((prev) => prev || shRes.value[0]?.id || '');
+      } else classifyFailure('ارسال', shRes.reason, 'shipping');
+
+      if (consRes.status === 'fulfilled') {
+        setConsumables(consRes.value.filter((x: any) => x.status !== 'INACTIVE'));
+        setConsId((prev) => prev || consRes.value[0]?.id || '');
+      } else classifyFailure('مصرفی', consRes.reason, 'consumables');
+
+      if (trRes.status === 'fulfilled') setTransfers(trRes.value);
+      else classifyFailure('انتقال', trRes.reason, 'transfer');
+
+      setRestrictedSections(nextRestricted);
+      if (requiredFailures.length) {
+        setLoadError(requiredFailures[0]);
+        setOnline(!sawNetworkError);
+      } else {
+        setLoadError('');
+        setOnline(true);
+      }
+    } catch (err) {
+      setLoadError(translateOperationalError(err));
+      setOnline(!(err instanceof TypeError));
+    } finally {
+      setLoadingData(false);
     }
   }, [api, ensureSession, selectedRole, token]);
 
@@ -188,6 +277,18 @@ export function PDAApp() {
     loadAll();
   }, [loadAll]);
 
+  useEffect(() => {
+    let active = true;
+    setQueue([]);
+    try {
+      if (sessionStorage.getItem('storemesh_pda_offline_queue')) {
+        setNotice({ tone: 'warn', text: 'صف قدیمی بدون هویت باقی مانده است؛ برای جلوگیری از ارسال با حساب اشتباه به صورت خودکار منتقل نمی‌شود.' });
+      }
+    } catch { /* IndexedDB errors are reported separately. */ }
+    if (queueScope) loadQueue(queueScope).then(items => { if (active) setQueue(items); }).catch(error => { if (active) setNotice({ tone: 'error', text: translateOperationalError(error) }); });
+    return () => { active = false; };
+  }, [queueScope]);
+
   if (!token) {
     return <PDALogin />;
   }
@@ -195,13 +296,14 @@ export function PDAApp() {
   const roles = claims.roles?.length ? claims.roles : ['OPERATOR'];
   if (!selectedRole) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0d2b24] p-4" dir="rtl">
-        <div className="w-full max-w-sm overflow-hidden rounded-3xl border border-[#1d4f40] bg-[#f4f7f5] shadow-2xl">
-          <div className="bg-[#0f382f] px-5 py-4 text-white">
-            <div className="text-[11px] text-[#adc8bf]">STOREMESH PDA</div>
-            <h1 className="text-[18px] font-extrabold">انتخاب نقش عملیاتی</h1>
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[#f4f7f5] sm:bg-[#0d2b24] sm:p-4" dir="rtl">
+        <div className="flex min-h-[100dvh] w-full flex-col overflow-hidden bg-[#f4f7f5] sm:min-h-0 sm:h-[750px] sm:max-w-sm sm:rounded-3xl sm:border sm:border-[#1d4f40] sm:shadow-2xl">
+          <div className="shrink-0 bg-[#0f382f] px-5 py-4 text-white">
+            <div className="text-[11px] text-[#adc8bf]">TSTOCK PDA</div>
+            <h1 className="text-[18px] font-extrabold">انتخاب نقش</h1>
           </div>
-          <div className="space-y-3 p-4">
+          <div className="flex-1 space-y-3 overflow-auto p-4">
+            {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
             <p className="text-[12px] text-[#718079]">نقش خود را برای این شیفت انتخاب کنید:</p>
             {roles.map((r) => (
               <button
@@ -240,19 +342,26 @@ export function PDAApp() {
   ) => {
     setBusy(true);
     setNotice(null);
+    const idempotencyKey = newIdempotencyKey();
+    const initiatingToken = token;
     try {
-      await api.request(path, { method, body });
-      setNotice({ tone: 'success', text: successMsg });
-      await loadAll();
-    } catch (err: any) {
-      if (!navigator.onLine || err?.name === 'TypeError') {
-        const next = enqueueMutation(label, method, path, body);
-        setQueue(next);
+      const queued = await enqueueMutation(queueScope, label, method, path, body, idempotencyKey);
+      setQueue(queued);
+      if (!navigator.onLine) {
         setOnline(false);
-        setNotice({ tone: 'warn', text: `اتصال قطع است؛ عملیات «${label}» در صف آفلاین ذخیره شد.` });
-      } else {
-        setNotice({ tone: 'error', text: translateOperationalError(err) });
+        setNotice({ tone: 'warn', text: `اتصال قطع است؛ عملیات «${label}» در صف ذخیره شد و هنوز ثبت نشده است.` });
+        return;
       }
+      const result = await flushQueue(api, queueScope, claims.site || '', () => activeToken.current === initiatingToken && !!claims.exp && claims.exp * 1000 > Date.now());
+      setQueue(result.remaining);
+      if (result.remaining.some(item => item.idempotencyKey === idempotencyKey)) {
+        setNotice({ tone: 'warn', text: 'عملیات در صف باقی مانده و هنوز ثبت نشده است.' });
+      } else {
+        setNotice({ tone: 'success', text: successMsg });
+        await loadAll();
+      }
+    } catch (error) {
+      setNotice({ tone: 'error', text: translateOperationalError(error) });
     } finally {
       setBusy(false);
     }
@@ -307,8 +416,8 @@ export function PDAApp() {
   const totalInvKg = inventory.reduce((sum, b) => sum + Number(b.weightKg || 0), 0);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0d2b24] sm:p-4" dir="rtl">
-      <div className="flex h-screen w-full flex-col overflow-hidden bg-[#f4f7f5] sm:h-[750px] sm:max-w-sm sm:rounded-3xl sm:border sm:border-[#1d4f40] sm:shadow-2xl">
+    <div className="flex min-h-[100dvh] items-center justify-center bg-[#f4f7f5] sm:bg-[#0d2b24] sm:p-4" dir="rtl">
+      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#f4f7f5] sm:h-[750px] sm:max-w-sm sm:rounded-3xl sm:border sm:border-[#1d4f40] sm:shadow-2xl">
         <header className="shrink-0 bg-[#0f382f] px-5 py-4 text-white">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -326,6 +435,24 @@ export function PDAApp() {
         </header>
 
         <main className="flex-1 space-y-3 overflow-auto p-4">
+          {loadingData && (
+            <div className="rounded-xl border border-[#d8e4df] bg-white px-3 py-2 text-center text-[11px] font-bold text-[#176b50]">
+              در حال دریافت داده زنده از سرور...
+            </div>
+          )}
+          {loadError && (
+            <NoticeBanner tone="error">
+              <div className="flex items-center justify-between gap-2">
+                <span>خطا در بارگذاری داده از سرور: {loadError}</span>
+                <button type="button" onClick={() => void loadAll()} className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#a43838]">
+                  تلاش مجدد
+                </button>
+              </div>
+            </NoticeBanner>
+          )}
+          {restrictedSections[screen] && (
+            <NoticeBanner tone="warn">دسترسی این نقش به بخش «{pdaScreenHeader[screen].title}» محدود شده است (403).</NoticeBanner>
+          )}
           {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
 
           {screen === 'scan' && (
@@ -585,30 +712,49 @@ export function PDAApp() {
 
           {screen === 'queue' && (
             <div className="space-y-3">
-              <Card className="flex items-center justify-between p-3.5 text-[12px]">
+              <Card variant="pda" className="flex items-center justify-between p-3.5 text-[12px]">
                 <div>
-                  <div className="text-[#718079]">در انتظار همگام‌سازی</div>
-                  <b className="font-mono text-[20px]">{faKg(queue.length)}</b>
+                  <div className="text-[11px] text-[#718079]">وضعیت اتصال</div>
+                  <b className={`text-[14px] ${online ? 'text-[#16825b]' : 'text-[#c64545]'}`}>
+                    {online ? 'آنلاین' : 'آفلاین'}
+                  </b>
+                </div>
+                <div className="text-center">
+                  <div className="text-[11px] text-[#718079]">رکوردهای در انتظار</div>
+                  <b className="font-mono text-[20px] text-[#18302a]">{faKg(queue.length)}</b>
                 </div>
                 <ActionButton
                   disabled={busy || queue.length === 0}
                   onClick={async () => {
                     setBusy(true);
-                    const res = await flushQueue(api);
-                    setQueue(res.remaining);
-                    setBusy(false);
-                    setNotice({ tone: res.failed ? 'warn' : 'success', text: `${res.sent} مورد ارسال شد، ${res.failed} مورد باقی ماند.` });
-                    await loadAll();
+                    try {
+                      const initiatingToken = token;
+                      const res = await flushQueue(api, queueScope, claims.site || '', () => activeToken.current === initiatingToken && !!claims.exp && claims.exp * 1000 > Date.now());
+                      setQueue(res.remaining);
+                      setNotice({ tone: res.failed ? 'warn' : 'success', text: `${res.sent} مورد ارسال شد، ${res.remaining.length} مورد باقی ماند.` });
+                      await loadAll();
+                    } catch (error) {
+                      setNotice({ tone: 'error', text: translateOperationalError(error) });
+                    } finally { setBusy(false); }
                   }}
                 >
-                  همگام‌سازی همه
+                  همگام‌سازی
                 </ActionButton>
               </Card>
               {queue.length === 0 ? <EmptyState>صف آفلاین خالی است.</EmptyState> : queue.map((q) => (
-                <Card key={q.id} className="p-3 text-[12px]">
-                  <div className="flex justify-between">
+                <Card variant="pda" key={q.id} className="p-3 text-[12px]">
+                  <div className="flex items-center justify-between gap-2">
                     <b>{q.label}</b>
-                    <button type="button" onClick={() => setQueue(removeQueued(q.id))} className="text-[11px] font-bold text-[#b84242]">حذف</button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label="حذف"
+                      title="حذف"
+                      onClick={async () => { try { setQueue(await removeQueued(queueScope, q.id)); } catch (error) { setNotice({ tone: 'error', text: translateOperationalError(error) }); } }}
+                      className="text-[#b84242] hover:text-[#8f2d2d]"
+                    >
+                      <TrashIcon size={15} />
+                    </button>
                   </div>
                   <div className="mt-1 text-[11px] text-[#718079]">{dtTehran(q.createdAt)}</div>
                   {q.lastError && <div className="mt-1 text-[11px] text-[#b84242]">{q.lastError}</div>}

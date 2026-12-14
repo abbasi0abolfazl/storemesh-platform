@@ -34,7 +34,7 @@ import {
 import { getActiveSidebarSection, SIDEBAR_SECTIONS, WEB_SCREEN_LABELS, type WebScreen } from './webNav';
 
 function WebLogin() {
-  const { login } = useAuth();
+  const { login, deviceId, setDeviceId } = useAuth();
   const showLocalHint = isLocalTestHost();
   const [username, setUsername] = useState(showLocalHint ? 'admin' : '');
   const [password, setPassword] = useState(showLocalHint ? 'storemesh-demo' : '');
@@ -62,12 +62,23 @@ function WebLogin() {
             <TsMark className="h-full w-full" />
           </div>
           <div>
-            <div className="text-[11px] font-bold tracking-wider text-[#176b50]">STOREMESH PLATFORM</div>
+            <div className="text-[11px] font-bold tracking-wider text-[#176b50]">TSTOCK PLATFORM</div>
             <h1 className="text-[18px] font-extrabold text-[#17342d]">ورود به مرکز عملیات وب</h1>
           </div>
         </div>
         {error && <div className="mb-3"><NoticeBanner tone="error">{error}</NoticeBanner></div>}
         <form onSubmit={handleSubmit} className="space-y-3">
+          <label className="block text-[12px] font-bold text-[#3a554c]">
+            کد دستگاه ثبت‌شده
+            <input
+              value={deviceId}
+              onChange={(e) => setDeviceId(e.target.value)}
+              required
+              placeholder="مثال: LOCAL-WEB-01"
+              dir="ltr"
+              className="mt-1 h-10 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 font-mono text-[12px]"
+            />
+          </label>
           <label className="block text-[12px] font-bold text-[#3a554c]">
             نام کاربری
             <input

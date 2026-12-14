@@ -28,3 +28,30 @@ jobs:
         run: npm audit --audit-level=high
       - name: Build prototype
         run: npm run build
+
+  react-clients:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/react-clients
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/react-clients/pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm run typecheck
+      - name: Build independent Terminal, Web, and PDA targets
+        run: pnpm run build:all
+      - name: Run operational React client tests
+        run: pnpm test
+      - name: Verify reviewed UI parity baseline
+        working-directory: .
+        run: python3 scripts/check-ui-parity.py

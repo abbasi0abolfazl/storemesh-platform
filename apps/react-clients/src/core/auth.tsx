@@ -19,15 +19,20 @@ function readStoredToken(storageKey: string): string {
   }
 }
 
-function readOrCreateDeviceId(): string {
+function readConfiguredDeviceId(defaultDeviceId = ''): string {
   try {
-    const existing = localStorage.getItem(DEVICE_KEY);
+    if (typeof window !== 'undefined' && window.location?.search) {
+      const fromQuery = new URLSearchParams(window.location.search).get('device')?.trim();
+      if (fromQuery) {
+        localStorage.setItem(DEVICE_KEY, fromQuery);
+        return fromQuery;
+      }
+    }
+    const existing = (localStorage.getItem(DEVICE_KEY) || '').trim();
     if (existing) return existing;
-    const created = `RPI-TERM-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-    localStorage.setItem(DEVICE_KEY, created);
-    return created;
+    return defaultDeviceId.trim();
   } catch {
-    return 'RPI-TERM-IRAN-01';
+    return defaultDeviceId.trim();
   }
 }
 
@@ -35,6 +40,7 @@ export interface AuthContextValue {
   token: string;
   claims: JwtClaims;
   deviceId: string;
+  setDeviceId: (next: string) => void;
   sessionId: string;
   selectedRole: string | null;
   activeStation: string;
@@ -53,12 +59,14 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({
   children,
   storageKey = DEFAULT_TOKEN_KEY,
+  defaultDeviceId = '',
 }: {
   children: React.ReactNode;
   storageKey?: string;
+  defaultDeviceId?: string;
 }) {
   const [token, setToken] = useState<string>(() => readStoredToken(storageKey));
-  const [deviceId] = useState<string>(() => readOrCreateDeviceId());
+  const [deviceId, setDeviceIdState] = useState<string>(() => readConfiguredDeviceId(defaultDeviceId));
   const [sessionId, setSessionId] = useState<string>('');
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [activeStation, setActiveStationState] = useState<string>('');
@@ -80,6 +88,20 @@ export function AuthProvider({
       // ignore storage errors
     }
   }, [storageKey]);
+
+  const setDeviceId = useCallback((next: string) => {
+    const clean = String(next || '').trim();
+    setDeviceIdState(clean);
+    sessionIdRef.current = '';
+    setSessionId('');
+    lastVerifiedAtRef.current = 0;
+    try {
+      if (clean) localStorage.setItem(DEVICE_KEY, clean);
+      else localStorage.removeItem(DEVICE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const logout = useCallback(() => {
     persistToken('');
@@ -109,14 +131,22 @@ export function AuthProvider({
   const claims = useMemo(() => decodeJwtClaims(token), [token]);
 
   const login = useCallback(async (username: string, password: string) => {
-    const res = await api.login(username.trim(), password, deviceId);
+    const cleanDevice = deviceId.trim();
+    const res = await api.login(username.trim(), password, cleanDevice);
+    if (cleanDevice) {
+      try { localStorage.setItem(DEVICE_KEY, cleanDevice); } catch { /* ignore */ }
+    }
     persistToken(res.token);
     setSessionId('');
     sessionIdRef.current = '';
   }, [api, deviceId, persistToken]);
 
   const loginBadge = useCallback(async (badgeCode: string, pin: string) => {
-    const res = await api.loginBadge(badgeCode.trim(), pin, deviceId);
+    const cleanDevice = deviceId.trim();
+    const res = await api.loginBadge(badgeCode.trim(), pin, cleanDevice);
+    if (cleanDevice) {
+      try { localStorage.setItem(DEVICE_KEY, cleanDevice); } catch { /* ignore */ }
+    }
     persistToken(res.token);
     setSessionId('');
     sessionIdRef.current = '';
@@ -145,22 +175,22 @@ export function AuthProvider({
       const desiredStation = (stationOverride !== undefined ? stationOverride : activeStationRef.current) || '';
       const sessions = await api.listSessions();
 
-      const devices = await api.devices().catch(() => []);
-      const activeTerminal =
-        devices.find(
-          (d: any) =>
-            d.code === deviceId &&
-            d.status === 'ACTIVE' &&
-            (!d.assignedStation || !desiredStation || d.assignedStation === desiredStation),
-        ) ||
-        (desiredStation
-          ? devices.find((d: any) => d.type === 'TERMINAL' && d.status === 'ACTIVE' && d.assignedStation === desiredStation)
-          : null) ||
-        devices.find((d: any) => d.type === 'TERMINAL' && d.status === 'ACTIVE' && !d.assignedStation) ||
-        devices.find((d: any) => d.type === 'TERMINAL' && d.status === 'ACTIVE') ||
-        devices.find((d: any) => d.status === 'ACTIVE');
-      const resolvedDeviceId = activeTerminal?.code || deviceId;
-      const resolvedStation = activeTerminal?.assignedStation || desiredStation || resolvedDeviceId;
+      const devices = await api.devices();
+      const targetDeviceCode = (claims.deviceId || deviceId || '').trim();
+      if (!targetDeviceCode) {
+        throw new Error('کد دستگاه ثبت‌شده تنظیم نشده است؛ پیش از ورود کد دستگاه را وارد کنید');
+      }
+      const activeTerminal = devices.find(
+        (d: any) =>
+          d.code === targetDeviceCode &&
+          d.status === 'ACTIVE' &&
+          (!d.assignedStation || !desiredStation || d.assignedStation === desiredStation),
+      );
+      if (!activeTerminal) {
+        throw new Error(`دستگاه ثبت‌شده و فعال (${targetDeviceCode}) برای این ایستگاه یافت نشد`);
+      }
+      const resolvedDeviceId = activeTerminal.code;
+      const resolvedStation = activeTerminal.assignedStation || desiredStation || resolvedDeviceId;
 
       if (sessionIdRef.current && roleOverride === undefined && stationOverride === undefined) {
         const current = sessions.find((s: any) => s.id === sessionIdRef.current);
@@ -222,6 +252,7 @@ export function AuthProvider({
     token,
     claims,
     deviceId,
+    setDeviceId,
     sessionId,
     selectedRole,
     activeStation,
@@ -233,7 +264,7 @@ export function AuthProvider({
     setSelectedRole,
     setActiveStation,
     ensureSession,
-  }), [token, claims, deviceId, sessionId, selectedRole, activeStation, api, login, loginBadge, changePassword, logout, setActiveStation, ensureSession]);
+  }), [token, claims, deviceId, setDeviceId, sessionId, selectedRole, activeStation, api, login, loginBadge, changePassword, logout, setActiveStation, ensureSession]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

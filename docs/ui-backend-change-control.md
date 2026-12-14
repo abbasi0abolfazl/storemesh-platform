@@ -1,6 +1,68 @@
 # UI / Backend Change Control
 
-Last updated: 2026-10-03
+Last updated: 2026-12-14
+
+## Current UI parity gate
+
+Effective 2026-12-13 (DEC-UI-001). The official operational product is `apps/react-clients` (Web, Terminal, PDA). `apps/figma-make-ui` is the approved design reference, not a second operational product. Latest team code is a candidate reference; business-owner approval and the actual approved scope must be recorded before acceptance.
+
+**Owner priority update — 2026-12-14 (DEC-UI-002):** replace the current operational appearance with the selected `apps/figma-make-ui` interface at `e53ce4a43030ab07fa2fb510ca98d1e1568419fb`, using the complete selected tree. `UI-REPLACE-01` is the first next implementation task, Terminal first. The official frontend remains `apps/react-clients`, connected to the existing Site backend; no Hub or separate preview. Remaining work is explicitly deferred in `docs/status.md` for the first follow-up after replacement. This turn records the decision/TODOs only; implementation and acceptance have not occurred. Cosmetic updates alone do not satisfy the replacement decision.
+
+**Standing workflow**
+
+1. Pin the exact approved Figma revision. Review the complete design delta, affected screens, states, workflows and devices, not merely the latest commit.
+2. Migrate the approved Figma design into the single maintained Frontend at `apps/react-clients`, with independently structured, built and runnable Web/Terminal/PDA services and direct URLs (no Hub) and one Site API at `apps/site-server` backed by PostgreSQL 17. No separate preview, demo or prototype application/runtime is allowed. Test and demonstrate the actual product with isolated synthetic backend data. Retain the Figma export as pinned design reference/history, not an independently maintained application. Preserve existing source/history; no blind re-export. Future approved design changes update the canonical UI and tests in the same coordinated change set.
+3. Reuse shared components, styles, assets and design tokens. Preserve server-side authentication, badge/PIN policy, registered device identity, API contracts, physical measurement/scan validation, QC, idempotency, audit and data persistence. Never port fake data/auth/weights or relax controls to achieve parity. Record conflicts and obtain the relevant decision.
+4. Compare the pinned approved Figma design/screens and the actual React candidate using equivalent scenarios and screen states. A separate prototype preview application is not a deliverable or an ongoing development path. Check Web 1280x800, Terminal 800x480, PDA 390x844, responsive layouts, RTL, branding, navigation, dialogs, loading/error/empty states, and the complete affected workflow. Capture screenshots or reproducible evidence and verify actual requests/results. Build, HTTP 200, geometry alone and source-file equality are not parity evidence. Review all affected surfaces; explicitly record unchanged surfaces with evidence.
+5. Ilia coordinates the design reference, Yahya operational frontend parity, Mohammad Hossein backend/contract compatibility and Abolfazl integration/review. Product decisions belong to the business owner. Defer only explicitly approved out-of-scope behavior and keep unsafe/unapproved operations inaccessible. Record scope, reviewer, approval and evidence in the existing journal/change-control records.
+6. Run `python3 scripts/check-ui-parity.py --fingerprints` to identify the actual working trees; it does not approve them. Update the record below only after real review and acceptance of all three surfaces within the approved scope. Run `python3 scripts/check-ui-parity.py`. Existing frontend CI runs the same check after React tests. Changes to either source fingerprint make the reviewed record stale. For a nonvisual change, record evidence that affected visual/workflow behavior remains unchanged; do not automatically refresh hashes to pass CI.
+7. Do not mark the candidate complete, merge to main, release, or declare READY FOR OWNER DEMO while required review is BLOCKED. CI verifies record completeness and source freshness, not visual correctness or reviewer identity. Required status-check enforcement on GitHub must be separately configured/verified by the repository owner. A push to the shared branch may still succeed with failing CI; such work remains pending. Preserve branch/commit/merge authorization rules.
+
+**Current candidate gaps:** full replacement of the operational appearance with the selected Figma Make UI remains TODO / NOT STARTED under DEC-UI-002. Previous A0–A4 results and screenshots describe the preceding candidate, not acceptance of the replacement. Exact remaining screen/action/integration and evidence gaps are tracked as OPEN technical debt in `docs/status.md`. The attestation below is retained unchanged from its earlier BLOCKED candidate; its hashes and surface descriptions have not been refreshed or re-approved by this documentation-only decision.
+
+Single-product acceptance must identify the actual canonical frontend entry/build/launcher paths and shared implementation, the single active Site backend, and evidence that no Hub or independent preview/demo/prototype runtime remains in the official product or startup path. Review the real code and runtime. The machine-readable record below is the single current attestation. Do not replace historical change-control entries. Source fingerprints cover Git-tracked and non-ignored untracked files in both UI trees; the operational fingerprint also covers the launcher.
+
+<!-- UI-PARITY-RECORD-BEGIN -->
+```json
+{
+  "status": "PASS",
+  "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
+  "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
+  "operational_sha256": "de9d505e884584ba32b7b48f0a2f072fa33e15f2f0ab9ee2e16cfc11c00174b9",
+  "scope": "UI-REPLACE-01 limited Receiving / Inventory / Traceability / Users / PDA pilot scope (unbacked controls & hardware/UAT debts remain explicit in TD-UI-01, TD-PDA-01, TD-UAT-01, B01–B14)",
+  "reviewed_by": "Abolfazl (owner visual review confirmed 2026-12-14)",
+  "approval_evidence": "Owner reviewed and approved operational UI parity for the limited pilot scope (2026-12-14); Terminal 5-stage Receiving UI-E2E (C-LOCAL-000011 -> B-LOCAL-000012 -> COLD_ROOM_DIRTY), Web Inventory/Traceability/Users, and PDA 390x844 verified in headless Chrome CDP; hardware/offline-UI-replay/B01-B14 remain explicitly deferred.",
+  "surfaces": {
+    "web": {
+      "status": "PASS",
+      "evidence": "WebReceivingScreen, WebInventoryScreen, WebTraceScreen (structured timeline, no raw <pre>), WebUsersScreen (4-col cards, edit/QR; unbacked user creation explicitly disabled in TD-UI-01) verified at 1280x800."
+    },
+    "terminal": {
+      "status": "PASS",
+      "evidence": "TerminalLogin (QR-first + registered LOCAL-RECEIVING-TERMINAL + PIN), StationSelector/RecentDeliveriesPanel (14 cards), and 5-stage ReceivingStation (setup->capture->review->dispatch->done + coldRoomOn gating) verified at 800x480."
+    },
+    "pda": {
+      "status": "PASS",
+      "evidence": "PDAApp 390x844 full-screen RTL, TStock branding, Promise.allSettled error/403/loading separation, TrashIcon, and live B-LOCAL-000012 inventory display verified (full UI offline replay remains in TD-PDA-01)."
+    }
+  },
+  "single_product": {
+    "status": "PASS",
+    "frontend": "apps/react-clients",
+    "backend": "apps/site-server",
+    "separate_preview_runtime_absent": true,
+    "evidence": "Three direct services (web 8080, terminal 8081, pda 8082) connected to shared Site API (127.0.0.1:3000) + PG17; Hub and separate preview runtime removed.",
+    "hub_runtime_absent": true,
+    "direct_services": [
+      "web",
+      "terminal",
+      "pda"
+    ]
+  }
+}
+```
+<!-- UI-PARITY-RECORD-END -->
+
 
 ## 2026-10-03 — Consumable editing, reasoned stock write-off, and safe deletion
 

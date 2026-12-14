@@ -2,7 +2,7 @@
 
 مخزن: https://github.com/abbasi0abolfazl/storemesh-platform
 
-شاخه مجاز اعضای تیم: `team/development`. ایلیا مسئول UI/UX، یحیی frontend، محمدحسین backend و modularization و ابوالفضل مسئول معماری، زیرساخت، یکپارچه‌سازی، مدیریت مخزن و تأیید نهایی است. ساخت شاخه جدید برای اعضای عادی و عامل‌هایشان مجاز نیست؛ تنها ساخت شاخه محلی tracking برای شاخه موجود تیم در صورت نیاز مجاز است. ابوالفضل شاخه‌های زیرساخت و یکپارچه‌سازی مجاز را مدیریت می‌کند.
+سیاست دائمی مخزن دقیقاً دو شاخه است: `main` برای نسخه Stable و `team/development` برای تمام توسعه و یکپارچه‌سازی. اعضا و عامل‌ها فقط روی شاخه موجود `team/development` کار می‌کنند؛ هیچ شاخه Feature/Fix/Integration/Infrastructure تازه‌ای نسازید. شاخه‌های قدیمی فقط تا پایان انتقال کنترل‌شده منابع گذار هستند. `main` در دو تحویل جاری بدون تغییر و بدون Merge باقی می‌ماند. ایلیا مسئول طراحی، یحیی پیاده‌سازی Frontend، محمدحسین Backend/Contracts و ابوالفضل معماری، Integration، Release و Repository Cleanup است. جزئیات در [Skill تیم](../.agents/skills/storemesh-team-development/SKILL.md) آمده است.
 
 ## دریافت و اجرا
 
@@ -12,18 +12,26 @@
 git clone --single-branch --branch team/development https://github.com/abbasi0abolfazl/storemesh-platform.git
 cd storemesh-platform
 git status --short --branch
-git pull --ff-only
-cd apps/figma-make-ui
+git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+python3 .agents/skills/storemesh-team-development/scripts/preflight.py --mode contributor --verify-remote
+# If preflight confirms a clean, strictly-behind team/development checkout:
+git pull --ff-only origin team/development
+python3 .agents/skills/storemesh-team-development/scripts/preflight.py --mode contributor --verify-remote
 node --version
-npm ci --include=optional
-npm run dev -- --host 127.0.0.1 --port 8443
+cd apps/react-clients
+pnpm install --frozen-lockfile
+cd ../..
+node scripts/dev.mjs setup
+node scripts/dev.mjs start
+node scripts/dev.mjs seed
+node launcher.mjs
 ```
 
-Node.js 22 و npm لازم است. نشانی محلی نمایش داده‌شده در ترمینال را باز کنید. داده‌های نمونه و سخت‌افزار شبیه‌سازی‌شده عملیاتی نیستند. ریشه پروژه شامل `apps/` برای رابط‌ها و سرورها، `packages/contracts/` برای قراردادها، `infrastructure/` برای پیکربندی و `docs/` برای مستندات است. برای build از `npm run build` در همان پوشه استفاده کنید. آزمون‌های متناسب با تغییر و معیارهای PostgreSQL، قرارداد، امنیت و مرورگر در [مشارکت](../CONTRIBUTING.md) و [خط مبنا](project-baseline.md) آمده‌اند.
+Node.js 22، pnpm و Docker Compose لازم‌اند. برای محیط تک‌سایت و حفظ Volume، [راهنمای محلی](local-development.md) را بخوانید. ورودی‌های مستقیم Web روی localhost:8080، Terminal روی localhost:8081 و PDA روی localhost:8082 هستند؛ Hub حذف می‌شود. هر سرویس ساختار و build/اجرای مستقل دارد و از همان سورس Frontend و Site Backend واقعی با داده آزمایشی استفاده می‌کند. برای اجرای فقط یک سرویس از node launcher.mjs --client=web (یا terminal/pda) استفاده کنید. Figma مرجع اصلی طراحی است؛ export آن فقط مرجع و تاریخچه است. هیچ Preview/Demo مستقل توسعه یا اجرا نمی‌شود. Build از apps/react-clients با pnpm run build:all انجام می‌شود. هیچ داده مشتری وارد محیط آزمایش نشود؛ آزمون‌ها مطابق [مشارکت](../CONTRIBUTING.md) و [خط مبنا](project-baseline.md). این مسیر پس از انتشار مجاز candidate جدید مبنای onboarding تیم است.
 
 ## روند همکاری
 
-در ابزار کدنویسی مسیر clone جدید و شاخه `team/development` را انتخاب کنید. پیش از شروع، وضعیت و تغییرات موجود را بررسی کنید؛ تنها اگر کار محلی مانع نیست `git pull --ff-only` اجرا کنید. محدوده و فایل‌های مشترک را با ابوالفضل هماهنگ کنید. پس از کار، `git status` و `git diff` را بررسی و آزمون‌های مربوط را اجرا کنید. پس از تأیید خودتان:
+در محیط جدید، فقط شاخه موجود `team/development` را clone کنید و ref پایدار `main` را نیز برای preflight به‌صورت tracking دریافت کنید. پیش از هر Pull، Skill و preflight با `--verify-remote` را اجرا کنید؛ فقط اگر Working Tree تمیز و شاخه صرفاً عقب‌مانده بود fast-forward مجاز است. در checkout موجود یا Worktree دارای تغییر قبلی، هیچ Pull/Switch/Overwrite خودکار انجام ندهید. هماهنگی فایل‌های مشترک با ابوالفضل الزامی است. Commit/Push فقط با مجوز صریح و روی `team/development` مجاز است؛ به `main` مستقیم push نکنید.
 
 ```bash
 git add <reviewed-files>
@@ -45,3 +53,19 @@ git push origin team/development
 ## Skill تیم
 
 در عامل پشتیبان Skill، `$storemesh-team-development` را فراخوانی کنید. دستورها و بررسی فقط‌خواندنی در [راهنمای Skill](../.agents/skills/storemesh-team-development/SKILL.md) آمده است. Skill جایگزین کنترل دسترسی GitHub نیست.
+
+## اولویت فعال — 2026-12-13
+
+[نقشه راه پایلوت](roadmap.md) و DEC-MVP-001 را بخوانید. قاعده دائمی DEC-UI-001 و [گیت تطابق رابط](ui-backend-change-control.md#current-ui-parity-gate) برای همه اعضا الزامی است: ایلیا مرجع و تغییرات طراحی را مشخص می‌کند؛ یحیی تغییرات رابط رسمی React را تطبیق می‌دهد؛ محمدحسین سازگاری قرارداد و منطق واقعی را بررسی می‌کند؛ ابوالفضل تطابق و شواهد را پیش از پذیرش بازبینی می‌کند. هیچ تغییر Figma صرفاً با Build یا Commit موفق، تحویل عملیاتی محسوب نمی‌شود. پیش از اعلام تکمیل، `python3 scripts/check-ui-parity.py` را از ریشه مخزن اجرا کنید. محل توسعه و یکپارچه‌سازی فعال تیم صرفاً `team/development` است و `main` برای نسخه Stable دست‌نخورده می‌ماند (شاخه تاریخی `integration/mvp-consolidation` صرفاً منبع انتقال قبلی بوده و برای اعضای عادی مجاز نیست). کارهای خارج از محدوده پایلوت به Backlog پس از بازخورد منتقل شوند و تغییر فایل مشترک با مسئول آن هماهنگ شود. این دستور، مجوز Commit/Push/Merge/Deploy یا تغییر قواعد کسب‌وکار نیست.
+
+**قاعده مشترک UI:** ایلیا طراحی مصوب را مشخص می‌کند و ایلیا/یحیی تغییر UI را مستقیماً در `apps/react-clients` با هماهنگی محمدحسین انجام می‌دهند. یک Frontend و یک Backend، بدون پیش‌نمایش مستقل. تغییر طراحی همراه پیاده‌سازی و آزمون همان تغییر است. این سیاست در candidate فعال است و هنوز روی شاخه تیم منتشر نشده است.
+
+## اجرای Antigravity
+
+برای مسیر یکپارچه‌سازی مالک، در محیط مجاز MVP روی Debian فرمان native زیر را در کادر گفت‌وگوی Antigravity وارد کنید (نه در shell):
+
+```text
+/goal Complete MVP-02 single Frontend/Backend migration, Figma parity and Pre-UAT under DEC-UI-001, docs/roadmap.md and docs/status.md. No separate preview runtime. Reuse existing code/evidence; return READY FOR OWNER DEMO only after actual gates pass, or BLOCKED with the exact remaining blocker. No commit, push, merge or deployment without approval.
+```
+
+برای آزمون رابط candidate در حال اجرا، /browser را با گردش مشخص و معیار پایان استفاده کنید. /plan فقط در صورت ابهام واقعی و /boost فقط برای نقص دشوار بازتولیدشده (در صورت پشتیبانی نسخه)؛ از برنامه‌ریزی و عامل‌های موازی غیرضروری پرهیز کنید. دستورهای فوق سیاست شاخه اعضای عادی را تغییر نمی‌دهند. [مرجع رسمی](https://antigravity.google/docs/slash-commands/).

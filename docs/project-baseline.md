@@ -6,7 +6,7 @@ This baseline records the decisions supplied by the project owner on 2026-12-09.
 
 Company management has approved the business requirements and project documentation, as confirmed by the project owner. The complete [Anbarsys specification](anbarsys-spec.md), including normative Addendum 01 and later recorded decisions, is retained. Read it together with the dated [UI/backend change record](ui-backend-change-control.md), [domain rules](domain-rules.md), [architecture](architecture.md), and applicable [fix requests](fix-requests/README.md). Individual entries marked proposal or UI-only are not automatically backend decisions. Audit and review files are historical evidence, not proof of current implementation or acceptance.
 
-Both approved references are for `apps/figma-make-ui`: the original visual reference is commit `9abc305ed808e31a928cf35f313ebcb53d19004b` (tree `60fe892d288b824a39f3f5e7b2d3e45cb6bd0e68`); the modular UI reference is commit `e4b36181e794adb3c26f1628a4bd81d62c6438f1` (tree `d8327197924153b61aca5df4271826e833336c54`). Both commits and trees were verified locally. The modular commit is the local `integration/ui-backend` branch tip and is not an ancestor of local `main` at inspection; the baseline checkout is based on `main` and has the original UI tree, not the modular tree. These references identify approved designs, not proof that either implementation has passed current validation. Existing UI workflows are approved subject to minor corrections. Future UI development is directly in source code. Stabilize the UI before backend integration.
+Both approved references are for `apps/figma-make-ui`: the original visual reference is commit `9abc305ed808e31a928cf35f313ebcb53d19004b` (tree `60fe892d288b824a39f3f5e7b2d3e45cb6bd0e68`); the modular UI reference is commit `e4b36181e794adb3c26f1628a4bd81d62c6438f1` (tree `d8327197924153b61aca5df4271826e833336c54`). Both commits and trees were verified locally. The modular commit is the local `integration/ui-backend` branch tip and is not an ancestor of local `main` at inspection; the baseline checkout is based on `main` and has the original UI tree, not the modular tree. These references identify approved designs, not proof that either implementation has passed current validation. Existing UI workflows are approved subject to minor corrections. Future UI development is directly in source code. Under DEC-MVP-001, integration-first pilot delivery supersedes the earlier UI-first execution order; verify UI and Backend together within the restricted pilot workflow.
 
 ### Source fingerprints
 
@@ -31,19 +31,23 @@ Comparison on 2026-12-09 with accessible `mohaeri/storemesh-platform` HEAD `6001
 
 ## Status and priorities
 
-The approved UI is a prototype: its browser-local data and simulated equipment are not operational integration. Web, Terminal, PDA, site server, Cloud and contracts exist, but end-to-end operational readiness is not established by visual approval or historical test reports. First preserve and stabilize the approved UI with minor corrections; then plan and implement backend integration against approved rules and contracts. Reassess the [roadmap](roadmap.md) against the current tree before assigning work; its ordering does not override this sequence.
+The approved UI is a prototype: its browser-local data and simulated equipment are not operational integration. Web, Terminal, PDA, site server, Cloud and contracts exist, but end-to-end operational readiness is not established by visual approval or historical test reports. Preserve the approved UI and integrate the existing code against approved rules and contracts. The current [active pilot roadmap](roadmap.md) defines the restricted execution order under DEC-MVP-001. The previous priorities are historical; production acceptance and all applicable engineering requirements remain unchanged.
 
 ## Questions and discrepancies
 
 - Specification section 13.12 says Version 1 UI language is English; the change record documents a Persian sidebar and existing project guidance requires RTL. Confirm the intended language and locale scope with management; do not silently rewrite the specification.
 - The change record distinguishes UI-only proposals and open UI/backend alignment from approved backend changes. Confirm the affected workflow rules before integrating them; visual/workflow approval does not by itself specify API or hardware behavior.
 - Several numbered requests appear in both `open/` and `done/`. The folder guide describes historical verification and superseded stubs; inspect each pair and verification evidence before treating it as open or complete. Files in `needs-decision/` currently include resolved notices despite the directory name; read their contents.
-- The roadmap describes phased integration differently from the newly confirmed UI-first sequence. This baseline records the current priority; review individual roadmap items and status before execution.
+- The historical roadmap and earlier UI-first sequence are retained as history. DEC-MVP-001 and the active pilot roadmap define current execution priority; review status before assigning work.
 - The deployment guide and existing launcher describe a unified local run, but `launcher.mjs` and `seed-all-data.mjs` refer to absent `workspace/storemesh-*` paths. Docker paths are also flagged for review in the architecture and roadmap. Verify and repair separately before relying on those instructions.
 
 ## Documentation change control
 
 Read the relevant specification, addenda, dated decisions and fix requests before changing behavior. Record the decision, decision maker, date, affected workflows, contracts, data and compatibility, and links to supporting evidence in the appropriate document and pull request. Preserve historical decisions and provenance; do not replace newer requirements with older copies. Escalate unresolved business questions to management and architecture/integration questions to Abolfazl. Coordinate UI/backend changes using the [change-control record](ui-backend-change-control.md); review documentation alongside code in the same change where applicable.
+
+## Active single-product baseline (DEC-UI-001)
+
+Figma remains the primary approved design/workflow authority. The current migration must leave one maintained executable Frontend, `apps/react-clients`, and one active Site Backend, `apps/site-server`, with PostgreSQL 17. No independent preview/demo/prototype runtime. Test and demonstrate the actual product with isolated synthetic data. Historical Figma code is retained only as a pinned design reference; the older prototype validation below documents the reference history, not the current development/startup path. The current acceptance gate requires actual source/build/launcher architecture evidence and visual/operational parity. See [UI change control](ui-backend-change-control.md#current-ui-parity-gate).
 
 ## Prototype validation
 
@@ -70,3 +74,7 @@ In addition to the applicable development baseline criteria, a production candid
 ## Team development policy (2026-12-10)
 
 Ordinary team members use only `team/development`; the owner controls integration and infrastructure branches. This supersedes earlier instructions to create individual feature branches. See [onboarding](instructure.md) and [decisions](desicion.md). Stable Development and Production Release remain distinct acceptance levels above.
+
+## Limited Operational Pilot (2026-12-13)
+
+DEC-MVP-001 establishes a distinct acceptance level for a controlled single-site user evaluation with synthetic data, real Site API/PostgreSQL and integrated React clients. See the [pilot roadmap and gates](roadmap.md). This is not a reduction of Phase 4 or Production gates and not authority to use live operational data or release to production. Open business decisions remain pending, pilot dependencies must be approved or kept inaccessible, and prototype simulation is never operational hardware evidence.

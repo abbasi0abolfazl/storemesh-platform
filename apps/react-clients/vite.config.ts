@@ -10,8 +10,12 @@ if (!validTargets.has(target)) {
 }
 
 export default defineConfig({
-  base: '/',
-  plugins: [react(), tailwindcss()],
+  base: './',
+  plugins: [react(), tailwindcss(), {
+    name: 'storemesh-dev-api-proxy',
+    apply: 'serve',
+    transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'storemesh-api-proxy', content: 'same-origin' }, injectTo: 'head' }],
+  }],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -25,7 +29,11 @@ export default defineConfig({
     },
   },
   server: {
-    host: '0.0.0.0',
+    host: '127.0.0.1',
+    proxy: Object.fromEntries(['/api', '/health', '/ready'].map(prefix => [prefix, {
+      target: `http://127.0.0.1:${process.env.SITE_PORT || process.env.STOREMESH_API_PORT || 3000}`,
+      changeOrigin: true,
+    }])),
     port: target === 'web' ? 8080 : target === 'pda' ? 8082 : 8081,
     strictPort: true,
   },

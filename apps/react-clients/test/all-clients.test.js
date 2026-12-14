@@ -79,3 +79,11 @@ test('apps/react-clients/Dockerfile is a multi-stage build supporting BUILD_TARG
   assert.match(dockerfile, /ARG BUILD_TARGET=/);
   assert.match(dockerfile, /FROM nginx:1\.29-alpine/);
 });
+
+
+test('the maintained frontend has exactly three direct product entry targets and no Hub', () => {
+  assert.equal(fs.existsSync(path.join(rootDir, 'hub.html')), false);
+  assert.equal(fs.existsSync(path.join(srcDir, 'hub')), false);
+  const build = fs.readFileSync(path.join(rootDir, 'scripts', 'build-target.mjs'), 'utf8');
+  assert.doesNotMatch(build, /['"]hub['"]/);
+});

@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "dev:terminal": "vite --port 8081",
-    "dev:web": "vite --port 8080",
-    "dev:pda": "vite --port 8082",
+    "dev:terminal": "BUILD_TARGET=terminal vite --port 8081 --open /terminal.html",
+    "dev:web": "BUILD_TARGET=web vite --port 8080 --open /web.html",
+    "dev:pda": "BUILD_TARGET=pda vite --port 8082 --open /pda.html",
     "build:terminal": "node scripts/build-target.mjs terminal",
     "build:web": "node scripts/build-target.mjs web",
     "build:pda": "node scripts/build-target.mjs pda",

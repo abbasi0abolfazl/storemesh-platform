@@ -2,6 +2,8 @@ export interface JwtClaims {
   sub?: string;
   username?: string;
   name?: string;
+  site?: string;
+  deviceId?: string;
   roles?: string[];
   permissions?: string[];
   skills?: string[];
@@ -27,6 +29,7 @@ export function resolveApiBase(storage?: Pick<Storage, 'getItem'> | null): strin
   } catch {
     // ignore storage access issues
   }
+  if (typeof document !== 'undefined' && document.querySelector('meta[name="storemesh-api-proxy"]')?.getAttribute('content') === 'same-origin') return '';
   if (typeof location !== 'undefined') {
     if (location.port === '8443' && location.protocol === 'https:') return '';
     if (location.hostname) return `${location.protocol}//${location.hostname}:3000`;
@@ -115,6 +118,7 @@ export async function apiRequest<T = any>(
   try {
     json = text ? JSON.parse(text) : {};
   } catch {
+    if (res.ok) throw new ApiError('پاسخ سرویس معتبر نیست', { status: res.status, code: 'INVALID_RESPONSE' });
     json = { message: text };
   }
 
@@ -127,6 +131,11 @@ export async function apiRequest<T = any>(
       status: res.status,
     });
   }
+
+  if (text && !res.headers.get('content-type')?.includes('json')) {
+    throw new ApiError('پاسخ سرویس معتبر نیست', { status: res.status, code: 'INVALID_RESPONSE' });
+  }
+  if (json?.success === false) throw new ApiError(json.message || json.errorCode || 'درخواست ناموفق بود', { status: res.status, code: json.errorCode });
 
   return (json?.data !== undefined ? json.data : json) as T;
 }

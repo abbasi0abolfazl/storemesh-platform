@@ -4,7 +4,7 @@ Start with the [project baseline](project-baseline.md) for confirmed decisions, 
 
 - [UI/backend change control](ui-backend-change-control.md): dated approvals, UI-only changes, proposals and alignment notes.
 - [Domain rules](domain-rules.md) and [architecture](architecture.md): technical summaries; verify dated implementation claims against the current code.
-- [Roadmap and release checklist](roadmap.md): historical task list and Go/No-Go criteria; current priority is in the baseline.
+- [Active pilot roadmap and release checklist](roadmap.md): DEC-MVP-001 consolidation, limited operational pilot and user evaluation; historical Production checklist is preserved below the active roadmap.
 - [Fix request coordination](fix-requests/README.md): requests in [open](fix-requests/open/), reports in [done](fix-requests/done/), and decisions in [needs-decision](fix-requests/needs-decision/). Read individual files and evidence; folder names alone do not prove status.
 - [Deployment guide](deployment-guide.md): historical setup and deployment guidance; see the baseline for known path issues before use.
 - [Implementation audit](anbarsys-implementation-audit.md), [fix request audit](fix-request-audit-2026-09-01.md), and [technical audit](technical-audit-2026-11-26.md): dated assessments, not current test results.

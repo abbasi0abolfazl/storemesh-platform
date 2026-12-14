@@ -68,9 +68,12 @@ export function WebReceivingScreen() {
         </Card>
       )}
 
-      <Card className="p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[16px] font-extrabold text-[#18302a]">لیست تحویل‌های ورودی ({faKg(filtered.length)})</h2>
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf2ef] px-5 py-4">
+          <div className="flex items-center gap-2">
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-[#e1f2eb] text-[#176b50]">↟</span>
+            <h3 className="text-[16px] font-bold text-[#18302a]">تحویل‌های اخیر ({faKg(filtered.length)})</h3>
+          </div>
           <div className="flex flex-wrap gap-1.5">
             {(['ALL', 'OPEN', 'COMPLETED', 'CANCELLED'] as const).map((f) => (
               <button
@@ -87,27 +90,48 @@ export function WebReceivingScreen() {
           </div>
         </div>
         {filtered.length === 0 ? (
-          <EmptyState>تحویلی با این فیلتر یافت نشد.</EmptyState>
+          <div className="p-5">
+            <EmptyState>تحویلی با این فیلتر یافت نشد.</EmptyState>
+          </div>
         ) : (
-          <div className="space-y-2">
+          <div>
+            <div className="grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] gap-3 bg-[#fbfdfc] px-5 py-3 text-[10px] font-bold text-[#718079]">
+              <span>کد</span>
+              <span>بچ تجمیعی</span>
+              <span>تأمین‌کننده</span>
+              <span>سبدها</span>
+              <span>وزن</span>
+              <span>وضعیت</span>
+              <span>عملیات</span>
+            </div>
             {filtered.map((d) => (
-              <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3 text-[12px]">
+              <div
+                key={d.id}
+                className="grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] items-center gap-3 border-t border-[#e8efeb] px-5 py-3.5 text-[12px]"
+              >
                 <div>
-                  <b className="font-mono text-[#17342d]">{d.code}</b>
-                  <span className="mx-2 text-[#5c726b]">{d.supplierCode}</span>
-                  <StatusBadge text={statusLabel(d.status)} tone={d.status === 'COMPLETED' ? 'good' : d.status === 'OPEN' ? 'warn' : 'bad'} />
-                  <div className="mt-1 text-[11px] text-[#718079]">
-                    سبدها: {faKg((d.baskets || []).length)} · دریافت: <b className="font-mono">{faKg(d.receivedTotalKg ?? 0)} kg</b>
-                    {d.expectedTotalKg != null && ` / انتظار: ${faKg(d.expectedTotalKg)} kg`} · {dtTehran(d.startedAt)}
-                  </div>
+                  <b className="block font-mono text-[#17342d]">{d.code}</b>
+                  <small className="text-[10px] text-[#718079]">{dtTehran(d.startedAt)}</small>
                 </div>
-                <button
-                  type="button"
-                  onClick={async () => setScorecard(await api.deliveryFulfillment(d.id).catch(() => null))}
-                  className="rounded-lg border border-[#cbd8d2] bg-white px-3 py-1.5 text-[11px] font-bold text-[#174237] hover:bg-[#eff8f5]"
-                >
-                  کارنامه تطابق
-                </button>
+                <b className="font-mono text-[#365c4f]">{d.batchCode || d.rootBatchCode || '—'}</b>
+                <span>{d.supplierName || d.supplierCode || '—'}</span>
+                <b className="font-mono">{faKg((d.baskets || []).length)}</b>
+                <b className="font-mono">{faKg(d.receivedTotalKg ?? 0)} kg</b>
+                <div>
+                  <StatusBadge
+                    text={statusLabel(d.status)}
+                    tone={d.status === 'COMPLETED' ? 'good' : d.status === 'OPEN' ? 'warn' : 'bad'}
+                  />
+                </div>
+                <div>
+                  <button
+                    type="button"
+                    onClick={async () => setScorecard(await api.deliveryFulfillment(d.id).catch(() => null))}
+                    className="rounded-lg border border-[#cbd8d2] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#174237] hover:bg-[#eff8f5]"
+                  >
+                    کارنامه تطابق
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -135,6 +159,7 @@ export function WebInventoryScreen() {
   const [adjustments, setAdjustments] = useState<any[]>([]);
   const [zones, setZones] = useState<any[]>([]);
   const [zoneFilter, setZoneFilter] = useState('');
+  const [viewMode, setViewMode] = useState<'batches' | 'containers'>('batches');
   const [quickFilter, setQuickFilter] = useState<'ALL' | 'COLD' | 'SORTING' | 'QUARANTINED'>('ALL');
   const [search, setSearch] = useState('');
   const [adjBatchId, setAdjBatchId] = useState('');
@@ -210,17 +235,70 @@ export function WebInventoryScreen() {
     }
   };
 
+  const totalNetKg = useMemo(
+    () => inventory.reduce((sum, b) => sum + Number(b.weightKg || 0), 0),
+    [inventory],
+  );
+  const quarantinedCount = useMemo(
+    () => inventory.filter((b) => b.status === 'QUARANTINED' || b.agingWarning).length,
+    [inventory],
+  );
+  const filteredContainers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return containers.filter((c) => {
+      if (zoneFilter && c.zone !== zoneFilter && c.currentZone !== zoneFilter) return false;
+      if (!q) return true;
+      return [c.code, c.type, c.status, c.zone, c.currentZone].some((v) =>
+        String(v || '').toLowerCase().includes(q),
+      );
+    });
+  }, [containers, zoneFilter, search]);
+
   return (
     <div className="space-y-4" dir="rtl">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-[22px] font-bold text-[#18302a]">موجودی و رهگیری</h2>
+          <p className="text-[13px] text-[#718079]">نمای سلسله‌مراتبی بچ، ظروف و وضعیت نگهداری در سردخانه</p>
+        </div>
+        <StatusBadge text="داده زنده سرور" tone="good" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="بچ فعال" value={faKg(inventory.length)} />
+        <StatCard label="ظروف ثبت‌شده" value={faKg(containers.length)} />
+        <StatCard label="وزن خالص کل" value={`${faKg(totalNetKg)} kg`} />
+        <StatCard label="قرنطینه / هشدار" value={faKg(quarantinedCount)} />
+      </div>
+
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[16px] font-extrabold text-[#17342d]">موجودی زنده بچ‌ها ({faKg(filtered.length)})</h2>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setViewMode('batches')}
+              className={`h-9 rounded-lg px-4 text-[12px] font-bold ${
+                viewMode === 'batches' ? 'bg-[#176b50] text-white' : 'bg-[#edf2ef] text-[#425b52]'
+              }`}
+            >
+              نمای بچ‌ها ({faKg(filtered.length)})
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('containers')}
+              className={`h-9 rounded-lg px-4 text-[12px] font-bold ${
+                viewMode === 'containers' ? 'bg-[#176b50] text-white' : 'bg-[#edf2ef] text-[#425b52]'
+              }`}
+            >
+              نمای ظروف ({faKg(filteredContainers.length)})
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2">
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="جستجوی کد، محصول یا گرید..."
+              placeholder="جستجوی بچ، QR، محصول یا گرید..."
               className="h-10 rounded-xl border border-[#cbd9d3] px-3 text-[12px]"
             />
             <select
@@ -234,36 +312,66 @@ export function WebInventoryScreen() {
             <ActionButton secondary onClick={load}>↻</ActionButton>
           </div>
         </div>
-        <div className="mb-3 flex flex-wrap gap-1.5">
-          {([
-            ['ALL', 'همه'],
-            ['COLD', 'سردخانه'],
-            ['SORTING', 'سورتینگ'],
-            ['QUARANTINED', 'قرنطینه'],
-          ] as const).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setQuickFilter(key)}
-              className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                quickFilter === key ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#425b52]'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {filtered.length === 0 ? (
-          <EmptyState>موجودی با این شرایط یافت نشد.</EmptyState>
+        {viewMode === 'batches' && (
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {([
+              ['ALL', 'همه'],
+              ['COLD', 'سردخانه'],
+              ['SORTING', 'سورتینگ'],
+              ['QUARANTINED', 'قرنطینه'],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setQuickFilter(key)}
+                className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                  quickFilter === key ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#425b52]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {viewMode === 'batches' ? (
+          filtered.length === 0 ? (
+            <EmptyState>موجودی با این شرایط یافت نشد.</EmptyState>
+          ) : (
+            <div className="max-h-[420px] space-y-2 overflow-auto">
+              {filtered.map((b) => (
+                <InventoryBatchRow
+                  key={b.id}
+                  batch={b}
+                  containerCode={b.containerCode || (b.containerId ? containerCodeById.get(b.containerId) : undefined)}
+                  onRequestAdjust={setAdjBatchId}
+                />
+              ))}
+            </div>
+          )
+        ) : filteredContainers.length === 0 ? (
+          <EmptyState>ظرفی با این شرایط یافت نشد.</EmptyState>
         ) : (
-          <div className="max-h-[420px] space-y-2 overflow-auto">
-            {filtered.map((b) => (
-              <InventoryBatchRow
-                key={b.id}
-                batch={b}
-                containerCode={b.containerCode || (b.containerId ? containerCodeById.get(b.containerId) : undefined)}
-                onRequestAdjust={setAdjBatchId}
-              />
+          <div className="max-h-[420px] overflow-auto">
+            <div className="grid grid-cols-[1fr_1fr_.8fr_.8fr_1fr_.8fr] gap-2 bg-[#f7faf8] px-3 py-2 text-[11px] font-bold text-[#718079]">
+              <span>کد ظرف</span>
+              <span>نوع</span>
+              <span>وزن خالی</span>
+              <span>ظرفیت</span>
+              <span>موقعیت</span>
+              <span>وضعیت</span>
+            </div>
+            {filteredContainers.map((c) => (
+              <div key={c.id || c.code} className="grid grid-cols-[1fr_1fr_.8fr_.8fr_1fr_.8fr] items-center gap-2 border-t border-[#edf2ef] px-3 py-2.5 text-[12px]">
+                <b className="font-mono text-[#17342d]">{c.code}</b>
+                <span>{c.type || 'سبد'}</span>
+                <span className="font-mono">{c.tareKg != null ? `${faKg(c.tareKg)} kg` : '—'}</span>
+                <span className="font-mono">{c.capacityKg != null ? `${faKg(c.capacityKg)} kg` : '—'}</span>
+                <span>{c.zone || c.currentZone || '—'}</span>
+                <StatusBadge
+                  text={statusLabel(c.status || 'ACTIVE')}
+                  tone={c.status === 'DAMAGED' || c.status === 'RETIRED' ? 'bad' : 'good'}
+                />
+              </div>
             ))}
           </div>
         )}

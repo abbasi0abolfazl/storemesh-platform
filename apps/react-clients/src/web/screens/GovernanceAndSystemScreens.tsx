@@ -3,13 +3,14 @@ import { createCloudApi, resolveApiBase, resolveCloudBase } from '../../core/api
 import { useAuth } from '../../core/auth';
 import { isLocalTestHost } from '../../core/env';
 import { dtTehran, faKg, roleLabel, statusLabel, translateOperationalError } from '../../core/format';
-import { OperatorQrCard, OperatorQrPrintPortal } from '../../shared/QrCode';
-import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatusBadge } from '../../shared/UIPrimitives';
+import { OperatorQrCard, OperatorQrPrintPortal, QrCodeImage } from '../../shared/QrCode';
+import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
 
 export function WebTraceScreen() {
   const { api } = useAuth();
   const [code, setCode] = useState('');
   const [result, setResult] = useState<any>(null);
+  const [batchDetail, setBatchDetail] = useState<any>(null);
   const [recall, setRecall] = useState<any>(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -19,12 +20,18 @@ export function WebTraceScreen() {
     if (!code.trim()) return;
     setBusy(true);
     setNotice('');
+    setBatchDetail(null);
     setRecall(null);
     try {
       const found = await api.traceSearch(code.trim());
       setResult(found);
-      if (found?.batchIds?.[0]) {
-        const rec = await api.traceRecall(found.batchIds[0]).catch(() => null);
+      const firstBatchId = found?.batchIds?.[0] || (found?.matchedObject?.type === 'BATCH' ? found.matchedObject.id : null);
+      if (firstBatchId) {
+        const [detail, rec] = await Promise.all([
+          api.traceBatch(firstBatchId).catch(() => null),
+          api.traceRecall(firstBatchId).catch(() => null),
+        ]);
+        setBatchDetail(detail);
         setRecall(rec);
       }
     } catch (err) {
@@ -35,39 +42,224 @@ export function WebTraceScreen() {
     }
   };
 
+  const matched = result?.matchedObject;
+  const rawEvents: any[] = [
+    ...(Array.isArray(batchDetail?.events) ? batchDetail.events : []),
+    ...(Array.isArray(batchDetail?.auditEvents) ? batchDetail.auditEvents : []),
+    ...(Array.isArray(batchDetail?.history) ? batchDetail.history : []),
+    ...(Array.isArray(recall?.events) ? recall.events : []),
+  ];
+  const timelineEvents = rawEvents.filter(
+    (ev, idx, arr) => arr.findIndex((x) => (x.id && ev.id ? x.id === ev.id : x === ev)) === idx,
+  );
+  const relatedBatches: any[] = Array.isArray(recall?.batches)
+    ? recall.batches
+    : Array.isArray(batchDetail?.batches)
+      ? batchDetail.batches
+      : [];
+  const relatedContainers: any[] = Array.isArray(recall?.containers)
+    ? recall.containers
+    : Array.isArray(batchDetail?.containers)
+      ? batchDetail.containers
+      : [];
+  const relatedPackages: any[] = Array.isArray(recall?.packages)
+    ? recall.packages
+    : Array.isArray(batchDetail?.packages)
+      ? batchDetail.packages
+      : [];
+  const relatedShipments: any[] = Array.isArray(recall?.shipments)
+    ? recall.shipments
+    : Array.isArray(batchDetail?.shipments)
+      ? batchDetail.shipments
+      : [];
+
   return (
     <div className="space-y-4" dir="rtl">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 className="text-[22px] font-bold text-[#18302a]">رهگیری</h2>
+          <p className="text-[13px] text-[#718079]">ردیابی کامل جریان محصول، ظروف، بچ‌ها و تاریخچه رویدادها</p>
+        </div>
+        <StatusBadge text="سایت ایران" tone="good" />
+      </div>
+
       {notice && <NoticeBanner tone="error">{notice}</NoticeBanner>}
-      <Card className="p-5">
-        <h2 className="mb-3 text-[16px] font-extrabold text-[#17342d]">رهگیری سرتاسری زنجیره تأمین</h2>
+
+      <Card className="p-4">
+        <h4 className="mb-3 text-[13px] font-bold text-[#18302a]">جستجوی رهگیری</h4>
         <form onSubmit={handleSearch} className="flex flex-wrap gap-2">
           <input
             value={code}
             onChange={(e) => setCode(e.target.value)}
             required
-            placeholder="کد بچ، ظرف، بسته، تحویل یا محموله را وارد کنید..."
-            dir="ltr"
-            className="h-11 flex-1 rounded-xl border border-[#cbd9d3] px-3 font-mono text-[13px]"
+            placeholder="اسکن QR یا ورود شناسه بچ، ظرف، بسته، تحویل یا محموله..."
+            dir="rtl"
+            className="h-11 flex-1 rounded-lg border border-[#cbd8d2] bg-[#fbfdfc] px-3 text-[13px] outline-none focus:border-[#176b50]"
           />
-          <ActionButton type="submit" disabled={busy}>{busy ? 'در حال جستجو...' : 'رهگیری'}</ActionButton>
+          <ActionButton type="submit" disabled={busy}>
+            {busy ? 'در حال جستجو...' : 'جستجو'}
+          </ActionButton>
         </form>
       </Card>
 
-      {result && (
-        <Card className="p-5">
-          <h3 className="mb-2 text-[15px] font-extrabold text-[#17342d]">نتیجه تطابق</h3>
-          <pre className="max-h-[300px] overflow-auto rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3 font-mono text-[11px]" dir="ltr">
-            {JSON.stringify(result, null, 2)}
-          </pre>
+      {!result && !notice && (
+        <Card className="p-8 text-center text-[13px] text-[#718079]">
+          کد بچ، سبد، تحویل یا محموله را وارد کنید تا تاریخچه و زنجیره ردیابی آن از سرور نمایش داده شود.
         </Card>
       )}
 
-      {recall && (
-        <Card className="p-5">
-          <h3 className="mb-2 text-[15px] font-extrabold text-[#17342d]">تحلیل فراخوان (Recall)</h3>
-          <pre className="max-h-[300px] overflow-auto rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3 font-mono text-[11px]" dir="ltr">
-            {JSON.stringify(recall, null, 2)}
-          </pre>
+      {matched && (
+        <Card className="overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf2ef] px-4 py-3">
+            <div>
+              <h4 className="text-[14px] font-bold text-[#18302a]">
+                تطابق رهگیری: <span className="font-mono text-[#176b50]">{matched.code || matched.id}</span>
+              </h4>
+              <p className="text-[11px] text-[#718079]">
+                نوع موجودیت: <b>{matched.type || 'OBJECT'}</b>
+                {Array.isArray(result?.batchIds) && result.batchIds.length > 0 && (
+                  <> · تعداد بچ مرتبط: <b>{faKg(result.batchIds.length)}</b></>
+                )}
+              </p>
+            </div>
+            {matched.status && (
+              <StatusBadge
+                text={statusLabel(matched.status)}
+                tone={matched.status === 'QUARANTINED' || matched.status === 'CANCELLED' ? 'bad' : 'good'}
+              />
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 p-4 text-[12px] sm:grid-cols-4">
+            <div className="rounded-xl bg-[#f4f7f5] p-3">
+              <div className="text-[10px] text-[#718079]">کد / شناسه</div>
+              <b className="mt-0.5 block font-mono text-[#18302a]">{matched.code || matched.id}</b>
+            </div>
+            <div className="rounded-xl bg-[#f4f7f5] p-3">
+              <div className="text-[10px] text-[#718079]">محصول / گرید</div>
+              <b className="mt-0.5 block text-[#18302a]">
+                {matched.product || batchDetail?.batch?.product || '—'}
+                {(matched.grade || batchDetail?.batch?.grade) ? ` · گرید ${matched.grade || batchDetail?.batch?.grade}` : ''}
+              </b>
+            </div>
+            <div className="rounded-xl bg-[#f4f7f5] p-3">
+              <div className="text-[10px] text-[#718079]">وزن / مقدار</div>
+              <b className="mt-0.5 block font-mono text-[#176b50]">
+                {matched.weightKg != null
+                  ? `${faKg(matched.weightKg)} kg`
+                  : batchDetail?.batch?.weightKg != null
+                    ? `${faKg(batchDetail.batch.weightKg)} kg`
+                    : '—'}
+              </b>
+            </div>
+            <div className="rounded-xl bg-[#f4f7f5] p-3">
+              <div className="text-[10px] text-[#718079]">موقعیت فعلی</div>
+              <b className="mt-0.5 block text-[#18302a]">
+                {matched.zone || matched.location || batchDetail?.batch?.zone || '—'}
+              </b>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {result && (
+        <Card className="overflow-hidden">
+          <div className="border-b border-[#edf2ef] px-4 py-3">
+            <h4 className="text-[13px] font-bold text-[#18302a]">
+              تاریخچه محموله {matched?.code || code}
+            </h4>
+          </div>
+          <div className="space-y-3 p-4">
+            {timelineEvents.length > 0 ? (
+              timelineEvents.map((ev, i) => (
+                <div key={ev.id || i} className="flex items-center gap-3 border-b border-[#f0f4f2] pb-2.5 last:border-b-0 last:pb-0">
+                  <div className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#176b50]" />
+                  <span className="w-32 shrink-0 text-[11px] text-[#718079]">
+                    {dtTehran(ev.occurredAt || ev.createdAt || ev.timestamp)}
+                  </span>
+                  <span className="flex-1 text-[12px] font-medium text-[#18302a]">
+                    {ev.eventType || ev.type || ev.action || 'رویداد سیستمی'}
+                    {ev.zone ? ` · ${ev.zone}` : ''}
+                    {ev.actor || ev.operatorId ? ` (${ev.actor || ev.operatorId})` : ''}
+                  </span>
+                  <StatusBadge text={statusLabel(ev.status || ev.outcome || 'COMPLETED')} tone="good" />
+                </div>
+              ))
+            ) : (
+              <div className="flex items-center gap-3 text-[12px] text-[#5c726b]">
+                <div className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#176b50]" />
+                <span>
+                  رکورد رهگیری ثبت شده است
+                  {batchDetail?.batch?.createdAt ? ` · زمان ایجاد: ${dtTehran(batchDetail.batch.createdAt)}` : ''}
+                  {batchDetail?.batch?.supplierCode ? ` · تأمین‌کننده: ${batchDetail.batch.supplierCode}` : ''}
+                </span>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {(relatedBatches.length > 0 || relatedContainers.length > 0 || relatedPackages.length > 0 || relatedShipments.length > 0) && (
+        <Card className="p-4">
+          <h4 className="mb-3 text-[14px] font-bold text-[#18302a]">تحلیل فراخوان و اقلام وابسته (Recall)</h4>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
+              <div className="text-[11px] font-bold text-[#718079]">بچ‌های مرتبط ({faKg(relatedBatches.length)})</div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {relatedBatches.length === 0 ? (
+                  <span className="text-[11px] text-[#8a9a93]">—</span>
+                ) : (
+                  relatedBatches.map((b: any, i: number) => (
+                    <span key={b.id || i} className="rounded-md bg-[#e2f5ec] px-2 py-0.5 font-mono text-[11px] font-bold text-[#148057]">
+                      {b.code || b.id}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
+              <div className="text-[11px] font-bold text-[#718079]">ظروف مرتبط ({faKg(relatedContainers.length)})</div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {relatedContainers.length === 0 ? (
+                  <span className="text-[11px] text-[#8a9a93]">—</span>
+                ) : (
+                  relatedContainers.map((c: any, i: number) => (
+                    <span key={c.id || i} className="rounded-md bg-[#edf3f0] px-2 py-0.5 font-mono text-[11px] font-bold text-[#17342d]">
+                      {c.code || c.id}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
+              <div className="text-[11px] font-bold text-[#718079]">بسته‌ها ({faKg(relatedPackages.length)})</div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {relatedPackages.length === 0 ? (
+                  <span className="text-[11px] text-[#8a9a93]">—</span>
+                ) : (
+                  relatedPackages.map((p: any, i: number) => (
+                    <span key={p.id || i} className="rounded-md bg-[#fff0d9] px-2 py-0.5 font-mono text-[11px] font-bold text-[#bc6c16]">
+                      {p.code || p.id}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
+              <div className="text-[11px] font-bold text-[#718079]">محموله‌های ارسال ({faKg(relatedShipments.length)})</div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {relatedShipments.length === 0 ? (
+                  <span className="text-[11px] text-[#8a9a93]">—</span>
+                ) : (
+                  relatedShipments.map((s: any, i: number) => (
+                    <span key={s.id || i} className="rounded-md bg-[#fbe8e8] px-2 py-0.5 font-mono text-[11px] font-bold text-[#b43b3b]">
+                      {s.code || s.id}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
         </Card>
       )}
     </div>
@@ -261,9 +453,12 @@ export function WebUsersScreen() {
   const [selectedRole, setSelectedRole] = useState('');
   const [search, setSearch] = useState('');
   const [issuedBadges, setIssuedBadges] = useState<Record<string, string>>({});
+  const [editingUser, setEditingUser] = useState<any | null>(null);
+  const [resetPwd, setResetPwd] = useState('');
   const [qrUser, setQrUser] = useState<{ user: any; badgeCode: string } | null>(null);
   const [credentialBanner, setCredentialBanner] = useState('');
   const [notice, setNotice] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -271,6 +466,7 @@ export function WebUsersScreen() {
       setUsers(u);
       setRoles(r);
       setSelectedRole((prev) => prev || r[0]?.code || '');
+      setEditingUser((prev: any) => (prev ? u.find((x: any) => x.id === prev.id) || null : null));
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     }
@@ -287,6 +483,7 @@ export function WebUsersScreen() {
   });
 
   const handleIssueAndShowQr = async (u: any) => {
+    setBusy(true);
     try {
       const res = await api.issueBadge(u.id);
       const code = res.badgeCode || '';
@@ -297,89 +494,255 @@ export function WebUsersScreen() {
       setCredentialBanner(`کد کارت جدید برای ${u.username}: ${code || JSON.stringify(res)}`);
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
     <div className="space-y-4" dir="rtl">
+      <div>
+        <h2 className="mb-1 text-[22px] font-bold text-[#18302a]">کاربران</h2>
+        <p className="text-[13px] text-[#718079]">مدیریت کاربران، نقش‌ها و کارت QR ورود اپراتور</p>
+      </div>
+
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       {credentialBanner && <NoticeBanner tone="success">{credentialBanner}</NoticeBanner>}
-      <Card className="p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[16px] font-extrabold text-[#17342d]">مدیریت کاربران و نقش‌ها ({faKg(filteredUsers.length)})</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="جستجوی کاربر یا نقش..."
-              className="h-9 rounded-xl border border-[#cbd9d3] px-3 text-[12px]"
-            />
-            <select value={selectedRole} onChange={(e) => setSelectedRole(e.target.value)} className="h-9 rounded-xl border border-[#cbd9d3] px-3 text-[12px]">
-              {roles.map((r) => <option key={r.code} value={r.code}>{roleLabel(r.code)}</option>)}
-            </select>
-          </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="جستجو..."
+          dir="rtl"
+          className="h-10 w-64 rounded-lg border border-[#d8e4df] bg-white px-3 text-[12px] outline-none focus:border-[#176b50]"
+        />
+        <button
+          type="button"
+          disabled
+          title="ایجاد کاربر جدید هنوز در API سرور فعال نشده است (B01–B03 / TD-UI-01)"
+          className="cursor-not-allowed rounded-lg bg-[#176b50] px-4 py-2 text-[12px] font-bold text-white opacity-45"
+        >
+          + کاربر جدید (هنوز آماده نیست)
+        </button>
+      </div>
+
+      {filteredUsers.length === 0 ? (
+        <div className="rounded-2xl border border-[#d8e4df] bg-white p-10 text-center text-[#718079]">
+          کاربری یافت نشد.
         </div>
-        <div className="space-y-2">
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {filteredUsers.map((u) => {
             const knownBadge = issuedBadges[u.id] || u.badgeCode || '';
+            const isActive = u.status ? u.status === 'ACTIVE' : u.active !== false;
+            const roleText = (u.roles || []).map((r: string) => roleLabel(r)).join('، ') || 'بدون نقش';
             return (
-              <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3 text-[12px]">
+              <article key={u.id} className="flex flex-col justify-between rounded-2xl border border-[#d8e4df] bg-white p-4 shadow-sm">
                 <div>
-                  <b>{u.name || u.username}</b>{' '}
-                  <span className="font-mono text-[11px] text-[#718079]" dir="ltr">({u.username})</span>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {(u.roles || []).map((r: string) => (
-                      <span key={r} className="rounded bg-[#e2f5ec] px-2 py-0.5 text-[10px] font-bold text-[#148057]">
-                        {roleLabel(r)}
-                      </span>
-                    ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                        isActive ? 'bg-[#dff3e9] text-[#16825b]' : 'bg-[#e8efec] text-[#718079]'
+                      }`}
+                    >
+                      {isActive ? 'فعال' : 'غیرفعال'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQrUser({ user: u, badgeCode: knownBadge })}
+                      title="مشاهده QR ورود"
+                      className="grid h-[46px] w-[46px] place-items-center rounded-md border border-[#d8e4df] bg-white p-1 hover:border-[#176b50]"
+                    >
+                      {knownBadge ? (
+                        <QrCodeImage value={knownBadge} size={36} />
+                      ) : (
+                        <span className="text-[12px] font-bold text-[#176b50]">⌗ QR</span>
+                      )}
+                    </button>
                   </div>
+
+                  <b className="mt-4 block text-[16px] text-[#18302a]">{u.name || u.username}</b>
+                  <small className="mt-1 block text-[12px] text-[#718079]">
+                    {roleText} · <span className="font-mono" dir="ltr">{u.username}</span>
+                  </small>
+                  <small className="mt-1 block text-[11px] text-[#718079]">
+                    آخرین بروزرسانی: {u.updatedAt ? dtTehran(u.updatedAt) : 'ثبت‌نشده'}
+                  </small>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <ActionButton
-                    secondary
-                    onClick={async () => {
-                      try {
-                        await api.assignUserRole(u.id, selectedRole);
-                        setNotice({ tone: 'success', text: `نقش ${selectedRole} اضافه شد.` });
-                        await load();
-                      } catch (err) {
-                        setNotice({ tone: 'error', text: translateOperationalError(err) });
-                      }
-                    }}
-                  >
-                    افزودن نقش انتخابی
-                  </ActionButton>
+
+                <div className="mt-4 flex gap-2">
                   <button
                     type="button"
-                    onClick={() => handleIssueAndShowQr(u)}
-                    className="rounded border border-[#cbd8d2] bg-white px-2.5 py-1 text-[11px] font-bold text-[#174237]"
+                    onClick={() => {
+                      setEditingUser(u);
+                      setResetPwd('');
+                    }}
+                    className="flex-1 rounded-lg border border-[#176b50] bg-white px-3 py-2 text-[12px] font-bold text-[#176b50] hover:bg-[#f4faf7]"
                   >
-                    صدور کارت
+                    ویرایش
                   </button>
                   <button
                     type="button"
                     onClick={() => setQrUser({ user: u, badgeCode: knownBadge })}
-                    className="rounded border border-[#176b50] bg-white px-2.5 py-1 text-[11px] font-bold text-[#176b50]"
+                    className="flex-1 rounded-lg bg-[#176b50] px-3 py-2 text-[12px] font-bold text-white hover:bg-[#14573f]"
                   >
                     QR ورود
                   </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const res = await api.issuePin(u.id);
-                      setCredentialBanner(`PIN جدید برای ${u.username}: ${res.pin || JSON.stringify(res)}`);
-                    }}
-                    className="rounded border border-[#cbd8d2] bg-white px-2.5 py-1 text-[11px] font-bold text-[#174237]"
-                  >
-                    بازنشانی PIN
-                  </button>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
-      </Card>
+      )}
+
+      <ModalDialog
+        open={Boolean(editingUser)}
+        title={editingUser ? `ویرایش کاربر · ${editingUser.name || editingUser.username}` : 'ویرایش کاربر'}
+        onClose={() => setEditingUser(null)}
+        maxWidthClass="max-w-[640px]"
+      >
+        {editingUser && (
+          <div className="space-y-4 text-[12px]">
+            <NoticeBanner tone="info">
+              ویرایش مشخصات هویتی (نام/تلفن/غیرفعالسازی) در این مرحله غیرفعال است (B01–B03 / TD-UI-01). مدیریت نقش‌ها، کارت ورود، PIN و بازنشانی رمز عبور به API واقعی متصل است.
+            </NoticeBanner>
+
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
+              <div>
+                <span className="text-[11px] text-[#718079]">نام و نام خانوادگی</span>
+                <b className="mt-0.5 block text-[13px] text-[#18302a]">{editingUser.name || editingUser.username}</b>
+              </div>
+              <div>
+                <span className="text-[11px] text-[#718079]">نام کاربری</span>
+                <b className="mt-0.5 block font-mono text-[13px] text-[#18302a]" dir="ltr">{editingUser.username}</b>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#e3ece8] p-3.5">
+              <b className="block text-[13px] text-[#18302a]">نقش‌های کاربر</b>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {(editingUser.roles || []).length === 0 ? (
+                  <span className="text-[#718079]">نقشی اختصاص نیافته است.</span>
+                ) : (
+                  (editingUser.roles || []).map((r: string) => (
+                    <span key={r} className="inline-flex items-center gap-1.5 rounded-full bg-[#dff3e9] px-3 py-1 text-[11px] font-bold text-[#16825b]">
+                      {roleLabel(r)}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={`حذف نقش ${roleLabel(r)}`}
+                        title="حذف نقش"
+                        onClick={async () => {
+                          setBusy(true);
+                          try {
+                            await api.revokeUserRole(editingUser.id, r);
+                            setNotice({ tone: 'success', text: `نقش ${roleLabel(r)} لغو شد.` });
+                            await load();
+                          } catch (err) {
+                            setNotice({ tone: 'error', text: translateOperationalError(err) });
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                        className="text-[#b84242] hover:text-[#8f2d2d]"
+                      >
+                        <TrashIcon size={13} />
+                      </button>
+                    </span>
+                  ))
+                )}
+              </div>
+              <div className="mt-3 flex gap-2">
+                <select
+                  value={selectedRole}
+                  onChange={(e) => setSelectedRole(e.target.value)}
+                  className="h-10 flex-1 rounded-lg border border-[#cbd9d3] bg-white px-3 text-[12px]"
+                >
+                  {roles.map((r) => (
+                    <option key={r.code} value={r.code}>
+                      {roleLabel(r.code)} ({r.code})
+                    </option>
+                  ))}
+                </select>
+                <ActionButton
+                  disabled={busy || !selectedRole}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await api.assignUserRole(editingUser.id, selectedRole);
+                      setNotice({ tone: 'success', text: `نقش ${roleLabel(selectedRole)} اضافه شد.` });
+                      await load();
+                    } catch (err) {
+                      setNotice({ tone: 'error', text: translateOperationalError(err) });
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  + افزودن نقش
+                </ActionButton>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#e3ece8] p-3.5 space-y-3">
+              <b className="block text-[13px] text-[#18302a]">اعتبارنامه ورود و ترمینال</b>
+              <div className="flex flex-wrap gap-2">
+                <ActionButton secondary disabled={busy} onClick={() => handleIssueAndShowQr(editingUser)}>
+                  صدور کارت QR جدید
+                </ActionButton>
+                <ActionButton
+                  secondary
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      const res = await api.issuePin(editingUser.id);
+                      setCredentialBanner(`PIN جدید برای ${editingUser.username}: ${res.pin || JSON.stringify(res)}`);
+                    } catch (err) {
+                      setNotice({ tone: 'error', text: translateOperationalError(err) });
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  بازنشانی PIN
+                </ActionButton>
+              </div>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!resetPwd.trim()) return;
+                  setBusy(true);
+                  try {
+                    await api.resetUserPassword(editingUser.id, resetPwd);
+                    setResetPwd('');
+                    setNotice({ tone: 'success', text: `رمز عبور ${editingUser.username} بازنشانی شد.` });
+                  } catch (err) {
+                    setNotice({ tone: 'error', text: translateOperationalError(err) });
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="password"
+                  minLength={8}
+                  value={resetPwd}
+                  onChange={(e) => setResetPwd(e.target.value)}
+                  placeholder="رمز عبور جدید (حداقل ۸ کاراکتر)"
+                  dir="ltr"
+                  className="h-10 flex-1 rounded-lg border border-[#cbd9d3] px-3 text-[12px]"
+                />
+                <ActionButton type="submit" disabled={busy || resetPwd.length < 8}>
+                  بازنشانی رمز
+                </ActionButton>
+              </form>
+            </div>
+          </div>
+        )}
+      </ModalDialog>
 
       <ModalDialog
         open={Boolean(qrUser)}
@@ -410,8 +773,16 @@ export function WebUsersScreen() {
                   </button>
                   <button
                     type="button"
+                    disabled={busy}
+                    onClick={() => handleIssueAndShowQr(qrUser.user)}
+                    className="flex-1 rounded-xl border border-[#176b50] py-3 text-[12px] font-bold text-[#176b50]"
+                  >
+                    صدور مجدد
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setQrUser(null)}
-                    className="flex-1 rounded-xl border border-[#cbd8d2] py-3 text-[12px] font-bold text-[#425b52]"
+                    className="rounded-xl border border-[#cbd8d2] px-4 py-3 text-[12px] font-bold text-[#425b52]"
                   >
                     بستن
                   </button>
@@ -422,7 +793,7 @@ export function WebUsersScreen() {
                 <p className="text-[12px] text-[#5c726b]">
                   برای نمایش کارت QR، ابتدا باید یک کد کارت یکتا در سرور برای «{qrUser.user.username}» صادر شود.
                 </p>
-                <ActionButton fullWidth onClick={() => handleIssueAndShowQr(qrUser.user)}>
+                <ActionButton fullWidth disabled={busy} onClick={() => handleIssueAndShowQr(qrUser.user)}>
                   صدور کارت و تولید QR
                 </ActionButton>
               </div>

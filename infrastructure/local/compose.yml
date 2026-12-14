@@ -1,0 +1,42 @@
+name: ${STOREMESH_PROJECT:-storemesh-local}
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: storemesh_dev
+      POSTGRES_USER: storemesh_dev
+      POSTGRES_PASSWORD: ${STOREMESH_DB_PASSWORD:?Run the setup command first}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U storemesh_dev -d storemesh_dev"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  site:
+    build:
+      context: ../../apps/site-server
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      SITE_CODE: ${STOREMESH_SITE_CODE:?Run the setup command first}
+      DATABASE_URL: postgresql://storemesh_dev:${STOREMESH_DB_PASSWORD:?Run the setup command first}@db:5432/storemesh_dev
+      AUTH_REQUIRED: 'true'
+      AUTH_SECRET: ${STOREMESH_AUTH_SECRET:?Run the setup command first}
+      ALLOW_DEMO_CREDENTIALS: 'false'
+      BOOTSTRAP_ADMIN_USER: ${STOREMESH_ADMIN_USER:?Run the setup command first}
+      BOOTSTRAP_ADMIN_PASSWORD: ${STOREMESH_ADMIN_PASSWORD:?Run the setup command first}
+      TRANSFER_MANIFEST_KEY: ${STOREMESH_TRANSFER_KEY:?Run the setup command first}
+    ports:
+      - "127.0.0.1:${STOREMESH_API_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 15s
+    stop_grace_period: 30s
+volumes:
+  db_data:

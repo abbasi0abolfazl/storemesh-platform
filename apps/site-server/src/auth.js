@@ -77,9 +77,9 @@ const supplied = scryptSync(password, user?.salt??this.dummySalt, 64),expected=u
   async restorePin(userId,badgePinHash){const user=this.userById(userId);if(!user)return false;user.badgePinHash=badgePinHash??null;this.persistUser(user);await this.flush();return true}
   verify(token) {
     if (!token || token.split('.').length!==3) return null; const [encodedHeader,encoded,signature] = token.split('.');
-    let parsedHeader;try{parsedHeader=parse(encodedHeader)}catch{return null}if(parsedHeader.alg!=='HS256'||parsedHeader.typ!=='JWT')return null;const expected = createHmac('sha256', this.secret).update(`${encodedHeader}.${encoded}`).digest('base64url');
-    if (signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
-    let payload;try{payload=parse(encoded)}catch{return null}if(payload.exp<=Math.floor(this.clock()/1000))return null;if(payload.site!==this.site)throw new SiteTokenError(payload.site,this.site);if(!payload.jti||this.sessions.get(payload.jti)?.status!=='ACTIVE')return null;return payload;
+    let parsedHeader;try{parsedHeader=parse(encodedHeader)}catch{return null}if(!parsedHeader||typeof parsedHeader!=='object'||parsedHeader.alg!=='HS256'||parsedHeader.typ!=='JWT')return null;const expected = createHmac('sha256', this.secret).update(`${encodedHeader}.${encoded}`).digest('base64url');
+    if (!/^[A-Za-z0-9_-]+$/.test(signature) || signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+    let payload;try{payload=parse(encoded)}catch{return null}if(!payload||typeof payload!=='object'||!Number.isFinite(payload.exp)||payload.exp<=Math.floor(this.clock()/1000))return null;if(payload.site!==this.site)throw new SiteTokenError(payload.site,this.site);if(!payload.jti)return null;const session=this.sessions.get(payload.jti),user=this.userById(payload.sub);if(session?.status!=='ACTIVE'||session.userId!==payload.sub||!user||user.status!=='ACTIVE')return null;const roles=(Array.isArray(payload.roles)?payload.roles:[]).filter(role=>(user.roles??[]).includes(role)),currentPermissions=new Set(roles.flatMap(role=>this.roles.get(role)?.permissions??[])),permissions=(Array.isArray(payload.permissions)?payload.permissions:[]).filter(permission=>currentPermissions.has(permission)),currentSkills=new Set(user.skills??[]),skills=(Array.isArray(payload.skills)?payload.skills:[]).filter(skill=>currentSkills.has(skill));return {...payload,roles,permissions,skills};
   }
   revokeSession(id,revokedBy){const session=this.sessions.get(id);if(!session)return false;session.status='REVOKED';session.revokedBy=revokedBy;session.revokedAt=this.clock();this.persistSession(session);return true}
   unlockUser(username){const user=this.users.get(username);if(!user)return false;user.status='ACTIVE';user.failedLoginCount=0;user.lockedUntil=null;this.persistUser(user);return true}
@@ -95,4 +95,4 @@ const supplied = scryptSync(password, user?.salt??this.dummySalt, 64),expected=u
 }
 
 export const permissions = BUILTIN_ROLES;
-export function authorized(user, permission) { return user?.permissions?.includes('*')||user?.permissions?.includes(permission)||user?.roles?.some(role => BUILTIN_ROLES[role]?.includes('*') || BUILTIN_ROLES[role]?.includes(permission)); }
+export function authorized(user, permission) { if(Array.isArray(user?.permissions))return user.permissions.includes('*')||user.permissions.includes(permission);return user?.roles?.some(role => BUILTIN_ROLES[role]?.includes('*') || BUILTIN_ROLES[role]?.includes(permission))??false; }

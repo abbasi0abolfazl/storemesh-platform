@@ -162,9 +162,11 @@ body {
     transition: transform 0.28s ease;
     box-shadow: -12px 0 32px #00000055;
     overflow-y: auto;
+    pointer-events: none;
   }
   .web-sidebar.open {
     transform: none;
+    pointer-events: auto;
   }
   .web-sidebar-close {
     display: block;
@@ -190,10 +192,16 @@ body {
   .web-app main .grid-cols-4,
   .web-app main .grid-cols-5,
   .web-app main .grid-cols-6 {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
   .web-app main [class*="grid-cols-["] {
     grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .web-app main [class*="grid-cols-[48px"] {
+    grid-template-columns: 48px minmax(0, 1fr) 48px !important;
+  }
+  .web-app main [class*="grid-cols-[40px"] {
+    grid-template-columns: 40px minmax(0, 1fr) 40px !important;
   }
   .web-app main .flex:not(.flex-col):not(.flex-nowrap) {
     flex-wrap: wrap;

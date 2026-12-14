@@ -5,7 +5,7 @@ import { useLiveScale } from '../../core/scale';
 import { useScannerField } from '../../core/scanner';
 import { QrCodeImage, SingleUseQrPrintPortal } from '../../shared/QrCode';
 import { ScannerInput } from '../../shared/ScannerInput';
-import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, PagedModal, StatusBadge } from '../../shared/UIPrimitives';
+import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, PagedModal, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
 
 interface ExpectedRow {
   id: number;
@@ -41,13 +41,17 @@ export function ReceivingStation({
   const [exceptions, setExceptions] = useState<any[]>([]);
   const [configs, setConfigs] = useState<any[]>([]);
 
-  // Step 1: Delivery form & active/completed selection
+  // Step 1: Delivery form & 5-stage Figma flow (setup -> capture -> review -> dispatch -> done)
+  const [stage, setStage] = useState<'setup' | 'capture' | 'review' | 'dispatch' | 'done'>('setup');
   const [supplierCode, setSupplierCode] = useState('');
+  const [expectedContainerCount, setExpectedContainerCount] = useState(10);
   const [expectedRows, setExpectedRows] = useState<ExpectedRow[]>([{ id: 1, grade: '', expectedKg: '' }]);
   const [activeDeliveryId, setActiveDeliveryId] = useState<string>('');
   const [completedDeliveryId, setCompletedDeliveryId] = useState<string>('');
   const [fulfillment, setFulfillment] = useState<any>(null);
   const [coldDestination, setColdDestination] = useState('COLD_ROOM_DIRTY');
+  const [coldRoomOn, setColdRoomOn] = useState(false);
+  const [moveMode, setMoveMode] = useState<'batch' | 'scan'>('batch');
 
   // Inline expected-weights editor for open delivery
   const [editingExpected, setEditingExpected] = useState(false);
@@ -131,6 +135,9 @@ export function ReceivingStation({
         }
         return myOpen?.id || '';
       });
+      if (myOpen) {
+        setStage((prev) => (prev === 'setup' ? 'capture' : prev));
+      }
       await refreshDevices();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -213,10 +220,20 @@ export function ReceivingStation({
       if (completedDelivery) {
         setCompletedDeliveryId('');
         setFulfillment(null);
+        setStage('setup');
+        return true;
+      }
+      if (stage === 'dispatch') {
+        setStage(terminalMode ? 'capture' : 'review');
+        return true;
+      }
+      if (stage === 'review') {
+        setStage('capture');
         return true;
       }
       if (activeDelivery && activeDelivery.status === 'OPEN' && !viewingDeliveryStep) {
         setViewingDeliveryStep(true);
+        setStage('setup');
         return true;
       }
       return false;
@@ -233,6 +250,8 @@ export function ReceivingStation({
     completedDelivery,
     activeDelivery,
     viewingDeliveryStep,
+    stage,
+    terminalMode,
   ]);
 
   const availableReceivingBaskets = useMemo(
@@ -356,6 +375,7 @@ export function ReceivingStation({
       setFulfillment(null);
       setViewingDeliveryStep(false);
       setActiveDeliveryId(created.id);
+      setStage('capture');
       setNotice({ tone: 'success', text: `تحویل ${created.code} با موفقیت باز شد.` });
       await loadAll();
     } catch (err) {
@@ -461,6 +481,48 @@ export function ReceivingStation({
     }
   };
 
+  const handleCompleteAndMoveToCold = async () => {
+    const target = completedDelivery || activeDelivery;
+    if (!target || !coldDestination || !coldRoomOn) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const sid = await ensureSession(undefined, 'RECEIVING');
+      let targetId = target.id;
+      if (target.status === 'OPEN') {
+        await api.completeDelivery(targetId, { sessionId: sid });
+      }
+      await api.moveDeliveryToColdStorage(targetId, {
+        sessionId: sid,
+        destination: coldDestination,
+        zone: coldDestination,
+      });
+      const score = await api.deliveryFulfillment(targetId).catch(() => null);
+      setFulfillment(score);
+      setEditingExpected(false);
+      setActiveDeliveryId('');
+      setCompletedDeliveryId(targetId);
+      setColdRoomOn(false);
+      setStage('done');
+      setNotice({ tone: 'success', text: `دریافت و انتقال به ${coldDestination} تکمیل شد.` });
+      await loadAll();
+    } catch (err) {
+      setNotice({ tone: 'error', text: translateOperationalError(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resetReceivingFlow = () => {
+    setCompletedDeliveryId('');
+    setActiveDeliveryId('');
+    setFulfillment(null);
+    setColdRoomOn(false);
+    setMoveMode('batch');
+    setViewingDeliveryStep(false);
+    setStage('setup');
+  };
+
   const handleCompleteDelivery = async () => {
     if (!activeDelivery) return;
     setBusy(true);
@@ -475,6 +537,7 @@ export function ReceivingStation({
       setEditingExpected(false);
       setActiveDeliveryId('');
       setCompletedDeliveryId(targetId);
+      setStage('dispatch');
       setNotice({ tone: 'success', text: `تحویل ${targetCode} تکمیل شد.` });
       await loadAll();
     } catch (err) {
@@ -495,6 +558,8 @@ export function ReceivingStation({
         destination: coldDestination,
         zone: coldDestination,
       });
+      setColdRoomOn(false);
+      setStage('done');
       setNotice({ tone: 'success', text: `ظرف‌های تحویل به ${coldDestination} منتقل شدند.` });
       await loadAll();
     } catch (err) {
@@ -625,131 +690,197 @@ export function ReceivingStation({
         </NoticeBanner>
       )}
 
-      {completedDelivery ? (
-        <Card className="p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf2ef] pb-3">
-            <div>
-              <span className="text-[11px] font-bold text-[#148057]">تحویل تکمیل‌شده</span>
-              <h2 className="text-[18px] font-extrabold text-[#17342d]">
-                {completedDelivery.code} · {completedDelivery.supplierName || completedDelivery.supplierCode}
+      {completedDelivery && (stage === 'done' || completedDelivery.coldStorageMovedAt) ? (
+        <Card className={terminalMode ? 'p-3' : 'p-6'}>
+          <div className={terminalMode ? 'flex items-center justify-center gap-3' : 'text-center'}>
+            <div className={`${terminalMode ? 'h-11 w-11 text-[22px]' : 'mx-auto mb-3 h-14 w-14 text-[28px]'} flex shrink-0 items-center justify-center rounded-full bg-[#176b50] text-white`}>
+              ✓
+            </div>
+            <div className={terminalMode ? 'text-right' : 'text-center'}>
+              <h2 className={`font-extrabold text-[#18302a] ${terminalMode ? 'text-[18px]' : 'text-[22px]'}`}>
+                دریافت و انتقال کامل شد
               </h2>
-              <p className="mt-0.5 text-[12px] text-[#5c726b]">
-                دریافت نهایی: <b className="font-mono text-[#17342d]">{faKg(completedDelivery.receivedTotalKg)} kg</b>
-                {completedDelivery.expectedTotalKg != null && (
-                  <> · مورد انتظار: <b className="font-mono text-[#17342d]">{faKg(completedDelivery.expectedTotalKg)} kg</b></>
-                )}
+              {!terminalMode && (
+                <p className="mt-1 text-[12px] text-[#718079]">
+                  محموله {completedDelivery.code} به مقصد «{zones.find((z) => z.code === (completedDelivery.coldStorageZone || coldDestination))?.name || completedDelivery.coldStorageZone || coldDestination}» تحویل و در سیستم ثبت شد.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className={`grid grid-cols-3 gap-2 ${terminalMode ? 'my-3' : 'my-5'}`}>
+            <div className="rounded-xl bg-[#f1f6f3] p-2.5 text-center">
+              <small className="block text-[10px] text-[#718079]">تعداد ظروف</small>
+              <b className="text-[13px] text-[#18302a]">{faKg(deliveryBaskets.length)}</b>
+            </div>
+            <div className="rounded-xl bg-[#f1f6f3] p-2.5 text-center">
+              <small className="block text-[10px] text-[#718079]">روش انتقال</small>
+              <b className="text-[13px] text-[#18302a]">کل بچ یکجا</b>
+            </div>
+            <div className="rounded-xl bg-[#f1f6f3] p-2.5 text-center">
+              <small className="block text-[10px] text-[#718079]">موقعیت فعلی</small>
+              <b className="text-[13px] text-[#176b50]">
+                {zones.find((z) => z.code === (completedDelivery.coldStorageZone || coldDestination))?.name || completedDelivery.coldStorageZone || coldDestination}
+              </b>
+            </div>
+          </div>
+
+          <div className="mb-4 grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-xl border border-[#e2eae6] bg-white p-3 text-right text-[12px]">
+            <div><small className="text-[#718079]">تأمین‌کننده: </small><b>{completedDelivery.supplierName || completedDelivery.supplierCode}</b></div>
+            <div><small className="text-[#718079]">کد تحویل: </small><b className="font-mono">{completedDelivery.code}</b></div>
+            <div><small className="text-[#718079]">دریافت نهایی: </small><b className="font-mono text-[#176b50]">{faKg(completedDelivery.receivedTotalKg)} kg</b></div>
+            <div><small className="text-[#718079]">زمان ثبت: </small><b>{dtTehran(completedDelivery.completedAt || completedDelivery.startedAt)}</b></div>
+          </div>
+
+          {deliveryBaskets.length > 0 && (
+            <div className="mb-4 flex flex-wrap items-center gap-1.5 text-right">
+              <span className="py-1 text-[11px] font-bold text-[#718079]">سبدها:</span>
+              {deliveryBaskets.map((b) => {
+                const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || b.code;
+                return (
+                  <span key={b.id} className="rounded-full bg-[#eef5f1] px-2.5 py-1 text-[10px]">
+                    <b className="font-mono">{containerCode}</b> · {faKg(b.weightKg)} kg
+                  </span>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="flex flex-wrap justify-center gap-2">
+            <ActionButton secondary onClick={() => setStage('dispatch')}>
+              مشاهده / اصلاح محموله
+            </ActionButton>
+            <ActionButton onClick={resetReceivingFlow}>
+              دریافت محموله جدید
+            </ActionButton>
+          </div>
+        </Card>
+      ) : stage === 'dispatch' && (activeDelivery || completedDelivery) ? (
+        <Card className={terminalMode ? 'p-4' : 'p-5'}>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-[16px] font-extrabold text-[#18302a]">۴. محل فیزیکی و تحویل محموله</h3>
+              <p className="mt-0.5 text-[11px] text-[#718079]">
+                {(completedDelivery || activeDelivery)?.code} · {(completedDelivery || activeDelivery)?.supplierName || (completedDelivery || activeDelivery)?.supplierCode}
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              {completedDelivery.coldStorageMovedAt && (
-                <StatusBadge text="✓ منتقل‌شده به سردخانه" tone="good" />
-              )}
-              <ActionButton
+            <StatusBadge text={`${faKg(deliveryBaskets.length)} ظرف آماده تحویل`} tone="good" />
+          </div>
+
+          <label className="mt-4 block text-[11px] font-bold text-[#3a554c]">
+            محل فیزیکی نگهداری
+            <select
+              value={coldDestination}
+              onChange={(e) => setColdDestination(e.target.value)}
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#d9e3de] bg-white px-3 text-[12px] text-[#18302a] outline-none focus:border-[#176b50]"
+            >
+              {zones.filter((z) => z.code !== 'RECEIVING').map((z) => (
+                <option key={z.code} value={z.code}>{z.name || z.code}</option>
+              ))}
+              {!zones.length && <option value="COLD_ROOM_DIRTY">سردخانه مثبت کثیف</option>}
+            </select>
+          </label>
+
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setMoveMode('batch')}
+              className={`rounded-xl border-2 p-3.5 text-right ${moveMode === 'batch' ? 'border-[#176b50] bg-[#eaf6f0]' : 'border-[#d8e4df] bg-white'}`}
+            >
+              <b className="block text-[12px] text-[#18302a]">انتقال کل بچ یکجا</b>
+              <small className="text-[10px] text-[#5c726b]">ثبت قطعی در سردخانه مقصد</small>
+            </button>
+            <button
+              type="button"
+              disabled
+              title="انتقال تک‌تک سبدها هنوز به API سردخانه متصل نشده است (TD-UI-01)"
+              className="cursor-not-allowed rounded-xl border-2 border-[#e3ece8] bg-[#f8fbf9] p-3.5 text-right opacity-60"
+            >
+              <b className="block text-[12px] text-[#5c726b]">اسکن تک‌تک در همین صفحه</b>
+              <small className="text-[10px] text-[#87968f]">هنوز آماده نیست (خارج از API فعلی)</small>
+            </button>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+            <label
+              className={`flex h-11 cursor-pointer items-center gap-2 rounded-lg border-2 px-4 text-[12px] ${
+                coldRoomOn ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-[#f8fbfa] text-[#5c726b]'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={coldRoomOn}
+                onChange={(e) => setColdRoomOn(e.target.checked)}
+                className="h-5 w-5 accent-[#176b50]"
+              />
+              <b>سردخانه روشن است</b>
+            </label>
+            <div className="flex gap-2">
+              <button
+                type="button"
                 onClick={() => {
-                  setCompletedDeliveryId('');
-                  setFulfillment(null);
+                  if (activeDelivery && activeDelivery.status === 'OPEN') {
+                    setStage(terminalMode ? 'capture' : 'review');
+                  } else {
+                    setStage('done');
+                  }
                 }}
+                className="h-11 rounded-lg border border-[#d8e4df] bg-white px-4 text-[11px] font-bold text-[#425b52]"
               >
-                ＋ شروع تحویل بعدی
+                بازگشت
+              </button>
+              <ActionButton disabled={busy || !coldDestination || !coldRoomOn} onClick={handleCompleteAndMoveToCold}>
+                {busy ? 'در حال انتقال...' : 'انتقال و تکمیل کل بچ'}
               </ActionButton>
             </div>
           </div>
 
-          {fulfillment && (
-            <div className="mt-4 rounded-xl border border-[#c8e1d7] bg-[#eff8f5] p-3.5 text-[12px]">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <b>کارنامه تطابق فروشنده:</b>
-                <span>
-                  دریافت <b>{faKg(fulfillment.receivedTotalKg)} kg</b>
-                  {fulfillment.expectedTotalKg != null &&
-                    ` از ${faKg(fulfillment.expectedTotalKg)} kg (${fulfillment.receivingFulfillmentPercent ?? '—'}%)`}
-                </span>
-              </div>
-              {Array.isArray(fulfillment.grades || fulfillment.byGrade) && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {(fulfillment.grades || fulfillment.byGrade).map((g: any, idx: number) => (
-                    <span key={g.grade || idx} className="rounded-lg border border-[#c8e1d7] bg-white px-2.5 py-1 text-[11px]">
-                      {gradeName(g.grade)}: دریافت {faKg(g.receivedKg ?? g.actualKg)} kg
-                      {g.expectedKg != null ? ` / انتظار ${faKg(g.expectedKg)} kg` : ''}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {!completedDelivery.coldStorageMovedAt && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3">
-              <span className="text-[12px] font-bold text-[#174237]">انتقال ظرف‌های تحویل به سردخانه:</span>
-              <select
-                value={coldDestination}
-                onChange={(e) => setColdDestination(e.target.value)}
-                className="h-10 flex-1 rounded-xl border border-[#cbd9d3] bg-white px-3 text-[12px]"
-              >
-                {zones.filter((z) => z.code !== 'RECEIVING').map((z) => (
-                  <option key={z.code} value={z.code}>{z.name || z.code}</option>
-                ))}
-                {!zones.length && <option value="COLD_ROOM_DIRTY">سردخانه مثبت کثیف</option>}
-              </select>
-              <ActionButton disabled={busy} onClick={() => handleMoveToCold(completedDelivery)}>
-                انتقال به سردخانه
-              </ActionButton>
-            </div>
-          )}
-
-          <div className="mt-4 space-y-2">
-            <h3 className="text-[14px] font-extrabold text-[#17342d]">
-              سبدهای تحویل ({faKg(deliveryBaskets.length)})
-            </h3>
-            {deliveryBaskets.length === 0 ? (
-              <EmptyState>سبدی برای این تحویل ثبت نشده است.</EmptyState>
-            ) : (
-              deliveryBaskets.map((b) => {
+          {deliveryBaskets.length > 0 && (
+            <div className="mt-4 space-y-2 border-t border-[#edf2ef] pt-3">
+              <h4 className="text-[12px] font-extrabold text-[#17342d]">سبدهای این تحویل ({faKg(deliveryBaskets.length)})</h4>
+              {deliveryBaskets.map((b) => {
                 const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || '—';
                 return (
-                  <div key={b.id} className="rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <b className="font-mono text-[13px] text-[#17342d]">{b.rootBatchCode || b.code}</b>
-                        <span className="mx-2 text-[11px] text-[#718079]">ظرف: {containerCode}</span>
-                        <StatusBadge text={statusLabel(b.status)} tone={b.status === 'CANCELLED' ? 'bad' : 'good'} />
-                      </div>
-                      <b className="font-mono text-[14px] text-[#176b50]">{faKg(b.weightKg)} kg</b>
+                  <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] px-3 py-2 text-[11px]">
+                    <div>
+                      <b className="font-mono text-[#17342d]">{b.rootBatchCode || b.code}</b>
+                      <span className="mx-2 text-[#718079]">ظرف: {containerCode}</span>
+                      <StatusBadge text={statusLabel(b.status)} tone={b.status === 'CANCELLED' ? 'bad' : 'good'} />
                     </div>
-                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5c726b]">
-                      <span>{b.product} · گرید {b.grade} · {b.size} · {dtTehran(b.createdAt)}</span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {receivingPolicy.canPostEdit && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPostConfirmBasket(b);
-                              setProduct(b.product || product);
-                              setGrade(b.grade || grade);
-                              setSize(b.size || size);
-                              setPostConfirmManualKg(String(b.weightKg || ''));
-                            }}
-                            className="rounded border border-[#cbd8d2] bg-white px-2 py-1 text-[11px] font-bold text-[#176b50]"
-                          >
-                            ویرایش پس از تأیید
-                          </button>
-                        )}
+                    <div className="flex items-center gap-2">
+                      <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
+                      {receivingPolicy.canPostEdit && completedDelivery && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPostConfirmBasket(b);
+                            setProduct(b.product || product);
+                            setGrade(b.grade || grade);
+                            setSize(b.size || size);
+                            setPostConfirmManualKg(String(b.weightKg || ''));
+                          }}
+                          className="rounded border border-[#cbd8d2] bg-white px-2 py-0.5 text-[10px] font-bold text-[#176b50]"
+                        >
+                          ویرایش پس از تأیید
+                        </button>
+                      )}
+                      {completedDelivery && (
                         <button
                           type="button"
                           onClick={() => setOverrideBasket(b)}
-                          className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-1 text-[11px] font-bold text-[#8a5d0c]"
+                          className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-0.5 text-[10px] font-bold text-[#8a5d0c]"
                         >
                           تصمیم استثنایی
                         </button>
-                      </div>
+                      )}
                     </div>
                   </div>
                 );
-              })
-            )}
-          </div>
+              })}
+            </div>
+          )}
         </Card>
-      ) : !activeDelivery || activeDelivery.status !== 'OPEN' || viewingDeliveryStep ? (
+      ) : stage === 'setup' || !activeDelivery || activeDelivery.status !== 'OPEN' || viewingDeliveryStep ? (
         <div className="space-y-4">
           {viewingDeliveryStep && activeDelivery && activeDelivery.status === 'OPEN' && (
             <Card className="border-[#b8d8cc] bg-[#f4fbf7] p-5">
@@ -791,112 +922,154 @@ export function ReceivingStation({
               </div>
             </Card>
           )}
-          <Card className={terminalMode ? 'p-3' : 'p-5'}>
-            <h2 className="text-[16px] font-extrabold text-[#18302a]">مشخصات محموله</h2>
+          <Card className={`terminal-receiving-setup-card ${terminalMode ? 'p-3' : 'p-5'}`}>
+            <h2 className="text-[14px] font-extrabold text-[#18302a]">مشخصات محموله</h2>
             {!terminalMode && (
               <p className="mt-1 text-[12px] text-[#718079]">
-                تأمین‌کننده را از داده‌های مرجع فعال انتخاب کرده و وزن/گرید مورد انتظار را ثبت کنید.
+                تأمین‌کننده و تعداد ظرف مورد انتظار را ثبت کنید؛ سپس ظروف را یکی‌یکی اسکن و توزین کنید.
               </p>
             )}
 
             <form onSubmit={handleStartDelivery} className={terminalMode ? 'mt-2 space-y-2.5' : 'mt-4 space-y-4'}>
-              <label className="block text-[12px] font-bold text-[#3a554c]">
-                تأمین‌کننده
-                <select
-                  value={supplierCode}
-                  onChange={(e) => setSupplierCode(e.target.value)}
-                  required
-                  className={
-                    terminalMode
-                      ? 'mt-1 h-9 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[12px]'
-                      : 'mt-1.5 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]'
-                  }
-                >
-                  {suppliers.map((s) => (
-                    <option key={s.code} value={s.code}>
-                      {s.name} ({s.code})
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="terminal-receiving-setup-grid grid grid-cols-2 gap-3">
+                <label className="text-[11px] font-bold text-[#435a52]">
+                  تأمین‌کننده
+                  <select
+                    value={supplierCode}
+                    onChange={(e) => setSupplierCode(e.target.value)}
+                    required
+                    className="mt-1 h-11 w-full rounded-lg border border-[#d9e3de] bg-white px-3 text-[12px] text-[#18302a] outline-none focus:border-[#176b50]"
+                  >
+                    {suppliers.map((s) => (
+                      <option key={s.code} value={s.code}>
+                        {s.name} ({s.code})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-[11px] font-bold text-[#435a52]">
+                  تعداد ظرف مورد انتظار
+                  <div className="mt-1 grid h-11 grid-cols-[48px_1fr_48px] overflow-hidden rounded-lg border border-[#d9e3de] bg-white">
+                    <button
+                      type="button"
+                      aria-label="کاهش تعداد ظرف"
+                      onClick={() => setExpectedContainerCount((v) => Math.max(1, v - 1))}
+                      className="border-l border-[#d9e3de] text-[24px] font-bold text-[#176b50]"
+                    >
+                      −
+                    </button>
+                    <b className="grid place-items-center text-[16px] text-[#18302a]">{faKg(expectedContainerCount)}</b>
+                    <button
+                      type="button"
+                      aria-label="افزایش تعداد ظرف"
+                      onClick={() => setExpectedContainerCount((v) => v + 1)}
+                      className="border-r border-[#d9e3de] text-[22px] font-bold text-[#176b50]"
+                    >
+                      ＋
+                    </button>
+                  </div>
+                </label>
+              </div>
 
-              <details open className={terminalMode ? 'rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-2.5' : 'rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3.5'}>
-                <summary className="cursor-pointer text-[13px] font-bold text-[#174237]">
-                  ＋ وزن و گرید مورد انتظار (اختیاری) — مجموع: {faKg(expectedTotalKg)} kg
-                </summary>
-                <div className="mt-3 space-y-2">
+              <div className="terminal-receiving-expected-box rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <b className="text-[11px] font-bold text-[#435a52]">وزن و گرید مورد انتظار (اختیاری)</b>
+                  <span className="text-[11px] text-[#718079]">
+                    مجموع: <b className="font-mono text-[#18302a]">{faKg(expectedTotalKg)}</b> kg
+                  </span>
+                </div>
+                <div className="space-y-2">
                   {expectedRows.map((row, idx) => (
-                    <div key={row.id} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
-                      <select
-                        aria-label={`گرید مورد انتظار ${idx + 1}`}
-                        value={row.grade}
-                        onChange={(e) => updateExpectedRow(row.id, 'grade', e.target.value)}
-                        className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2.5 text-[12px]"
-                      >
-                        <option value="">انتخاب گرید</option>
-                        {grades.map((g) => (
-                          <option key={g.code} value={g.code}>{g.name || g.code}</option>
-                        ))}
-                      </select>
-                      <div className="grid h-10 grid-cols-[40px_1fr_40px] overflow-hidden rounded-lg border border-[#cbd9d3] bg-white">
+                    <div key={row.id} className="grid grid-cols-[1fr_1.3fr_auto] items-end gap-2">
+                      <label className="text-[11px] font-bold text-[#435a52]">
+                        گرید
+                        <select
+                          aria-label={`گرید مورد انتظار ${idx + 1}`}
+                          value={row.grade}
+                          onChange={(e) => updateExpectedRow(row.id, 'grade', e.target.value)}
+                          className="mt-1 h-11 w-full rounded-lg border border-[#d9e3de] bg-white px-2.5 text-[12px]"
+                        >
+                          <option value="">انتخاب گرید</option>
+                          {grades.map((g) => (
+                            <option key={g.code} value={g.code}>{g.name || g.code}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="text-[11px] font-bold text-[#435a52]">
+                        وزن مورد انتظار (kg)
+                        <div className="mt-1 grid h-11 grid-cols-[48px_1fr_48px] overflow-hidden rounded-lg border border-[#d9e3de] bg-white">
+                          <button
+                            type="button"
+                            aria-label={`کاهش وزن مورد انتظار ${idx + 1}`}
+                            onClick={() =>
+                              updateExpectedRow(
+                                row.id,
+                                'expectedKg',
+                                String(Math.max(0, Math.round((Number(row.expectedKg || 0) - 10) * 1000) / 1000) || ''),
+                              )
+                            }
+                            className="border-l border-[#d9e3de] text-[24px] font-bold text-[#176b50]"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            min="0.001"
+                            step="0.001"
+                            placeholder="0"
+                            value={row.expectedKg}
+                            onChange={(e) => updateExpectedRow(row.id, 'expectedKg', e.target.value)}
+                            className="h-full w-full px-2 text-center font-mono text-[14px] font-bold text-[#18302a] outline-none"
+                            dir="ltr"
+                          />
+                          <button
+                            type="button"
+                            aria-label={`افزایش وزن مورد انتظار ${idx + 1}`}
+                            onClick={() =>
+                              updateExpectedRow(
+                                row.id,
+                                'expectedKg',
+                                String(Math.round((Number(row.expectedKg || 0) + 10) * 1000) / 1000),
+                              )
+                            }
+                            className="border-r border-[#d9e3de] text-[22px] font-bold text-[#176b50]"
+                          >
+                            ＋
+                          </button>
+                        </div>
+                      </label>
+                      {expectedRows.length > 1 && (
                         <button
                           type="button"
-                          aria-label={`کاهش وزن مورد انتظار ${idx + 1}`}
-                          onClick={() =>
-                            updateExpectedRow(
-                              row.id,
-                              'expectedKg',
-                              String(Math.max(0, Math.round((Number(row.expectedKg || 0) - 10) * 1000) / 1000) || ''),
-                            )
-                          }
-                          className="border-l border-[#cbd9d3] text-[18px] font-bold text-[#176b50] hover:bg-[#f2f6f4]"
+                          onClick={() => removeExpectedRow(row.id)}
+                          aria-label="حذف ردیف گرید مورد انتظار"
+                          title="حذف"
+                          className="grid h-11 w-9 place-items-center text-[#b84242] hover:text-[#8f2d2d]"
                         >
-                          −
+                          <TrashIcon size={17} />
                         </button>
-                        <input
-                          type="number"
-                          min="0.001"
-                          step="0.001"
-                          placeholder="وزن (kg)"
-                          value={row.expectedKg}
-                          onChange={(e) => updateExpectedRow(row.id, 'expectedKg', e.target.value)}
-                          className="h-full w-full px-2 text-center text-[12px] outline-none"
-                          dir="ltr"
-                        />
-                        <button
-                          type="button"
-                          aria-label={`افزایش وزن مورد انتظار ${idx + 1}`}
-                          onClick={() =>
-                            updateExpectedRow(
-                              row.id,
-                              'expectedKg',
-                              String(Math.round((Number(row.expectedKg || 0) + 10) * 1000) / 1000),
-                            )
-                          }
-                          className="border-r border-[#cbd9d3] text-[18px] font-bold text-[#176b50] hover:bg-[#f2f6f4]"
-                        >
-                          ＋
-                        </button>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={expectedRows.length === 1}
-                        onClick={() => removeExpectedRow(row.id)}
-                        className="h-10 rounded-lg border border-[#efc4c4] bg-white px-3 text-[12px] font-bold text-[#b84242] disabled:opacity-40"
-                      >
-                        حذف
-                      </button>
+                      )}
                     </div>
                   ))}
-                  <ActionButton secondary onClick={addExpectedRow}>
-                    ＋ افزودن گرید مورد انتظار
-                  </ActionButton>
                 </div>
-              </details>
+              </div>
 
-              <ActionButton type="submit" disabled={busy} fullWidth>
-                {busy ? 'در حال ثبت...' : 'شروع تحویل رسمی'}
-              </ActionButton>
+              <div className="terminal-receiving-setup-actions mt-4 flex justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={addExpectedRow}
+                  className="h-11 rounded-lg border border-[#176b50] bg-white px-5 text-[12px] font-bold text-[#176b50]"
+                >
+                  + افزودن گرید مورد انتظار
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy || !supplierCode}
+                  className="h-11 rounded-lg bg-[#176b50] px-6 text-[12px] font-bold text-white disabled:opacity-40"
+                >
+                  {busy ? 'در حال ثبت...' : 'شروع ثبت ظروف ←'}
+                </button>
+              </div>
             </form>
           </Card>
 
@@ -960,8 +1133,13 @@ export function ReceivingStation({
                     لغو تحویل باز
                   </ActionButton>
                 )}
-                <ActionButton secondary disabled={busy || deliveryBaskets.length === 0} onClick={handleCompleteDelivery}>
-                  پایان تحویل ({faKg(deliveryBaskets.length)} سبد)
+                <StatusBadge text={`${faKg(deliveryBaskets.length + 1)} / ${faKg(expectedContainerCount)}`} tone="good" />
+                <ActionButton
+                  secondary
+                  disabled={busy || deliveryBaskets.length === 0}
+                  onClick={() => setStage(terminalMode ? 'dispatch' : 'review')}
+                >
+                  ثبت ({faKg(deliveryBaskets.length)} سبد)
                 </ActionButton>
               </div>
             </div>
@@ -1072,13 +1250,17 @@ export function ReceivingStation({
                           ＋
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setOpenExpectedRows((prev) => prev.filter((r) => r.id !== row.id))}
-                        className="h-9 rounded-lg border border-[#efc4c4] bg-white px-2.5 text-[11px] font-bold text-[#b84242]"
-                      >
-                        حذف
-                      </button>
+                      {openExpectedRows.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setOpenExpectedRows((prev) => prev.filter((r) => r.id !== row.id))}
+                          aria-label="حذف ردیف گرید مورد انتظار"
+                          title="حذف"
+                          className="grid h-9 w-9 place-items-center text-[#b84242] hover:text-[#8f2d2d]"
+                        >
+                          <TrashIcon size={17} />
+                        </button>
+                      )}
                     </div>
                   ))}
                   <div className="flex flex-wrap items-center gap-2">
@@ -1172,7 +1354,7 @@ export function ReceivingStation({
 
               {terminalMode && notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+              <div className="terminal-receiving-capture-actions flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -1183,6 +1365,16 @@ export function ReceivingStation({
                   className="h-11 rounded-xl border border-[#176b50] bg-white px-4 text-[12px] font-bold text-[#176b50] hover:bg-[#eff8f5]"
                 >
                   ظرف یک‌بارمصرف
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewingDeliveryStep(true);
+                    setStage('setup');
+                  }}
+                  className="h-11 rounded-xl border border-[#dce5e0] bg-white px-4 text-[12px] font-bold text-[#425b52]"
+                >
+                  بازگشت
                 </button>
                 {terminalMode && (
                   <button
@@ -1197,7 +1389,7 @@ export function ReceivingStation({
                     مشاهده لیست و اصلاح ({faKg(deliveryBaskets.length)})
                   </button>
                 )}
-                <div className="min-w-[200px] flex-1">
+                <div className="min-w-[180px] flex-1">
                   <ActionButton type="submit" disabled={busy} fullWidth>
                     {busy
                       ? 'در حال ارسال به سرور...'
@@ -1209,6 +1401,33 @@ export function ReceivingStation({
               </div>
             </form>
           </Card>
+
+          {!terminalMode && stage === 'review' && (
+            <div className="col-span-full flex flex-wrap items-center gap-3 rounded-xl border border-[#ead995] bg-[#fff8e3] p-4">
+              <div className="ml-auto">
+                <h4 className="text-[13px] font-bold text-[#18302a]">کنترل نهایی</h4>
+                <p className="text-[11px] text-[#6e654a]">
+                  {deliveryBaskets.length < expectedContainerCount
+                    ? `تعداد ثبت‌شده (${faKg(deliveryBaskets.length)}) کمتر از انتظار (${faKg(expectedContainerCount)}) است؛ برای ادامه می‌توانید برگردید یا اختلاف را آگاهانه ثبت کنید.`
+                    : 'تعداد ظروف با انتظار محموله مطابقت دارد.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStage('capture')}
+                className="h-10 rounded-lg border border-[#d8e4df] bg-white px-4 text-[11px] font-bold text-[#425b52]"
+              >
+                افزودن/اصلاح ظروف
+              </button>
+              <button
+                type="button"
+                onClick={() => setStage('dispatch')}
+                className="h-10 rounded-lg bg-[#176b50] px-5 text-[11px] font-bold text-white"
+              >
+                تأیید دریافت و انتخاب مقصد ←
+              </button>
+            </div>
+          )}
 
           {!terminalMode && (
           <Card className="p-5">

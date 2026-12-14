@@ -23,6 +23,9 @@ test('per-site label fields and reprint rules fail closed and persist in real Po
     apps[0].reprintLabel({objectType:'CARTON',objectId:apps[0].state.packages.at(-1).id,reasonCode:'OTHER'},key());
     apps[0].reprintLabel({objectType:'CARTON',objectId:apps[0].state.packages.at(-1).id,reasonCode:'OTHER'},key());
     assert.equal(apps[0].state.exceptions.some(item=>item.type==='EXCESSIVE_REPRINT_COUNT'),true);
+    await apps[0].flush();
+    const restoredAfterReprints=await repositories[0].load();
+    assert.ok(restoredAfterReprints.exceptions.some(item=>item.type==='EXCESSIVE_REPRINT_COUNT'));
     assert.equal(payloads[0].qrTraceabilityCode,`P-${apps[0].site}-000001`);
     assert.equal(payloads[1].qrTraceabilityCode,undefined);
     for(let index=0;index<repositories.length;index++){const restored=await repositories[index].load(),label=restored.labels.find(item=>item.entityType==='PACKAGE');assert.deepEqual(label.payload,payloads[index])}

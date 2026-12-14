@@ -1,8 +1,9 @@
 FROM node:22-alpine AS builder
 ARG BUILD_TARGET=terminal
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci
+RUN corepack enable && corepack prepare pnpm@10 --activate
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 COPY . .
 RUN node scripts/build-target.mjs ${BUILD_TARGET}
 

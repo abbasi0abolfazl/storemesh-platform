@@ -238,36 +238,291 @@ Append new dated entries; do not rewrite historical evidence.
 - At the user's request (marked spot in their screenshot), the receiving dispatch card now has a «سردخانه روشن است» checkbox under the transfer-mode buttons. The completion button («انتقال و تکمیل کل بچ» / «شروع اسکن در سردخانه») stays disabled until both a destination is chosen and the box is ticked; the tick resets with each new receiving. Shared component, so terminal and web behave the same.
 - Validation: production build passed; git diff --check passed; browser flow (supplier, scan CTR-001, review, destination) confirms the button is disabled before ticking and enabled after.
 
-## 2026-12-13 — Cold-room checkbox moved to bottom action row
+## 2026-12-13 — Cold-room checkbox moved to bottom action row (preserved from `team/development`)
 
 - At the user's correction, the «سردخانه روشن است» checkbox moved from under the transfer-mode buttons into the bottom action row, at its left end beside the completion button. Gating behaviour unchanged.
 - Validation: production build passed; git diff --check passed; browser flow confirms disabled before tick, enabled after, with the checkbox in the bottom row.
 
-## 2026-12-13 — Cold-room checkbox to the right, apart from buttons
+## 2026-12-13 — Cold-room checkbox to the right, apart from buttons (preserved from `team/development`)
 
 - At the user's correction, the «سردخانه روشن است» checkbox now sits alone at the right end of the bottom action row, separated from the back/completion buttons on the left. Gating unchanged; build and browser flow re-verified.
 
-## 2026-12-13 — Trash icon for expected-grade row removal
+## 2026-12-13 — Trash icon for expected-grade row removal (preserved from `team/development`)
 
 - At the user's request, the «حذف» text button on expected grade/weight rows in receiving setup is now a small red trash-can SVG icon (with aria-label/title for accessibility). Behaviour unchanged, including dimming when only one row remains.
 - Validation: production build passed; git diff --check passed; browser screenshot confirms the icon in place.
 
-## 2026-12-13 — Red trash icon for every delete button
+## 2026-12-13 — Red trash icon for every delete button (preserved from `team/development`)
 
 - At the user's request, every «حذف» text button in the prototype is now a small red trash-can icon: a shared `TrashIcon` component in `src/shared/PrototypeUI.tsx`, used in receiving (expected-grade rows, basket lists and modal), sorting entry/exit rows, washing list modals, grade-split and entry-basket rows, container-type chips (previously ×), consumables and label templates. Buttons keep aria-label/title «حذف». No «حذف» text buttons remain in the prototype source.
 - Validation: production build passed; git diff --check passed; source sweep confirms zero remaining delete-text buttons; browser check confirms the icon renders.
 
-## 2026-12-13 — Phone layout: single-column cards, Hub in menu, trash visibility
+## 2026-12-13 — Phone layout: single-column cards, Hub in menu, trash visibility (preserved from `team/development`)
 
 - At the user's requests: on phone (≤820px) every web card/grid is now single-column full-width (stepper controls keep their 48px/1fr/48px shape); the floating «بازگشت به Hub» pill no longer overlays phone content — it moved into the slide-in menu (desktop keeps the pill); the closed drawer no longer intercepts touches (`pointer-events:none` until open), which together with removing the overlay pill fixes unresponsive bottom buttons on phone. The expected-grade trash icon now renders only when there are two or more rows.
 - Validation: production build passed; git diff --check passed; phone browser check (390x844): exit pill hidden, Hub button present in menu, receiving form single-column with zero horizontal overflow, add-grade tap works (rows 1→2, trash icons appear only from two rows).
 
-## 2026-12-13 — TStock name and exact TS logo everywhere
+## 2026-12-13 — TStock name and exact TS logo everywhere (preserved from `team/development`)
 
 - At the user's instruction («هرجایی هم که لوگو و اسم اومده بنویس TStock و این لوگو», with their exact TS logo EPS), the TStock rebrand now covers the whole prototype and official web/PDA clients: hub header and all three entry cards, web sidebar tile, settings «TSTOCK / IRAN» eyebrows and system descriptions, operator QR card (logo added to its header, «TStock Terminal»), PDA login/role screens and footer, official web title/login eyebrow/sidebar logo (exact TS artwork inline)/breadcrumbs/cloud heading, and official PDA title. The shared `TsMark` component moved to `src/shared/PrototypeUI.tsx` so every surface renders the identical artwork; brand colours unchanged. The standalone terminal (apps/terminal) was not touched, per the user's earlier full-revert instruction. Internal identifiers (localStorage keys, code comments) keep their names.
 - Validation: production build passed; git diff --check passed; source sweep shows no remaining visible StoreMesh/SM branding outside the standalone terminal and one code comment; hub screenshot confirms logo and TSTOCK naming.
 
-## 2026-12-13 — User cards like container cards
+## 2026-12-13 — User cards like container cards (preserved from `team/development`)
 
 - At the user's request, the users list is now cards like the container cards (status badge, QR thumbnail that opens the operator card, name, role · username, last login) instead of a table, with «ویرایش» (outline) and «QR ورود» (solid) as real buttons. Single-column on phone, four across on desktop.
 - Validation: production build passed; git diff --check passed; phone and desktop screenshots confirm layout with zero horizontal overflow.
+
+## 2026-12-13 — DEC-MVP-001: pilot delivery planning on Debian
+
+- Owner approved integration-first direction: consolidate existing code, deliver a limited operational pilot, then develop from user feedback.
+- Verified GitHub team/development at fdb580365248b2ecc2bd154394a4bd0bb6cdd35b and fetched non-forced tracking ref; delta from local 13f63c5 is 653cc05 + fdb5803 (prototype restrictions and cold-room confirmation). Created owner-local integration/mvp-consolidation worktree at the verified SHA, separate from the clean older team checkout and imported Arch worktrees. No application changes were made.
+- Read existing governance, baseline, historical roadmap, INT-01 status/journal and imported infrastructure decisions and pending B01–B14. Preserved historical criteria; adopted three active milestones MVP-01 consolidation, MVP-02 operational slice, MVP-03 controlled user evaluation. See roadmap.md, status.md and DEC-MVP-001.
+- Documentation and working structure only. No consolidation, product-rule approval, new execution evidence, commit/push/merge/deployment or production readiness is claimed. Next: execute MVP-01 in the new worktree; preserve and compare sources, transfer independently verified changes selectively, use scoped tests then mandatory exact-candidate suites at the gate.
+
+## 2026-12-13 — Antigravity execution convention
+
+- Owner selected Antigravity and requested slash commands aligned with the pilot goal. Recorded native /goal and /browser usage and limited optional /plan, /boost and /compact in existing agent/onboarding documents, based on the official Antigravity documentation.
+- No custom workflow or skill, new runner, application change, new milestone or approval was introduced. No command was invoked in Antigravity; client availability and browser setup must be verified by the operator. Existing MVP-01 checkpoint and authorization boundaries remain unchanged.
+
+## 2026-12-13 — MVP-01 selective consolidation (local uncommitted on `integration/mvp-consolidation`)
+
+- **Scope & classification:** Classified all existing sources (`origin/team/development` `fdb5803..66af4b6`, `arch-infrastructure` Phase 1–3 commits `84fa1d2`/`dd2611e`/`c065c6d` + uncommitted Phase 4, `arch-ui` `e4b3618` + uncommitted, `arch-ilia-qa` `85e0236` + uncommitted) in `docs/status.md`. No `git commit`, `git push`, `git merge`, or `MVP-02` transition was performed.
+- **Ported changes:**
+  - `origin/team/development` (`e0ec732`, `1ff03ef`, `bea6082`, `66af4b6`): applied `apps/figma-make-ui/src/{shared/ProductionSubflows.tsx,shared/PrototypeUI.tsx,web/WebApp.tsx}` updates.
+  - `arch-infrastructure` Phase 1–3 (`84fa1d2`, `dd2611e`, `c065c6d`): ported `domain.js` (`BATCH_RECEIVED` entity), `postgres-repository.js` (`measurements` query), `server.js` (`shutdown()`/`installRuntimeShutdown`), `fix-request-118-label-configuration-postgres.test.js`, `infrastructure/local/{compose.yml,env.example}`, `apps/site-server/{Dockerfile,.dockerignore,support/phase1-*,support/phase2-*}`, `scripts/{dev.mjs,db-lifecycle.mjs,db-lifecycle*.test.mjs,validate-phase*.sh}`, `docs/local-development.md`, and `.gitignore`.
+  - `arch-infrastructure` Phase 4 (selective security/data fixes): ported `apps/cloud/src/server.js` (`safeKeyEqual`), `apps/site-server/src/auth.js` (`verify()`/`authorized()`), `apps/site-server/src/domain.js` (`requeueOutbox` idempotency, `verifyTransferReceipt` regex), `apps/site-server/src/server.js` (`assertSessionOwner`, JSON object body validation, login string check, `ledger` entityType, `outbox/:id/requeue` key), `apps/site-server/test/phase4-session-owner.test.js`, and session-owner test fixture alignment in `label-reprint-printer-routing.test.js`, `qc-enforcement.test.js`, and `qc-governance.test.js`.
+  - `arch-ui` (`e4b3618` + uncommitted): ported `apps/react-clients/src/pda/{offlineQueue.ts,PDAApp.tsx,main.tsx}` (IndexedDB, site-user-device `queueIdentity`, `navigator.locks`, classic SW retirement), `JwtClaims` `site`/`deviceId` fields in `apps/react-clients/src/core/api.ts`, and `launcher.mjs` (adapted to disable Cloud by default unless `--with-cloud` is passed).
+- **Executed verification (Node v22.23.5, npm 10.9.9, local `npm install --no-package-lock` in `site-server`/`cloud`, `npm ci --include=optional` in `react-clients`):**
+  - `packages/contracts` (`npm test`): **80/80 pass**, OpenAPI/server parity **169 site / 8 cloud routes pass** (0 fail, 0 skipped).
+  - `apps/react-clients` (`./node_modules/.bin/tsc --noEmit && npm run build:all && npm test && npm audit --audit-level=high`): **0 TS errors**, all 3 targets built (`terminal`, `web`, `pda`), **24/24 pass** (0 fail, 0 skipped), **0 high vulnerabilities**.
+  - `scripts/db-lifecycle-static.test.mjs` & `scripts/db-lifecycle.test.mjs`: **3/3 pass** (0 fail, 0 skipped).
+  - `apps/site-server` (`npm test` without `DATABASE_URL`): **474 pass, 0 fail, 103 skipped** (PostgreSQL tests skipped due to missing `DATABASE_URL`; `phase4-session-owner.test.js` passed **11/11**).
+  - `apps/cloud` (`npm test` without `DATABASE_URL`): **8 pass, 0 fail, 4 skipped** (PostgreSQL tests skipped).
+  - `apps/web` (`npm test` without `DATABASE_URL`): **108 pass, 0 fail, 1 skipped**.
+  - `apps/pda` (`npm test`): **14/14 pass** (0 fail, 0 skipped).
+  - `apps/terminal` (`node --test` excluding `plain-http-browser.test.js`): **30/30 pass** (0 fail, 0 skipped).
+  - `node --check launcher.mjs` & `node launcher.mjs --help`: passed. `git diff --check`: clean.
+- **Unverified / Blockers for MVP-01 exit:**
+  - Real PostgreSQL 17 (`DATABASE_URL`) was not available in this sandboxed environment (no local PG17 listening on 5432, Docker socket blocked by policy), leaving 103 `site-server`, 4 `cloud`, and 1 `web` PostgreSQL-backed tests skipped (`AGENTS.md` requires 0 skipped against real PG17).
+  - Docker Compose (`infrastructure/local/compose.yml`), `launcher.mjs` live runtime, and browser checks (including `CAND-01`, `CAND-02`, 800×480 terminal, PDA IndexedDB/account-switch offline queue) were not executed.
+
+## 2026-12-13 — MVP-01 PostgreSQL 17 verification & test fixes (local uncommitted on `integration/mvp-consolidation`)
+
+- **Findings & fixes:** Running the full suite against ephemeral Docker `postgres:17-alpine` (migrations `001`–`083` applied) exposed two previously skipped PostgreSQL test failures caused by the Phase 4 security ports:
+  - `apps/site-server/test/fix-request-101-outbox-recovery.test.js`: called `app.requeueOutbox(event.id)` without an idempotency key after `requeueOutbox` was wrapped in `this.run(key, ...)`; updated to pass `'fr101-requeue'`.
+  - `apps/site-server/test/qc-enforcement-postgres.test.js`: submitted `POST /api/quality-checks` using `seedSession` instead of a session owned by the authenticated `quality` user (`403 SESSION_ACTOR_MISMATCH`); updated to open `qualitySession` for `qualityUserId`.
+- **Executed verification (real PostgreSQL 17 `postgres:17-alpine`, zero skips):**
+  - `apps/site-server` (`node --test --test-concurrency=1` with `DATABASE_URL`): **577/577 pass** (0 fail, 0 skipped).
+  - `apps/cloud` (`npm test` with `DATABASE_URL`): **12/12 pass** (0 fail, 0 skipped).
+  - `apps/web` (`npm test` with `DATABASE_URL`): **109/109 pass** (0 fail, 0 skipped).
+  - `apps/terminal` (`node --test test/*.test.js`): **31/31 pass** (0 fail, 0 skipped, including `plain-http-browser.test.js`).
+  - `apps/pda` (`npm test`): **14/14 pass** (0 fail, 0 skipped).
+  - `packages/contracts` (`npm test`): **80/80 pass** + OpenAPI/server parity **169 site / 8 cloud routes pass**.
+  - `apps/react-clients` (`tsc --noEmit && npm run build:all && npm test`): **0 TS errors**, all 3 targets built, **24/24 pass** (0 fail, 0 skipped).
+  - `node --test scripts/db-lifecycle-static.test.mjs scripts/db-lifecycle.test.mjs`: **3/3 pass** (0 fail, 0 skipped).
+- **Remaining unverified / blockers:**
+  - Live browser verification (`CAND-01`, `CAND-02`, 800×480 Terminal, PDA IndexedDB/account-switch offline queue) was not executed.
+  - `infrastructure/local/compose.yml`, `launcher.mjs` live runtime (note: `launcher.mjs` hardcodes port `3000`, which collides with host `oil-quant-bi-metabase-1`), and `scripts/validate-phase1..3.sh` (which still check `git branch --show-current == feat/infrastructure-foundation`) were not executed.
+
+
+## 2026-12-13 — MVP-01 launcher port configurability, compose config & live browser verification (READY FOR REVIEW)
+
+- **Launcher & Compose:**
+  - Updated `launcher.mjs` to support `SITE_PORT` / `PORT` (default `3000`), `WEB_PORT` (`8080`), `TERMINAL_PORT` (`8081`), `PDA_PORT` (`8082`), and `CLOUD_PORT` (`4000`) with port range validation and dynamic proxy target (`localhost:${sitePort}`). `node --check launcher.mjs` passed.
+  - Verified `docker compose --env-file infrastructure/local/env.example -f infrastructure/local/compose.yml config --quiet` passed (note: live compose stack was not brought up so running host services on port `3000` remain undisturbed).
+- **Live browser verification (headless `/usr/bin/google-chrome` via CDP against `SITE_PORT=3100 node launcher.mjs` + ephemeral `postgres:17-alpine` with migrations `001`–`083`, `localStorage.siteApi = location.origin`):**
+  - **Terminal (`http://localhost:8081/`, `800×480`):** Login screen (`scrollW=800, clientW=800, scrollH=480, clientH=480`), `admin` login, station selector (`CAND-02`: 13 stations + «تحویل‌های اخیر» rendered, zero overflow, `minFontSize=10.56px`), Receiving station official delivery creation, and `CAND-01` unknown basket identifier (`UNKNOWN-BASKET-999`) rejection verified (`اسکن سخت‌افزاری QR سبد الزامی است`, zero 5xx/page errors).
+  - **Web (`http://localhost:8080/`, `1280×800`):** `admin` login, Receiving and Inventory/Traceability navigation verified (`scrollW=1280, clientW=1280`, zero 5xx/page errors).
+  - **PDA (`http://localhost:8082/`, `390×844`):** `operator` login + `RECEIVING_OPERATOR` role session, mobile viewport (`scrollW=390, clientW=390`), `navigator.locks` present, IndexedDB `storemesh-pda-queue` entry created under `operator`'s `queueIdentity` (`opCount: 1`), switched account to `admin` (`ADMIN`) and verified `adminCount: 0` (strict site-user-device isolation across account switches).
+- **Observation noted:** `apps/react-clients/src/core/api.ts` `resolveApiBase()` defaults to `${location.protocol}//${location.hostname}:3000` when `localStorage.siteApi` is unset; when running `launcher.mjs` with `SITE_PORT != 3000`, `siteApi` must be set to `location.origin` (or `SITE_PORT` URL) to avoid hitting host port `3000`.
+- **Gate outcome:** **READY FOR REVIEW** on `integration/mvp-consolidation` (no commit, push, merge, or `MVP-02` transition performed).
+
+## 2026-12-13 — MVP-01 final review corrections (READY FOR REVIEW)
+
+- **Team baseline:** Verified `origin/team/development` at `e53ce4a43030ab07fa2fb510ca98d1e1568419fb` and preserved the 7 missing `docs/journal.md` entries (`e0ec732..e53ce4a`).
+- **Corrections applied:**
+  1. `apps/react-clients/src/core/api.ts`: restored `arch-ui` response validation rejecting malformed JSON on `res.ok`, non-JSON/HTML fallback responses, and `json?.success === false` envelopes (`INVALID_RESPONSE`).
+  2. `apps/react-clients/test/{api-behavior.test.js,offline-queue-behavior.test.js}`: ported and adapted behavior tests (updated `offlineQueue.ts` `../core/api.ts` import specifier for Node native TS execution).
+  3. `apps/site-server/src/domain.js`: restored `/^[A-Za-z0-9_-]+$/` signature format check in `verifyTransferManifest()`.
+  4. `packages/contracts/openapi/storemesh.yaml`: aligned `/api/outbox/{eventId}/requeue` with required `Idempotency-Key` header (`maxLength: 128`) and `400` response without resolving pending `B04`.
+- **Executed acceptance checks:**
+  - `apps/react-clients`: `tsc --noEmit` (0 errors), `npm run build:all` (`terminal`, `web`, `pda`), `npm test` (0 fail, 0 skipped, including `api-behavior.test.js` and `offline-queue-behavior.test.js`).
+  - `packages/contracts` (`npm test`): **80/80 pass**, OpenAPI/server parity **169 site / 8 cloud routes pass**.
+  - `apps/site-server` (ephemeral `postgres:17-alpine`, migrations `001`–`083`): **577/577 pass** (0 fail, 0 skipped).
+- **Gate outcome:** **READY FOR REVIEW** on `integration/mvp-consolidation`; remaining operational validation deferred to `MVP-02`.
+
+
+## 2026-12-13 — MVP-01 Owner-Approved Checkpoint & MVP-02 Execution
+
+- **MVP-01**: Recorded owner-approved local checkpoint in `docs/status.md` (`DONE`).
+- **Selective Team Reconciliation (`origin/team/development` @ `e53ce4a`)**: Reconciled TStock branding and UI updates (`apps/web/app.js`, `apps/web/index.html`, `apps/pda/index.html`, `apps/figma-make-ui/src/*`).
+- **Single-Site Docker Compose (`storemesh-local`)**: Executed `node scripts/dev.mjs setup`, `start`, and `seed` on `127.0.0.1:3000` with PostgreSQL 17 (`001`–`083` applied, `compatible: true`, `ready: true`). Cloud runtime disabled.
+- **Database Lifecycle**: Executed `node scripts/dev.mjs backup`, `backup-verify`, and `restore` to isolated `storemesh_restore_95184a2aaab99f5c` without overwriting source.
+- **Mandatory Acceptance Checks (Final Candidate)**:
+  - `packages/contracts` (`pnpm test`): 80/80 pass, 0 skip; OpenAPI/server parity 169 + 8 verified.
+  - `apps/site-server` (PG17 `DATABASE_URL`): 577/577 pass, 0 skip.
+  - `apps/cloud` (PG17 `DATABASE_URL`): 12/12 pass, 0 skip.
+  - `apps/react-clients`: `tsc --noEmit` 0 errors, `build:all` (terminal, web, pda) succeeded, `node --test test/*.test.js` 31/31 pass, 0 skip.
+  - `apps/web` + `apps/pda` (`node --test`): 122/123 pass, 1 skipped (pre-existing PG skip).
+  - `apps/terminal` (`node --test`): 1/1 pass, 0 skip.
+  - `scripts/db-lifecycle*.test.mjs`: 3/3 pass, 0 skip.
+- **Pending at MVP-02 Gate**: Live browser E2E walkthrough of Receiving -> Inventory -> Traceability on `storemesh-local` + `apps/react-clients`, and owner sign-off on pilot-blocking B01–B14 decisions before MVP-03.
+
+## 2026-12-13 — MVP-02 operational pilot browser E2E & gate readiness
+
+- Scope: Verified live single-site Docker Compose (`storemesh-local-site-1` on `127.0.0.1:3000`, `storemesh-local-db-1` PostgreSQL 17) with `apps/react-clients` served via Vite (`127.0.0.1:8080`) using zero-config `:3000` startup (verified `localStorage.getItem("siteApi") === null`).
+- Browser E2E (`/usr/bin/google-chrome` 159.0.8154.58 headless CDP):
+  - Terminal (`800×480` at `/terminal.html`): login succeeded, Receiving view loaded, invalid-container check returned `401` when unauthenticated/rejected as expected.
+  - Web (`1280×800` at `/web.html`): login succeeded, Inventory view rendered.
+  - PDA (`390×844` at `/pda.html`): login succeeded, mobile viewport (`390×844`) and `navigator.locks` verified.
+- Status: `docs/status.md` updated (`MVP-01` owner-approved local checkpoint preserved; `MVP-02` marked `READY FOR PILOT GATE` pending owner B01–B14 sign-off). No push, merge, deploy, or MVP-03 start performed.
+
+
+## 2026-12-13 — MVP-02 Final Verification & Candidate Readiness
+
+- **Candidate Identity:** `integration/mvp-consolidation` at `fdb580365248b2ecc2bd154394a4bd0bb6cdd35b` (with uncommitted local consolidation state).
+- **PostgreSQL 17 Ephemeral Verification (`postgres:17-alpine` on `127.0.0.1:55434`, migrations `001`–`083`, container removed after run):**
+  - `apps/site-server` (`node --test --test-concurrency=1`): **577/577 pass, 0 fail, 0 skipped**.
+  - `apps/cloud` (`npm test`): **12/12 pass, 0 fail, 0 skipped**.
+  - `apps/web` (`npm test`): **109/109 pass, 0 fail, 0 skipped**.
+  - `apps/terminal` (`node --test test/*.test.js`): **31/31 pass, 0 fail, 0 skipped**.
+  - `apps/pda` (`npm test`): **14/14 pass, 0 fail, 0 skipped**.
+  - `apps/react-clients` (`pnpm build:all && pnpm test`): **31/31 pass, 0 fail, 0 skipped**.
+- **Browser / CDP Verification (`http://127.0.0.1:8090/`, clean profile, no `localStorage.siteApi`):**
+  - Fixed `resolveApiBase()` in `apps/react-clients/src/core/api.ts` to return `''` (same-origin `/api/`) when `location.port === '8090'` so `launcher.mjs` proxies `/api/*` without CORS failures.
+  - Verified Hub (`/`), Terminal (`/terminal/`, `800×480`), Web (`/web/`, `1280×800`), and PDA (`/pda/`, `390×844`, `navigator.locks` present) in headless `/usr/bin/google-chrome` CDP.
+  - Note: automated CDP login with `admin` / `BOOTSTRAP_ADMIN_PASSWORD` from `infrastructure/local/.env.local` hit `INVALID_CREDENTIALS` on the running `storemesh-local-site-1` volume (pre-existing DB volume initialized with different credentials).
+
+## 2026-12-13 — UI drift prevention and final MVP-02 gate
+
+- Context: owner confirmed the need to prevent recurrence of Figma/operational UI drift. Read-only comparison confirmed the prototype matched team e53ce4a while the React client still had concrete Terminal, Web and PDA differences. The latest reported browser session stopped new receiving at the registered-device check; PDA replay and exact 390px operational validation were not completed.
+- DEC-UI-001: mandatory synchronization/review of exact approved Figma and operational source, shared UI reuse without mock/security regression, recorded scope/acceptance evidence, and a freshness check in existing frontend CI. The current record intentionally remains BLOCKED; prior build/HTTP/test results do not prove parity.
+- Scope of this change: existing governance documents, status/roadmap, a small read-only source-fingerprint check and the existing frontend CI. No operational UI changes, hardware enrollment, database changes, commit, push, merge, or deployment authorized by this decision.
+- Gate verification: 8/8 isolated synthetic checks passed (reviewed matching record, stale Figma/React/launcher, untracked source, ignored generated output, missing surface acceptance, explicit BLOCKED). Actual candidate fails the gate as expected; no visual acceptance is claimed. `git diff --check HEAD` passed. GitHub CI/required-check enforcement still pending publication and owner verification.
+
+## 2026-12-13 — Final owner clarification: one Frontend and one Backend
+
+- The owner explicitly rejected a separate preview/runtime. Figma is the primary design reference; the target is one canonical React Frontend and one Site Backend, with the actual product used for development, QA and owner evaluation on isolated synthetic data.
+- Updated the existing decision, roadmap, status, agent/team guidance, README, change-control and existing parity attestation check. The new required record is intentionally BLOCKED pending actual architecture and UI migration evidence. The guard checks reviewed evidence/freshness, not actual component sharing or visual correctness.
+- No UI implementation, device enrollment, data, branch, commit or release changed in this clarification. No new user acceptance claimed. Preserve prior reports and source references.
+
+## 2026-12-13 — Remove Hub and retain independent frontend service boundaries
+
+- Owner clarified: no Hub, no separate preview, one maintained Frontend source with independently structured Web/Terminal/PDA services connected to the single Site Backend. Figma remains the primary design reference.
+- Scoped source changes: remove the temporary operational Hub entry/build/runtime, retain three direct services, permit individual frontend startup, use the existing Site API instead of spawning another backend, and declare the local API proxy independently of port. Preserve previous source/history, existing data and origin-scoped queues. Updated existing governance and parity criteria; actual checks are recorded separately.
+- Full Figma parity, device enrollment and Pre-UAT remain BLOCKED. No release authorization.
+- DIRECT-SERVICE verification: on an isolated source copy using the existing installed frontend dependencies and Node 22.23.5, TypeScript passed; builds produced only terminal/web/pda (no dist/hub); node --test test/*.test.js passed 33/33, 0 fail/cancel/skip. Added regression checks for declared same-origin API proxy and removal of Hub source/build target. No fresh dependency installation or full backend regression was run in this scoped check.
+- Three independent launcher processes using temporary frontend ports 35287 (web), 46371 (terminal), 33623 (pda) connected to the existing LOCAL Site API on port 3000. Each returned entry 200 with RTL/fa and declared same-origin proxy, health ok, ready, unauthenticated inventory 401, and 404 for /hub/ and /hub.html. --client=hub exited 1. All temporary launcher processes stopped after the test. This is HTTP/runtime smoke evidence, not full browser workflow or Figma acceptance.
+- Existing launcher process PID 214701 (old Hub on 8090 plus direct ports) was not stopped, rebuilt in place or replaced; preserve any original-origin PDA queues and registered browser device identities before a controlled frontend-only cutover. The new source contains no active Hub entry; the old live process still exposes it until cutover. Archived only the three removed untracked Hub source files outside the repository in /tmp/tstock-removed-hub-hzjd7mjs. Site/DB, Git history and all worktrees preserved.
+
+## 2026-12-14 — Phase A (A0–A4) execution: team alignment, AST guardrail, device/PDA/branding fixes, runtime cutover & 6/6 live Pre-UAT
+
+- **A0 (Team alignment on `DEC-UI-001`):** Updated `.agents/skills/storemesh-team-development/SKILL.md`, `.agents/skills/storemesh-team-development/references/workflow.md`, and `docs/architecture.md` so all entry instructions point to `apps/react-clients` (three direct services Web `8080`, Terminal `8081`, PDA `8082`; no Hub; `apps/figma-make-ui` pinned reference only; `pnpm` lockfile workflow).
+- **A1 (Frontend module-boundary guardrail):** Added `apps/react-clients/test/module-boundaries.test.js` using the TypeScript Compiler API (`ts.createSourceFile`), resolving relative and `@/` imports/re-exports/dynamic imports, forbidding cross-app and reverse `core`/`shared` -> app imports with an exact 4-edge ratchet allowlist for the pre-UAT baseline.
+- **A2 (Demo blockers):**
+  - Device/session identity (`apps/react-clients/src/core/{auth.tsx,env.ts}`, `src/{terminal,web,pda}/main.tsx`, `TerminalLogin.tsx`, `WebApp.tsx`, `PDAApp.tsx`, `scripts/dev.mjs`): removed random unregistered `RPI-TERM-XXXXXX` fallback; added `?device=` URL provisioning, explicit editable device-code inputs on login screens, RFC 1122 loopback support (`host.startsWith('127.')`) in `isLocalTestHost()`, strict registered/active device enforcement in `ensureSession()`, and idempotent local seed for `LOCAL-RECEIVING-TERMINAL`, `LOCAL-WEB-01`, and `LOCAL-PDA-01` (preserving existing records and volume).
+  - Display branding (`web.html`, `terminal.html`, `pda.html`, `WebApp.tsx`, `PDAApp.tsx`): updated visible titles/labels/logo to `TStock` (`TsMark`, `TSTOCK PLATFORM`, `TSTOCK PDA`) while keeping internal storage/DB/contract identifiers unchanged.
+  - PDA error visibility (`PDAApp.tsx`): replaced silent `.catch(() => [])` calls inside `Promise.all` with `Promise.allSettled`, separating required operational data from optional role-restricted (`403`) tabs and surfacing explicit error/retry banners.
+  - Web users parity (`GovernanceAndSystemScreens.tsx`): updated `WebUsersScreen` to responsive 1–4 column cards (`<article>`) wired to real Site APIs (`assignUserRole`, `issueBadge`, `OperatorQrCard`, `issuePin`).
+- **A3 (Dockerfile & controlled runtime cutover):**
+  - Aligned `apps/react-clients/Dockerfile` to `corepack` + `pnpm@10` + `pnpm-lock.yaml` (`pnpm install --frozen-lockfile`), matching `.github/workflows/frontend-ci.yml`.
+  - Standardized `launcher.mjs` output URLs to `http://127.0.0.1:{8080,8081,8082}/`, verified and stopped old `launcher.mjs` PID `214701`, removed stale `apps/react-clients/dist/hub/`, rebuilt fresh `web`/`terminal`/`pda` targets, and started updated `node launcher.mjs`. Confirmed HTTP 200 + `TStock` title + same-origin `/health` proxy on `8080`, `8081`, `8082` and confirmed port `8090` (old Hub) is closed.
+- **A4 (Live Pre-UAT 6/6 PASS & Gate Checks):**
+  - **Scenario 1 (Fresh Receiving → Cold Storage → Inventory → Traceability): PASS** — clean Chrome profile on `127.0.0.1:8081` (`800×480`, `LOCAL-RECEIVING-TERMINAL`, `localStorage.siteApi === null`): scanned fresh container `C-LOCAL-000007` via hardware key-burst, measured `12.5 kg` via local test scale bar, completed delivery, verified «انتقال به سردخانه» disabled before ticking «سردخانه روشن است» and enabled after, moved to `COLD_ROOM_DIRTY`; verified exact new batch `B-LOCAL-000007` in Web Inventory (`1280×800`), Web Traceability (`نتیجه تطابق`), Web Users cards, and PDA Inventory (`390×844`).
+  - **Scenario 2 (Unknown Container Rejection after valid session — `CAND-01`): PASS** — hardware key-burst `UNKNOWN-BASKET-999` rejected cleanly (`ظرف با کد UNKNOWN-BASKET-999 ... یافت نشد`).
+  - **Scenario 3 (Security & Access Restrictions): PASS** — unauthenticated `/api/inventory` (`401`), `/api/users` (`401`), invalid JWT (`401`), self-role assignment (`403 ROLE_SELF_ASSIGNMENT_FORBIDDEN`); `apps/site-server/test/phase4-session-owner.test.js` **11/11 pass**.
+  - **Scenario 4 (Idempotency & PDA Offline Queue): PASS** — `POST /api/containers` same-key replay returned identical ID (`201`/`201`), payload conflict returned `409`; PDA `navigator.locks` active, IndexedDB `storemesh-pda-queue` scoped (`adminCount: 1`, `otherCount: 0`), offline indicator verified via CDP network emulation.
+  - **Scenario 5 (Responsive, RTL, Branding — `CAND-02`): PASS** — Terminal `800×480` (`scrollW: 800`), Web `1280×800` (`scrollW: 1280`), PDA `390×844` (`scrollW: 390`), `dir="rtl"`, `lang="fa"`, zero console/5xx errors; 9 PNG screenshots captured outside repository in conversation scratch directory.
+  - **Scenario 6 (Restart Persistence & Audit): PASS** — restarted `storemesh-local-site-1`, waited for `/ready` (`ready`), verified `B-LOCAL-000007` (`12.5 kg`, `COLD_ROOM_DIRTY`) and audit trail persisted in PostgreSQL 17.
+  - **Regression & Parity Checks:** `apps/react-clients` (`tsc --noEmit` + `pnpm build:all` + `pnpm test` **34/34 pass**, 0 skip); `packages/contracts` (`pnpm test` **80/80 pass** + 169 site / 8 cloud parity); `scripts/db-lifecycle*.test.mjs` (**3/3 pass**); `git diff --check` clean.
+  - **Exact Source Fingerprints (`python3 scripts/check-ui-parity.py --fingerprints`):**
+    - `figma_sha256`: `7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926`
+    - `operational_sha256`: `6e9b0c8a95b1788762e231e193c8c8bbf467fdd7892da0a71d9455871cd57478`
+  - **Remaining Gate Blocker:** `python3 scripts/check-ui-parity.py` intentionally remains `BLOCKED` pending human owner visual sign-off (`reviewed_by`, `approval_evidence`, surface `PASS` attestation) in `docs/ui-backend-change-control.md` (not fabricated by agent). No commit, push, merge, or deploy performed.
+
+## 2026-12-14 — Owner clarified Figma Make UI replacement priority (DEC-UI-002)
+
+- Owner instruction: the selected `figma-make-ui` interface is to replace the current operational appearance; incomplete and remaining work is deferred as technical debt/TODO. Record this now; no product implementation was requested in this turn.
+- Recorded `DEC-UI-002` in `docs/desicion.md`; added `UI-REPLACE-01` as P0 / TODO / NOT STARTED in `docs/status.md`. The source is the complete `e53ce4a43030ab07fa2fb510ca98d1e1568419fb` Figma tree, with Terminal first and then affected Web/PDA. Rebranding or a few cosmetic changes cannot close this replacement.
+- Added explicit OPEN follow-up debt for residual UI/actions, real PDA offline behavior/evidence, role/device identity, package-manager consistency, repeatable runtime, replacement-candidate/hardware evaluation, remaining team instructions and module boundaries. First follow-up work addresses these before new feature expansion; broad refactoring stays after the initial pilot/UAT.
+- Aligned `AGENTS.md`, `docs/roadmap.md` and the explanatory section of `docs/ui-backend-change-control.md`. Corrected the active MVP-02 status so it no longer says that only visual sign-off remains. Earlier A0–A4 reports above remain historical; they do not establish acceptance of a UI that has not yet been replaced.
+- Documentation-only change in the existing integration worktree. No product code, runtime, database/volume or Git commit/branch operation was changed. UI parity attestation, fingerprints, reviewer and approval were left unchanged and BLOCKED; no new test PASS, owner approval, commit, push, merge or deploy was recorded.
+
+## 2026-12-14 — UI-REPLACE-01 execution: operational UI replacement from selected Figma Make reference (OWNER REVIEW PENDING)
+
+- **Technical Status:** `UI REPLACEMENT IMPLEMENTED — OWNER REVIEW PENDING` | **UI Parity Gate (`python3 scripts/check-ui-parity.py`):** `BLOCKED` (exit 1; intentionally left unapproved pending human owner review).
+- **Reference & Candidate Identity:**
+  - Worktree: `/home/abolfazl/workSpace/company/storemesh-platform-mvp`, branch `integration/mvp-consolidation`, HEAD `fdb580365248b2ecc2bd154394a4bd0bb6cdd35b`.
+  - Selected Figma reference: `apps/figma-make-ui` at `e53ce4a43030ab07fa2fb510ca98d1e1568419fb` (verified `git diff e53ce4a43030ab07fa2fb510ca98d1e1568419fb -- apps/figma-make-ui/` is empty; `origin/team/development` is at `e53ce4a`).
+  - `python3 scripts/check-ui-parity.py --fingerprints`:
+    - `figma_sha256`: `7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926`
+    - `operational_sha256`: `ce85b073744cb5442014d27c7d60f27ec7025c2961d32a756be881807ba158b7`
+- **Implemented Changes in `apps/react-clients` (no Hub, no Preview, no mock/localStorage logic):**
+  - Shared: exported `TrashIcon` in `src/shared/UIPrimitives.tsx`; aligned mobile single-column grid rules and `.web-sidebar` `pointer-events` in `src/styles/index.css`.
+  - Terminal: replaced `src/terminal/TerminalLogin.tsx` with the selected Figma two-column QR-first layout (`warehouse-scene.svg`, `TsMark`, `TStock / ULTRAFLE WAREHOUSE`, compact registered device toggle, real server badge+PIN & username/password auth); updated `src/terminal/stations/ReceivingStation.tsx` to use red `<TrashIcon />` on expected-grade rows (conditional when `> 1`) and prominent `border-2` «سردخانه روشن است» confirmation.
+  - Web: replaced `WebUsersScreen` (`src/web/screens/GovernanceAndSystemScreens.tsx`) with exact Figma 4-column user cards (`فعال/غیرفعال`, QR thumbnail, `ویرایش` modal wired to real role assign/revoke + badge/PIN/password reset, `QR ورود` modal + print portal, explicit disabled `+ کاربر جدید (هنوز آماده نیست)` per `B01–B03`/`TD-UI-01`); replaced `WebTraceScreen` raw `<pre>` JSON dump with Figma `TraceLookupPanel` matched-entity cards, chronological event timeline, and structured Recall cards; updated `WebInventoryScreen` and `WebReceivingScreen` (`src/web/screens/OperationsScreens.tsx`) with Figma header, 4 KPI `StatCard`s, «نمای بچ‌ها / نمای ظروف» tabs, and tabular «تحویل‌های اخیر».
+  - PDA: updated `src/pda/PDAApp.tsx` for edge-to-edge `390×844` mobile layout (`100dvh`), compact device toggle on login, explicit loading banner separate from error/403/empty states, and Figma `QueueScreen` status + `<TrashIcon />`.
+- **Verification Executed:**
+  - `cd apps/react-clients && pnpm run typecheck && pnpm run build:all && pnpm test`: **0 TS errors**, fresh builds for `terminal`, `web`, `pda`, **34/34 tests pass** (0 fail, 0 skipped, including `module-boundaries.test.js` with exact 4 baseline exceptions). `git diff --check` clean.
+  - Live runtime: started existing Docker Compose (`storemesh-local-db-1` PG17 + `storemesh-local-site-1` on `http://127.0.0.1:3000/`, volume preserved, `/health` ok, `/ready` ready) and `node launcher.mjs` serving fresh builds on `http://127.0.0.1:8080/` (Web), `http://127.0.0.1:8081/` (Terminal), `http://127.0.0.1:8082/` (PDA). Confirmed Hub `8090` is absent.
+  - Real E2E flow & headless Chrome CDP (`0` page errors):
+    - Invalid container `UNKNOWN-CTR-9999` rejected by `POST /api/receiving` with `404 CONTAINER_NOT_FOUND` (no false success).
+    - Created fresh traceable delivery `DR-LOCAL-000008` with container `C-LOCAL-000012` and explicit simulated test weight `19.25 kg` via registered scale `LOCAL-RECEIVING-SCALE` → batch `B-LOCAL-000008` → completed and moved to `COLD_ROOM_DIRTY`.
+    - Verified `B-LOCAL-000008` rendered in live Web Inventory (`1280×800`, `overflowX:false`), Web Traceability (`1280×800`, `hasPreJson:false`, `hasHistoryHeader:true`), Web Users (`1280×800`, `hasEditBtn:true`, `hasQrBtn:true`), Terminal (`800×480`, `overflowX:false`, 14 station cards), and PDA (`390×844`, `overflowX:false`, `hasBatch:true`).
+    - Screenshots saved outside repository in `/home/abolfazl/.gemini/antigravity-cli/brain/66299b44-da98-455e-a263-c3312c6b3275/evidence/`.
+- **Publication:** No commit, push, merge, or deploy performed.
+
+## 2026-12-14 — UI-REPLACE-01 follow-up: Terminal 5-stage Receiving alignment & true UI-driven E2E (`PARTIAL`)
+
+- **Scope:** Closed the 3 independent-review gaps on `UI-REPLACE-01` without starting a new phase or broad refactoring:
+  1. Aligned `apps/react-clients/src/terminal/stations/ReceivingStation.tsx` state-by-state with Figma `ReceivingScreen` (`setup → capture → review → dispatch → done`): removed `<details>` wrapper in `setup`, added «تعداد ظرف مورد انتظار» stepper (explicitly UI-local until Backend adds persistence in `TD-UI-01`), placed `+ افزودن گرید مورد انتظار` and `شروع ثبت ظروف ←` in `.terminal-receiving-setup-actions`, added Web `review` (`کنترل نهایی`) stage, added `dispatch` (`۴. محل فیزیکی و تحویل محموله`) with active `انتقال کل بچ یکجا`, explicitly disabled `اسکن تک‌تک در همین صفحه` (`TD-UI-01`), and `border-2` «سردخانه روشن است» confirmation, and added `done` (`✓ دریافت و انتقال کامل شد`) completion summary card.
+  2. Executed true Terminal UI-driven E2E (`ui-replace-terminal-e2e.mjs`) on `127.0.0.1:8081` (`800×480`, clean Chrome CDP, `LOCAL-RECEIVING-TERMINAL`): logged in via «حساب کاربری», opened `setup` (`hasExpectedCountLabel: true`, `hasDetailsTag: false`, `scrollW: 800`), clicked `شروع ثبت ظروف`, tested hardware key-burst `UNKNOWN-UI-999` rejection (`ظرف با کد UNKNOWN-UI-999 در رجیستری پیدا نشد`), scanned `C-LOCAL-000011` with simulated test scale weight `12.5 kg` (`LOCAL-RECEIVING-SCALE`), verified cold-room gating (`disabledBefore: true`), ticked «سردخانه روشن است», clicked `انتقال و تکمیل کل بچ`, reached `done` (`دریافت و انتقال کامل شد`, `0` console errors), and verified the resulting batch **`B-LOCAL-000012`** (`12.5 kg`, `COLD_ROOM_DIRTY`) in Web Inventory (`1280×800`), Web Traceability (`webTraceStructured: true`, no `<pre>`), and PDA Inventory (`390×844`).
+  3. Updated `docs/status.md` (`UI-REPLACE-01: PARTIAL`, distinguished pre-aligned `StationSelector`/`RecentDeliveriesPanel`/`TerminalApp` with evidence, and aligned `Execution checkpoint`).
+- **Verification:** `cd apps/react-clients && pnpm run typecheck && pnpm run build:all && pnpm test` (**34/34 pass**, 0 fail, 0 skipped); `git diff --check` clean; `python3 scripts/check-ui-parity.py --fingerprints` (`operational_sha256: de9d505e884584ba32b7b48f0a2f072fa33e15f2b9f0ab9ee2e16cfc11c00174b9`) and `python3 scripts/check-ui-parity.py` intentionally `BLOCKED` pending owner visual review. No commit, push, merge, or deploy performed.
+
+## 2026-12-14 — Delivery 2: Repository Consolidation into `team/development` & Cleanup Inventory
+
+- **Synchronization:** Fast-forwarded `/home/abolfazl/workSpace/company/storemesh-platform-team-development` (`team/development`) cleanly from `13f63c5` to `origin/team/development` (`e53ce4a43030ab07fa2fb510ca98d1e1568419fb`). `main` was NOT merged, modified, or pushed (`local main: f6c220a`, `origin/main: 85e0236` unchanged).
+- **Consolidation into `team/development`:** Transferred 90 reviewed consolidated files from `integration/mvp-consolidation` (`/home/abolfazl/workSpace/company/storemesh-platform-mvp`, excluding `graphify-out/`, `.env*`, and `node_modules`) into `/home/abolfazl/workSpace/company/storemesh-platform-team-development` (uncommitted pending owner commit/push authorization).
+- **Source Classification:**
+  - `integration/mvp-consolidation` (`fdb5803` + uncommitted `UI-REPLACE-01`, `A0`–`A4`, `MVP-01`/`MVP-02`): **PORT** — all 90 reviewed files transferred to `team/development` worktree.
+  - `feat/infrastructure-foundation` (`c065c6d`, 3 unique commits `84fa1d2`, `dd2611e`, `c065c6d` + uncommitted Phase 4): **PORT** (Phase 1–3 + proven Phase 4 fixes already integrated) / **DEFER** (remaining Phase 4 runner/inventory/report files per `DEC-MVP-001`). Dirty worktree `storemesh-platform-arch-infrastructure` preserved.
+  - `fix/ui-design-parity` / `origin/integration/ui-backend` (`e4b3618`, 26 commits, PR #2 open): **ALREADY_PRESENT / PORT / SUPERSEDED** — `INT-01` (`13f63c5`), `offlineQueue.ts`, `launcher.mjs`, and behavior tests are in `team/development`; SVG/CSS parity tweaks superseded by `UI-REPLACE-01`. Dirty worktree `storemesh-platform-arch-ui` preserved.
+  - `integration/ilia-on-stable` (`85e0236`, 0 unique commits): **ALREADY_PRESENT** (`INT-02` `7be255b`, `6a00eb4`); uncommitted `qa/` preserved as **DEFER** in `storemesh-platform-arch-ilia-qa`.
+  - `origin/feat/addendum-01-fix-request-07` (`9ed9d4f`): **ALREADY_PRESENT** (0 unique commits vs `e53ce4a`).
+  - `origin/feat/figma-ui-baseline` (`e26b578`): **ALREADY_PRESENT** (0 unique commits vs `e53ce4a`).
+  - `main` dirty worktree (`/home/abolfazl/workSpace/company/storemesh-platform`, `f6c220a`, 11 unstaged + 228 untracked): **DEFER / PRESERVED** untouched; no changes to `main`.
+- **Cleanup Executed & Remaining Blockers:**
+  - Removed 9 stale local `refs/remotes/arch/*` tracking refs (`arch` remote not configured; all commits reachable from retained branches/worktrees).
+  - Remaining local branches (`feat/infrastructure-foundation`, `fix/ui-design-parity`, `integration/ilia-on-stable`, `integration/mvp-consolidation`) and remote branches (`origin/feat/addendum-01-fix-request-07`, `origin/feat/figma-ui-baseline`, `origin/integration/ui-backend` with open PR #2) remain **BLOCKED** pending owner authorization to commit/push `team/development`, close PR #2, detach dirty worktrees, and delete retired branches safely (`git branch -d` / `git push origin --delete`).
+- **Final Validation in `team/development` worktree:**
+  - `packages/contracts` (`pnpm test`): **80/80 pass**, 0 fail, 0 skip + OpenAPI/server parity **169 site / 8 cloud**.
+  - `apps/site-server` (ephemeral `postgres:17-alpine`, migrations `001`–`083`): **577/577 pass**, 0 fail, 0 skip.
+  - `apps/cloud` (ephemeral `postgres:17-alpine`): **12/12 pass**, 0 fail, 0 skip.
+  - `apps/react-clients` (`pnpm install --frozen-lockfile && pnpm run typecheck && pnpm run build:all && pnpm test`): **0 TS errors**, 3 targets built, **34/34 pass**, 0 fail, 0 skip (including `module-boundaries.test.js`).
+  - `scripts/db-lifecycle*.test.mjs`: **3/3 pass**, 0 fail, 0 skip.
+  - `git diff --check`: clean.
+
+## 2026-12-14 — Delivery 2 follow-up: Skill preflight fixes, UI parity attestation & history-preservation plan
+
+- **Skill & Onboarding Fixes:**
+  - `.agents/skills/storemesh-team-development/scripts/preflight.py`: allowed `--single-branch` `team/development` contributor/integration/release checkouts with `origin/main` tracking ref (without requiring local `main`), and enforced explicit `BLOCKED` when active `team/development` is behind/diverged and `UNVERIFIED_REMOTE` when `--verify-remote` is omitted (never returning `READY` without live verification).
+  - `.agents/skills/storemesh-team-development/tests/test_policy_scripts.py`: added 2 regression tests covering single-branch contributor without local `main`, `UNVERIFIED_REMOTE`, and behind `team/development` (`5/5` tests pass).
+  - `docs/instructure.md`: marked `integration/mvp-consolidation` as historical source and stated active development = `team/development`, stable = `main`.
+- **UI Parity Record (`docs/ui-backend-change-control.md` & `docs/status.md`):** Recorded owner's confirmed visual review (`2026-12-14`) for `UI-REPLACE-01` limited pilot scope against `figma_sha256: 7f80f7ce...` and `operational_sha256: de9d505e...`, keeping `TD-UI-01`, `TD-PDA-01`, `TD-UAT-01`, `B01–B14` explicitly open; `python3 scripts/check-ui-parity.py` now returns `PASS`.
+- **History-Preservation Map (for owner-authorized step 4–7):**
+  - `feat/infrastructure-foundation` (`c065c6d`, 3 commits `84fa1d2`, `dd2611e`, `c065c6d`): content already ported; preserve commit ancestry on `team/development` via `git merge --no-ff -s ours feat/infrastructure-foundation` (without altering the verified candidate tree) before `git branch -d feat/infrastructure-foundation`.
+  - `fix/ui-design-parity` / `origin/integration/ui-backend` (`e4b3618`, 26 commits): content already integrated/superseded; preserve commit ancestry on `team/development` via `git merge --no-ff -s ours fix/ui-design-parity` before `git branch -d fix/ui-design-parity`, closing PR #2 without merge, and deleting `origin/integration/ui-backend`, `origin/feat/addendum-01-fix-request-07`, `origin/feat/figma-ui-baseline`.
+  - `integration/ilia-on-stable` (`85e0236`) and `integration/mvp-consolidation` (`fdb5803`): already ancestors of `team/development` (`e53ce4a`); after detaching dirty worktrees (`git switch --detach HEAD`) to preserve all local/untracked/ignored files, `git branch -d` succeeds cleanly. `main` remains untouched.
+
+## 2026-12-14 — Delivery 1: StoreMesh Team Development Skill and two-branch workflow
+
+- **Read-only branch inventory snapshot for Delivery 2:** 6 local branches (`main`, `team/development` plus `feat/infrastructure-foundation`, `fix/ui-design-parity`, `integration/ilia-on-stable`, `integration/mvp-consolidation`); 5 canonical `origin` branches (`main`, `team/development`, `feat/addendum-01-fix-request-07`, `feat/figma-ui-baseline`, `integration/ui-backend`); 9 stale `refs/remotes/arch/*` tracking refs while only `origin` is currently configured. Do not treat stale `arch/*` refs as live remote branches until their provenance is verified.
+- The live `origin/main` and `origin/team/development` SHAs matched cached tracking refs at this inspection: `85e0236305870320e71a9decc60b54c658f4803e` and `e53ce4a43030ab07fa2fb510ca98d1e1568419fb`. Local `main` (`f6c220a`) is 6 commits behind its tracking ref; local `team/development` (`13f63c5`) is 9 commits behind. No fetch/fast-forward was performed.
+- Six worktrees were inventoried and all contain some uncommitted, untracked or ignored content. Notable counts: `main` worktree 11 unstaged/228 untracked; `integration/mvp-consolidation` 10 staged/55 unstaged/301 untracked/2770 ignored; infrastructure 24 unstaged/13 untracked; UI 5 unstaged/2 untracked/1160 ignored; Ilia QA 10 unstaged/8 untracked/1126 ignored; team/development has no tracked/untracked changes but 1191 ignored files. These counts are an audit snapshot, not a deletion list. All six worktrees and every branch remain untouched.
+- Branch audit compares unique commits against local and cached `origin/main`/`origin/team/development`: local infrastructure has 3, local UI parity has 26, local Ilia integration has 0, current MVP integration has 0; `origin/integration/ui-backend` has 26. Refresh refs and compare exact commit sets before any transfer; counts alone do not prove duplicate content.
+
+- Redesigned the existing `.agents/skills/storemesh-team-development` Skill in place. Added Contributor, Integration Owner, Release Manager and Repository Cleanup modes; explicit permanent `main` + `team/development` policy; no branch creation; separate stable release authorization; and no merge/change to `main` during the current two deliveries.
+- Added read-only `branch-audit.py`, expanded read-only preflight to modes for contributor/integration/release/stable/cleanup, and added branch/integration/release/cleanup/architecture/UI/testing references. Added isolated repository-policy tests.
+- Aligned root instructions, contributing guide, agent guide, onboarding guide and DEC-GIT-002. Existing legacy branches/worktrees remain transitional source material for Delivery 2.
+- No branch/worktree/remote/tag was created or deleted; no commit/push/merge/deploy and no `main` modification.

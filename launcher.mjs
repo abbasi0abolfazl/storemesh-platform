@@ -1,181 +1,113 @@
 import http from 'node:http';
-import fs from 'node:fs';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const workspaceDir = path.join(__dirname, 'workspace');
-
-// MIME types dictionary for static file serving
-const MIME_TYPES = {
-  '.html': 'text/html; charset=UTF-8',
-  '.js': 'application/javascript; charset=UTF-8',
-  '.mjs': 'application/javascript; charset=UTF-8',
-  '.css': 'text/css; charset=UTF-8',
-  '.json': 'application/json; charset=UTF-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.pdf': 'application/pdf',
-  '.txt': 'text/plain; charset=UTF-8'
-};
-
-function serveStatic(dir, port, name) {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      // CORS headers
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', '*');
-
-      if (req.method === 'OPTIONS') {
-        res.writeHead(204);
-        res.end();
-        return;
-      }
-
-      let reqPath = decodeURIComponent(new URL(req.url, `http://localhost:${port}`).pathname);
-      if (reqPath.endsWith('/')) reqPath += 'index.html';
-      let filePath = path.join(dir, reqPath);
-
-      // Prevent directory traversal
-      if (!filePath.startsWith(dir)) {
-        res.writeHead(403);
-        res.end('Forbidden');
-        return;
-      }
-
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-        filePath = path.join(filePath, 'index.html');
-      }
-
-      if (!fs.existsSync(filePath)) {
-        // Fallback to index.html for SPA if not found
-        const fallback = path.join(dir, 'index.html');
-        if (fs.existsSync(fallback)) {
-          filePath = fallback;
-        } else {
-          res.writeHead(404, { 'Content-Type': 'text/plain' });
-          res.end('404 Not Found');
-          return;
-        }
-      }
-
-      const ext = path.extname(filePath).toLowerCase();
-      const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-
-      fs.readFile(filePath, (err, data) => {
-        if (err) {
-          res.writeHead(500, { 'Content-Type': 'text/plain' });
-          res.end('500 Internal Error');
-          return;
-        }
-        res.writeHead(200, { 'Content-Type': contentType });
-        res.end(data);
-      });
-    });
-
-    server.listen(port, '0.0.0.0', () => {
-      console.log(`[${name}] Running at http://localhost:${port}`);
-      resolve(server);
-    });
-  });
+const root = path.dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const clientNames = ['web', 'terminal', 'pda'];
+const selected = args.length === 0 ? 'all' : args[0].startsWith('--client=') ? args[0].slice(9) : '';
+if (args.includes('--help') && args.length === 1) {
+  console.log('Usage: node launcher.mjs [--client=web|terminal|pda|all]\nStart the selected operational frontend service(s) against an already-running Site API. Default: all.');
+  process.exit(0);
 }
-
-async function startAll() {
-  console.log('====================================================');
-  console.log('       StoreMesh System Local Service Launcher      ');
-  console.log('====================================================\n');
-
-  // 1. Start Site Server (Iran)
-  const siteServerDir = path.join(workspaceDir, 'storemesh-site-server');
-  const siteServerModule = await import(path.join(siteServerDir, 'src', 'server.js'));
-  const dataDir = path.join(__dirname, 'data');
-  fs.mkdirSync(dataDir, { recursive: true });
-  process.env.DATA_FILE = path.join(dataDir, 'storemesh-iran.json');
-  process.env.PORT = '3000';
-  process.env.AUTH_REQUIRED = 'false';
-  process.env.SITE_CODE = 'IRAN';
-  const siteServer = await siteServerModule.createRuntimeServer();
-  await new Promise(r => siteServer.listen(3000, '0.0.0.0', () => {
-    console.log('[Iran Site API] Running at http://localhost:3000 (Health: http://localhost:3000/health)');
-    r();
-  }));
-
-  // 2. Start Cloud API
-  const cloudDir = path.join(workspaceDir, 'storemesh-cloud');
-  const cloudModule = await import(path.join(cloudDir, 'src', 'server.js'));
-  process.env.PORT = '4000';
-  const cloudRepository = new (await import(path.join(cloudDir, 'src', 'repository.js'))).JsonEventRepository(
-    path.join(dataDir, 'storemesh-cloud-events.json')
-  );
-  const cloudAggregator = new cloudModule.Aggregator({ repository: cloudRepository });
-  const cloudServer = cloudModule.createServer(cloudAggregator);
-  await new Promise(r => cloudServer.listen(4000, '0.0.0.0', () => {
-    console.log('[Cloud API]     Running at http://localhost:4000 (Health: http://localhost:4000/health)');
-    r();
-  }));
-
-  // 3. Serve StoreMesh Web Client
-  const webDir = path.join(workspaceDir, 'storemesh-web');
-  const webServer = await serveStatic(webDir, 8080, 'Web Client');
-
-  // 4. Serve Terminal Client
-  const terminalDir = path.join(workspaceDir, 'storemesh-terminal');
-  const terminalServer = await serveStatic(terminalDir, 8081, 'Terminal UI');
-
-  // 5. Serve PDA Client
-  const pdaDir = path.join(workspaceDir, 'storemesh-pda');
-  const pdaServer = await serveStatic(pdaDir, 8082, 'PDA UI');
-
-  // 6. Start Figma Make UI Prototype (Vite)
-  const prototypeDir = path.join(workspaceDir, 'figma-make-ui-prototype');
-  console.log('[Prototype]    Starting Figma Make Interactive UI on http://localhost:8443 ...');
-  const viteProcess = spawn(
-    'pnpm',
-    ['dev', '--host', '0.0.0.0', '--port', '8443'],
-    { cwd: prototypeDir, stdio: ['ignore', 'pipe', 'pipe'] }
-  );
-
-  viteProcess.stdout.on('data', (d) => {
-    const s = d.toString();
-    if (s.includes('Local:')) {
-      console.log(`[Prototype]    Figma Make UI ready at http://localhost:8443`);
-    }
-  });
-
-  console.log('\n====================================================');
-  console.log('       ALL SERVICES ARE ONLINE & ACCESSIBLE:       ');
-  console.log('====================================================');
-  console.log('1. Figma Make UI Prototype:  http://localhost:8443');
-  console.log('2. Web Management Panel:     http://localhost:8080');
-  console.log('3. Station Terminal:         http://localhost:8081');
-  console.log('4. PDA Handheld:             http://localhost:8082');
-  console.log('5. Iran Site API:            http://localhost:3000/health');
-  console.log('6. Cloud Aggregator API:     http://localhost:4000/health');
-  console.log('====================================================\n');
-
-  const shutdown = () => {
-    console.log('\nShutting down all services...');
-    siteServer.close();
-    cloudServer.close();
-    webServer.close();
-    terminalServer.close();
-    pdaServer.close();
-    viteProcess.kill();
-    process.exit(0);
-  };
-
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
-}
-
-startAll().catch(err => {
-  console.error('Fatal launcher error:', err);
+if (args.length > 1 || !['all', ...clientNames].includes(selected)) {
+  console.error('Usage: node launcher.mjs [--client=web|terminal|pda|all]');
   process.exit(1);
-});
+}
+const sitePort = Number(process.env.SITE_PORT || process.env.STOREMESH_API_PORT || process.env.PORT || 3000);
+const targets = [
+  ['web', Number(process.env.WEB_PORT || 8080)],
+  ['terminal', Number(process.env.TERMINAL_PORT || 8081)],
+  ['pda', Number(process.env.PDA_PORT || 8082)],
+].filter(([name]) => selected === 'all' || selected === name);
+for (const [label, port] of [['Site API', sitePort], ...targets]) {
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    console.error(`Invalid ${label} port: ${port}`);
+    process.exit(1);
+  }
+}
+if (new Set([sitePort, ...targets.map(([, port]) => port)]).size !== targets.length + 1) {
+  console.error('Site API and frontend service ports must be distinct.');
+  process.exit(1);
+}
+const servers = [];
+let stopping = false;
+let buildChild = null;
+const contentTypes = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
+
+function shutdown(code) {
+  if (stopping) return;
+  stopping = true;
+  if (buildChild && buildChild.exitCode === null) buildChild.kill('SIGTERM');
+  for (const server of servers) server.close();
+  process.exitCode = code;
+}
+function proxy(req, res) {
+  const upstream = http.request({ hostname: '127.0.0.1', port: sitePort, path: req.url, method: req.method, headers: { ...req.headers, host: `127.0.0.1:${sitePort}` } }, response => {
+    res.writeHead(response.statusCode || 502, response.headers);
+    response.pipe(res);
+  });
+  upstream.on('error', () => { if (!res.headersSent) res.writeHead(502, { 'content-type': 'application/json' }); res.end(JSON.stringify({ errorCode: 'SITE_API_UNAVAILABLE', message: 'Site API unavailable' })); });
+  req.pipe(upstream);
+}
+async function serve(dir, port, name) {
+  const server = http.createServer(async (req, res) => {
+    if (req.url?.startsWith('/api/') || ['/health', '/ready'].includes((req.url || '').split('?')[0])) return proxy(req, res);
+    if (!['GET', 'HEAD'].includes(req.method || '')) { res.writeHead(405); return res.end(); }
+    let urlPath;
+    try { urlPath = decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname); }
+    catch { res.writeHead(400); return res.end(); }
+    const relative = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+    const target = path.resolve(dir, relative);
+    if (target !== dir && !target.startsWith(dir + path.sep)) { res.writeHead(403); return res.end(); }
+    try {
+      let content = await fs.readFile(target);
+      // The launcher provides a same-origin API proxy on each independently
+      // configurable frontend port; do not infer an API port from the URL.
+      if (target.endsWith('.html')) {
+        content = Buffer.from(content.toString('utf8').replace('</head>', '<meta name="storemesh-api-proxy" content="same-origin"></head>'));
+      }
+      res.writeHead(200, { 'content-type': contentTypes[path.extname(target)] || 'application/octet-stream', 'cache-control': target.endsWith('.html') ? 'no-store' : 'no-cache' });
+      res.end(req.method === 'HEAD' ? undefined : content);
+    } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('Not found'); }
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
+  servers.push(server);
+  console.log(`${name}: http://127.0.0.1:${port}/`);
+}
+async function requireSiteReady() {
+  for (const endpoint of ['/health', '/ready']) {
+    const response = await fetch(`http://127.0.0.1:${sitePort}${endpoint}`, { signal: AbortSignal.timeout(2000) });
+    if (!response.ok) throw new Error(`Site API ${endpoint} returned ${response.status}`);
+    const status = await response.json();
+    if (status.status !== (endpoint === '/health' ? 'ok' : 'ready') || !status.site) {
+      throw new Error(`Unexpected Site API response at ${endpoint}`);
+    }
+    if (process.env.STOREMESH_SITE_CODE && status.site !== process.env.STOREMESH_SITE_CODE) {
+      throw new Error('Configured Site identity does not match the running Site API.');
+    }
+  }
+}
+async function main() {
+  await requireSiteReady().catch(error => {
+    throw new Error(`Start the intended Site API and PostgreSQL first using scripts/dev.mjs: ${error.message}`);
+  });
+  const clientRoot = path.join(root, 'apps/react-clients');
+  buildChild = spawn(process.execPath, ['scripts/build-target.mjs', selected], { cwd: clientRoot, env: process.env, stdio: 'inherit' });
+  const result = await new Promise((resolve, reject) => {
+    buildChild.once('error', reject);
+    buildChild.once('exit', (code, signal) => resolve({ code, signal }));
+  });
+  buildChild = null;
+  if (stopping) return;
+  if (result.code !== 0) throw new Error(`React build failed (${result.signal || result.code}); no clients started.`);
+  for (const [target, port] of targets) {
+    await serve(path.join(clientRoot, 'dist', target), port, `TStock ${target}`);
+  }
+  console.log(`Site API: http://127.0.0.1:${sitePort}/health (existing backend; Cloud not started)`);
+}
+process.on('SIGINT', () => shutdown(0));
+process.on('SIGTERM', () => shutdown(0));
+main().catch(error => { console.error(`Launcher failed: ${error.message}`); shutdown(1); });
