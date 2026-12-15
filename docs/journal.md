@@ -574,3 +574,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - Scanning a basket that is not AVAILABLE showed the raw English server error. Added Persian translations for CONTAINER_STATUS_INVALID / CONTAINER_NOT_AVAILABLE and a pre-check in receiving that names the basket code and its status before calling the server.
 - Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.
+
+## 2026-12-15 — Delivery-opened success banner removed
+
+- At the user's instruction, the «تحویل … با موفقیت باز شد» success banner no longer appears when a receiving delivery is opened.
+- Validation: typecheck zero errors, terminal build passed, git diff --check passed.

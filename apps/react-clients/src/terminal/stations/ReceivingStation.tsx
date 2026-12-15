@@ -376,7 +376,6 @@ export function ReceivingStation({
       setViewingDeliveryStep(false);
       setActiveDeliveryId(created.id);
       setStage('capture');
-      setNotice({ tone: 'success', text: `تحویل ${created.code} با موفقیت باز شد.` });
       await loadAll();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
