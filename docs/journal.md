@@ -676,3 +676,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The legacy «ظرف یک‌بارمصرف» entry is filtered out of the single-use type options and the Settings list, leaving only the types read from Settings.
 - Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.
+
+## 2026-12-15 — Adding a single-use type works and shows errors
+
+- Adding a type now uses a unique code (re-adding a previously removed name no longer collides), Enter submits, and failures show an error instead of failing silently. Verified the create endpoint live.
+- Validation: typecheck zero errors, web build passed, git diff --check passed.

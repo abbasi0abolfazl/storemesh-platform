@@ -228,6 +228,12 @@ export function WebContainersScreen() {
             value={newTypeName}
             onChange={(e) => setNewTypeName(e.target.value)}
             placeholder="نوع جدید"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                (e.currentTarget.nextElementSibling as HTMLButtonElement | null)?.click();
+              }
+            }}
             className="h-9 w-40 rounded-lg border border-[#cbd9d3] px-3 text-[12px]"
           />
           <button
@@ -235,9 +241,14 @@ export function WebContainersScreen() {
             onClick={async () => {
               const name = newTypeName.trim();
               if (!name || singleUseTypes.some((x) => x.name === name)) return;
-              await api.createMasterData('singleUseTypes', { code: name, name }).catch(() => undefined);
-              setNewTypeName('');
-              await load();
+              try {
+                await api.createMasterData('singleUseTypes', { code: `SUT-${Date.now()}`, name });
+                setNewTypeName('');
+                setNotice(null);
+                await load();
+              } catch (err) {
+                setNotice({ tone: 'error', text: translateOperationalError(err) });
+              }
             }}
             className="h-9 rounded-lg border border-[#176b50] bg-white px-3 text-[12px] font-bold text-[#176b50]"
           >
