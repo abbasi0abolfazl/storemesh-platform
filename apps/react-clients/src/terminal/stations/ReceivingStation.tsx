@@ -882,7 +882,7 @@ export function ReceivingStation({
                     </div>
                     <div className="flex items-center gap-2">
                       <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
-                      {receivingPolicy.canPostEdit && completedDelivery && (
+                      {completedDelivery && (
                         <button
                           type="button"
                           onClick={() => {
@@ -894,7 +894,7 @@ export function ReceivingStation({
                           }}
                           className="rounded border border-[#cbd8d2] bg-white px-2 py-0.5 text-[10px] font-bold text-[#176b50]"
                         >
-                          ویرایش پس از تأیید
+                          اصلاح
                         </button>
                       )}
                       {completedDelivery && (
@@ -1182,13 +1182,24 @@ export function ReceivingStation({
                   </button>
                 )}
                 <div className="min-w-[180px] flex-1">
-                  <ActionButton type="submit" disabled={busy} fullWidth>
-                    {busy
-                      ? 'در حال ارسال به سرور...'
-                      : editingBasketId
-                        ? 'ذخیره ویرایش سبد ✓'
-                        : `ثبت سبد با وزن باسکول (${faKg(weightKg)} kg) ←`}
-                  </ActionButton>
+                  {terminalMode && !editingBasketId ? (
+                    <ActionButton
+                      type="button"
+                      disabled={busy || deliveryBaskets.length === 0}
+                      fullWidth
+                      onClick={() => setStage('dispatch')}
+                    >
+                      ثبت
+                    </ActionButton>
+                  ) : (
+                    <ActionButton type="submit" disabled={busy} fullWidth>
+                      {busy
+                        ? 'در حال ارسال به سرور...'
+                        : editingBasketId
+                          ? 'ذخیره ویرایش سبد ✓'
+                          : `ثبت سبد با وزن باسکول (${faKg(weightKg)} kg) ←`}
+                    </ActionButton>
+                  )}
                 </div>
               </div>
             </form>
@@ -1443,7 +1454,7 @@ export function ReceivingStation({
                 >
                   ویرایش
                 </button>
-                {receivingPolicy.canPostEdit && (
+                {completedDelivery && (
                   <button
                     type="button"
                     onClick={() => {

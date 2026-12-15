@@ -579,3 +579,13 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's instruction, the «تحویل … با موفقیت باز شد» success banner no longer appears when a receiving delivery is opened.
 - Validation: typecheck zero errors, terminal build passed, git diff --check passed.
+
+## 2026-12-15 — Receiving ثبت enabled after the first scan
+
+- In terminal receiving capture, the action button is now «ثبت»: disabled until the first basket is scanned/registered, then enabled and moves to the dispatch step (scan auto-registers, as in the prototype). Web keeps the register-basket submit.
+- Validation: typecheck zero errors, terminal build passed, git diff --check passed.
+
+## 2026-12-15 — اصلاح enabled after cold-room completion
+
+- The post-confirmation «اصلاح» action in receiving now appears/enabled only after the delivery is completed and moved to the cold room (completedDelivery), in both the dispatch basket list and the basket-list modal; the UI role gate was removed and the server policy still enforces allowed roles.
+- Validation: typecheck zero errors, terminal build passed, git diff --check passed.
