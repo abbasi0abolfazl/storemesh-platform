@@ -196,15 +196,9 @@ export function ModalDialog({
         const naturalW = Math.max(box.scrollWidth, box.offsetWidth);
         const ratio = Math.min(1, availH / Math.max(1, naturalH), availW / Math.max(1, naturalW));
 
-        if (ratio >= 0.995 || ratio < 0.58) {
-          box.style.transform = 'none';
-          cardEl.style.maxHeight = 'calc(100dvh - 16px)';
-          cardEl.style.overflow = 'auto';
-        } else {
-          box.style.transform = `scale(${ratio})`;
-          cardEl.style.maxHeight = 'none';
-          cardEl.style.overflow = 'visible';
-        }
+        box.style.transform = 'none';
+        cardEl.style.maxHeight = 'calc(100dvh - 16px)';
+        cardEl.style.overflow = 'auto';
       });
     };
 

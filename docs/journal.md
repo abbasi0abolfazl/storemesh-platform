@@ -681,3 +681,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - Adding a type now uses a unique code (re-adding a previously removed name no longer collides), Enter submits, and failures show an error instead of failing silently. Verified the create endpoint live.
 - Validation: typecheck zero errors, web build passed, git diff --check passed.
+
+## 2026-12-15 — Modal clicks no longer hit buttons behind
+
+- The modal fit-scaling transform offset click targets, so clicks landed on buttons behind the dialog. Scaling is removed; the dialog scrolls within the viewport instead.
+- Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.
