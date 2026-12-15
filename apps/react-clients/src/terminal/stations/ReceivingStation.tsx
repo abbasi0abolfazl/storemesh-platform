@@ -911,46 +911,6 @@ export function ReceivingStation({
         </Card>
       ) : stage === 'setup' || !activeDelivery || activeDelivery.status !== 'OPEN' || viewingDeliveryStep ? (
         <div className="space-y-4">
-          {viewingDeliveryStep && activeDelivery && activeDelivery.status === 'OPEN' && (
-            <Card className="border-[#b8d8cc] bg-[#f4fbf7] p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <span className="text-[11px] font-bold text-[#148057]">تحویل باز حفظ‌شده (مرحله ۱ از ۲)</span>
-                  <h2 className="text-[16px] font-extrabold text-[#17342d]">
-                    {activeDelivery.code} · {activeDelivery.supplierName || activeDelivery.supplierCode}
-                  </h2>
-                  <p className="mt-1 text-[12px] text-[#5c726b]">
-                    سبدهای ثبت‌شده: <b className="font-mono text-[#17342d]">{faKg(deliveryBaskets.length)}</b>
-                    {' · '}مجموع مورد انتظار: <b className="font-mono text-[#17342d]">{faKg(activeDelivery.expectedTotalKg || 0)} kg</b>
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <ActionButton onClick={() => setViewingDeliveryStep(false)}>
-                    ادامه توزین این تحویل
-                  </ActionButton>
-                  <ActionButton
-                    secondary
-                    onClick={() => {
-                      setViewingDeliveryStep(false);
-                      openInlineExpectedEditor();
-                    }}
-                  >
-                    ویرایش وزن/گرید مورد انتظار
-                  </ActionButton>
-                  {deliveryBaskets.length === 0 && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={handleCancelOpenDelivery}
-                      className="h-10 rounded-xl border border-[#efc4c4] bg-white px-3.5 text-[12px] font-bold text-[#b84242] hover:bg-[#fff5f5] disabled:opacity-50"
-                    >
-                      لغو تحویل باز و تغییر تأمین‌کننده
-                    </button>
-                  )}
-                </div>
-              </div>
-            </Card>
-          )}
           <Card className={`terminal-receiving-setup-card ${terminalMode ? 'p-3' : 'p-5'}`}>
             <h2 className="text-[14px] font-extrabold text-[#18302a]">مشخصات محموله</h2>
             {!terminalMode && (
@@ -1127,24 +1087,6 @@ export function ReceivingStation({
             </Card>
           )}
 
-          {otherOpenDeliveries.length > 0 && (
-            <details className="rounded-xl border border-[#e6d1a5] bg-[#fffaf0] p-3.5 text-[12px] text-[#7a5410]">
-              <summary className="cursor-pointer font-bold">
-                سایر تحویل‌های باز در سشن‌های دیگر ({faKg(otherOpenDeliveries.length)} مورد)
-              </summary>
-              <p className="mt-1.5 text-[11px]">
-                این تحویل‌ها متعلق به سشن‌های قبلی یا دیگر اپراتورها هستند و مانع شروع تحویل جدید در سشن فعلی شما نمی‌شوند.
-              </p>
-              <div className="mt-2 space-y-1.5">
-                {otherOpenDeliveries.map((d) => (
-                  <div key={d.id} className="flex flex-wrap items-center justify-between rounded-lg border border-[#eddcb8] bg-white px-3 py-1.5 text-[11px]">
-                    <span><b className="font-mono">{d.code}</b> · {d.supplierName || d.supplierCode}</span>
-                    <span>سبدها: {faKg((d.baskets || []).length)} · {dtTehran(d.startedAt)}</span>
-                  </div>
-                ))}
-              </div>
-            </details>
-          )}
         </div>
       ) : (
         <div className={terminalMode ? 'space-y-2' : 'grid gap-4 lg:grid-cols-[1.05fr_1fr]'}>

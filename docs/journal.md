@@ -559,3 +559,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's instruction, removed from the real terminal: the «شروع روند اولویت با اسکن QR» bar on the station selector (with its task-claim scan flow), «تغییر رمز» from the header (button, modal and handler), and the pictured receiving section — active-delivery header, expected weight/grade editor box, «توزین و ثبت سبد جدید» title and scanner input field. Receiving capture now matches the prototype: centered «با اسکنر سخت‌افزاری سبد را اسکن کنید» hint with the counter badge, product/grade/size selects, and the action row; a hardware scan registers the basket immediately through the same server validation.
 - Validation: typecheck zero errors, terminal build passed, git diff --check passed, source sweep confirms the removed texts are gone. Logged-in screens were not browser-verified (no backend session in this environment).
+
+## 2026-12-15 — Open-deliveries cards removed from receiving setup
+
+- At the user's instruction («تحویل های باز هم بردار»), removed the saved open-delivery card («تحویل باز حفظ‌شده», continue/edit/cancel actions) and the other-open-deliveries details from the receiving setup screen.
+- Validation: typecheck zero errors, terminal build passed, git diff --check passed.
