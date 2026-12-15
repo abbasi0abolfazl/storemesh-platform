@@ -645,3 +645,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's instruction, the single-use dialog no longer shows the type select or the «ساخت مجدد» button; creating, printing and using the container remain.
 - Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.
+
+## 2026-12-15 — Single-use containers like before again
+
+- At the user's instruction, the single-use dialog reads its types from Settings (server master data) with the type select, and usage is like the prototype: create + QR, چاپ کد, ساخت مجدد, استفاده registers immediately.
+- Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.
