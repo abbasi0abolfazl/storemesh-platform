@@ -1569,13 +1569,23 @@ export function ReceivingStation({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    scanner.applyHardwareScan(createdSingleUse.code);
-                    setSingleUseOpen(false);
-                  }}
-                  className="flex-[1.5] rounded-lg bg-[#176b50] py-2 text-[12px] font-bold text-white"
+                  disabled={busy}
+                  onClick={handleCreateSingleUse}
+                  className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[11px] font-bold text-[#174237] disabled:opacity-50"
                 >
-                  استفاده در فرم
+                  ساخت مجدد
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    await handleReceiveOrUpdateBasket(undefined, createdSingleUse.code);
+                    setSingleUseOpen(false);
+                    setCreatedSingleUse(null);
+                  }}
+                  className="flex-[1.5] rounded-lg bg-[#176b50] py-2 text-[12px] font-bold text-white disabled:opacity-50"
+                >
+                  استفاده
                 </button>
               </div>
             </div>

@@ -609,3 +609,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - After final cold-room registration, «مشاهده / اصلاح محموله» on the done screen now opens the basket list modal directly (instead of returning to dispatch), where «اصلاح» opens the post-confirmation edit form; the plain ویرایش button is hidden after completion since it has no form there.
 - Validation: typecheck zero errors, terminal build passed, git diff --check passed.
+
+## 2026-12-15 — Single-use container dialog like the prototype
+
+- At the user's instruction, the single-use dialog works like the prototype again: after creating the container and its QR, «چاپ کد» prints the label, «ساخت مجدد» creates a fresh code in place, and «استفاده» registers the basket immediately through the same server validation and closes the dialog (previously it only filled a scanner field that no longer exists).
+- Validation: typecheck zero errors, terminal build passed, git diff --check passed.
