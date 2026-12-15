@@ -569,3 +569,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The disabled «+ کاربر جدید (هنوز آماده نیست)» button in web Settings → Users is now active. Contract first: `POST /api/users` added to the OpenAPI contract; site-server route requires `roles:assign`, refuses roles above the caller, audits `USER_CREATED`; `AuthService.createUser` validates username (3-64, letters/digits/._-), password (min 8), unique username (409) and known roles. Web form collects username, password and role, then reloads the user list.
 - Validation: AuthService unit check (create + login works, duplicate rejected USERNAME_TAKEN, invalid rejected, new user appears in terminal accounts); contract tests pass with route parity (172 templates); typecheck zero errors; web and terminal builds passed; git diff --check passed. Full site-server PostgreSQL suite not run in this environment.
+
+## 2026-12-15 — Receiving basket-not-available error in Persian
+
+- Scanning a basket that is not AVAILABLE showed the raw English server error. Added Persian translations for CONTAINER_STATUS_INVALID / CONTAINER_NOT_AVAILABLE and a pre-check in receiving that names the basket code and its status before calling the server.
+- Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.

@@ -67,6 +67,8 @@ export const OPERATIONAL_ERROR_MESSAGES: Record<string, string> = {
   CONTAINER_NOT_FOUND: 'ظرف اسکن‌شده در رجیستری یافت نشد',
   CONTAINER_LOCKED: 'این ظرف قفل است و قابل استفاده نیست',
   CONTAINER_ALREADY_IN_USE: 'این ظرف هم‌اکنون در حال استفاده است',
+  CONTAINER_NOT_AVAILABLE: 'این سبد خالی و آزاد نیست؛ قبلاً در یک تحویل ثبت شده است. سبد خالی دیگری اسکن کنید.',
+  CONTAINER_STATUS_INVALID: 'این سبد آزاد نیست (وضعیت آن «در دسترس» نیست)؛ احتمالاً قبلاً ثبت شده یا در مرحله دیگری است. سبد خالی دیگری اسکن کنید.',
   INVALID_CREDENTIALS: 'نام کاربری یا رمز عبور نادرست است',
   CREDENTIALS_REQUIRED: 'اطلاعات ورود الزامی است',
 };

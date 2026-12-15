@@ -453,6 +453,11 @@ export function ReceivingStation({
         if (!container) {
           throw new Error(`ظرف با کد ${scannedCode || scanner.value.trim()} در رجیستری پیدا نشد`);
         }
+        if (container.status !== 'AVAILABLE' || (container.batchIds?.length ?? 0) > 0) {
+          throw new Error(
+            `سبد ${container.code} آزاد نیست (وضعیت: ${container.status})؛ قبلاً ثبت شده یا در مرحله دیگری است. سبد خالی دیگری اسکن کنید.`,
+          );
+        }
         const measurement = await captureMeasurement({
           purpose: 'RECEIVING',
           rawReadingKg: weightKg,
