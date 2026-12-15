@@ -83,9 +83,9 @@ export function TerminalLogin() {
           <img
             src={warehouseScene}
             alt=""
-            className="pointer-events-none absolute top-0 -right-[7.6%] w-[94%] max-w-none -translate-y-[5.5%] object-contain opacity-90"
+            className="pointer-events-none relative mx-auto block w-[68%] max-w-none object-contain"
           />
-          <div className="relative mt-auto pt-28">
+          <div className="relative mt-auto pt-4">
             <div dir="ltr" className="flex items-center justify-center gap-3">
               <span className="block h-12 w-12 shrink-0 drop-shadow-lg">
                 <TsMark className="h-full w-full" />

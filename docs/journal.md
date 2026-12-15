@@ -549,3 +549,8 @@ Append new dated entries; do not rewrite historical evidence.
 - At the user's instruction («دقیقاً مثل این باشه و اگر نیاز بود بک‌اند هم تغییر بده»), real terminal login is now exactly like the prototype: scan card/QR and you are in automatically, or tap «حساب کاربری» and click your name. No password and no PIN anywhere in the terminal login.
 - Backend: new `POST /api/auth/login-terminal` (badge code, `USR-<id>` card code, or selected username) and `GET /api/auth/terminal-accounts` for the account list, documented in the OpenAPI contract first. Both only work from a registered, active TERMINAL device; other callers get 403. Logins are audited as TERMINAL_LOGIN_SUCCEEDED/FAILED. Existing password and badge+PIN endpoints are unchanged for other clients.
 - Validation: contract tests 80/80 pass with route parity (171 routes); AuthService unit check (username login, USR-U1 badge login, unknown rejected, account list); react-clients typecheck zero errors; terminal build passed; login screens verified at 800x480. Full site-server suite against PostgreSQL was not run in this environment.
+
+## 2026-12-15 — Login scene resized so artwork and text no longer overlap
+
+- The warehouse scene on the real terminal login was overlapping the TS logo, TStock wordmark and tagline. It is now smaller (68% width, in-flow above the brand block instead of absolutely positioned over it), so scene, logo, wordmark and «ورود اپراتور» each have clear space at 800x480 in both scan and accounts views.
+- Validation: typecheck zero errors, terminal build passed, both login views screenshot-verified at 800x480.
