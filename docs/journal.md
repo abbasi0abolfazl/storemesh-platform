@@ -696,3 +696,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - Single-use containers are coded `TMP-<site>-000001` with their own sequence, distinct from main containers (`C-<site>-…`).
 - Validation: contract tests pass, git diff --check passed.
+
+## 2026-12-15 — Every user can create single-use containers
+
+- `containers:create-basic` is granted to every built-in role, so all users can create single-use containers.
+- Validation: contract tests pass, git diff --check passed.
