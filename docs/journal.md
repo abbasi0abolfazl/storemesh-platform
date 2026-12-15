@@ -543,3 +543,9 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The user sent the prototype login/receiving screenshots («اینطوری بود»). The receiving screens already match. Login now matches too: scan box with its explanatory line, solid green «حساب کاربری» button, and an accounts view («حساب‌های کاربری» / «برای ورود، روی حساب کاربری خود بزنید.») with account cards showing name, role and username, plus «بازگشت به اسکن». Accounts are remembered on the device after a successful login (name/role/username only, no credentials); tapping one asks only for that account's password, since the real backend requires authentication. With no remembered account, the username/password form shows.
 - Validation: typecheck zero errors, terminal build passed, git diff --check passed, scan and accounts views verified at 800x480 in the browser with seeded remembered accounts.
+
+## 2026-12-15 — Passwordless terminal login, backend included
+
+- At the user's instruction («دقیقاً مثل این باشه و اگر نیاز بود بک‌اند هم تغییر بده»), real terminal login is now exactly like the prototype: scan card/QR and you are in automatically, or tap «حساب کاربری» and click your name. No password and no PIN anywhere in the terminal login.
+- Backend: new `POST /api/auth/login-terminal` (badge code, `USR-<id>` card code, or selected username) and `GET /api/auth/terminal-accounts` for the account list, documented in the OpenAPI contract first. Both only work from a registered, active TERMINAL device; other callers get 403. Logins are audited as TERMINAL_LOGIN_SUCCEEDED/FAILED. Existing password and badge+PIN endpoints are unchanged for other clients.
+- Validation: contract tests 80/80 pass with route parity (171 routes); AuthService unit check (username login, USR-U1 badge login, unknown rejected, account list); react-clients typecheck zero errors; terminal build passed; login screens verified at 800x480. Full site-server suite against PostgreSQL was not run in this environment.

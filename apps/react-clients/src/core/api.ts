@@ -166,6 +166,10 @@ export function createSiteApi(
       post<{ token: string; user?: any }>('/api/auth/login', { username, password, ...(deviceId ? { deviceId } : {}) }),
     loginBadge: (badgeCode: string, pin: string, deviceId?: string) =>
       post<{ token: string; user?: any }>('/api/auth/login-badge', { badgeCode, pin, ...(deviceId ? { deviceId } : {}) }),
+    loginTerminal: (payload: { badgeCode?: string; username?: string }, deviceId?: string) =>
+      post<{ token: string }>('/api/auth/login-terminal', { ...payload, ...(deviceId ? { deviceId } : {}) }),
+    terminalAccounts: async (deviceId: string) =>
+      (await get<{ items?: any[] }>(`/api/auth/terminal-accounts?deviceId=${encodeURIComponent(deviceId)}`)).items ?? [],
     changePassword: (currentPassword: string, newPassword: string) =>
       post('/api/auth/password/change', { currentPassword, newPassword }),
 

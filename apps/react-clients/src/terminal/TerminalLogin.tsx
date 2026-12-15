@@ -6,25 +6,39 @@ import { TsMark } from '../shared/BrandMark';
 import warehouseScene from './warehouse-scene.svg';
 
 export function TerminalLogin() {
-  const { login, loginBadge, deviceId, setDeviceId } = useAuth();
+  const { api, loginTerminal, deviceId, setDeviceId } = useAuth();
   const [mode, setMode] = useState<'QR' | 'PASSWORD'>('QR');
   const [showDeviceInput, setShowDeviceInput] = useState(!deviceId.trim());
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('');
-  const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
-  const [accounts] = useState<any[]>(() => {
+  const [accounts, setAccounts] = useState<any[]>(() => {
     try { return JSON.parse(localStorage.getItem('tstock.terminal.accounts') || '[]'); } catch { return []; }
   });
-  const [selectedAccount, setSelectedAccount] = useState<any>(null);
+  useEffect(() => {
+    if (mode !== 'PASSWORD' || !deviceId.trim()) return;
+    api.terminalAccounts(deviceId.trim())
+      .then((items) => {
+        if (items.length) setAccounts(items.map((a: any) => ({ name: a.name || a.username, role: (a.roles || [])[0] || 'اپراتور', username: a.username })));
+      })
+      .catch(() => { /* keep remembered accounts */ });
+  }, [mode, deviceId, api]);
+  const enterAccount = async (account: any) => {
+    setError('');
+    setBusy(true);
+    try {
+      await loginTerminal({ username: account.username });
+    } catch (err) {
+      setError(translateOperationalError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
   const [error, setError] = useState('');
   const badgeScanner = useScannerField('');
-  const pinInputRef = useRef<HTMLInputElement>(null);
   const modeRef = useRef(mode);
   modeRef.current = mode;
 
   // Hardware scanners type the badge QR as a rapid key burst ending with Enter;
-  // in QR mode, capture the burst into the badge field and focus the 6-digit PIN field.
+  // Hardware scan logs the operator in immediately, like the prototype.
   useEffect(() => {
     let buffer = '';
     let lastAt = 0;
@@ -41,7 +55,10 @@ export function TerminalLogin() {
           buffer = '';
           badgeScanner.applyHardwareScan(code);
           setError('');
-          pinInputRef.current?.focus();
+          setBusy(true);
+          loginTerminal({ badgeCode: code })
+            .catch((err) => setError(translateOperationalError(err)))
+            .finally(() => setBusy(false));
         }
         buffer = '';
         return;
@@ -58,43 +75,6 @@ export function TerminalLogin() {
     return () => window.removeEventListener('keydown', onKey);
   }, [badgeScanner]);
 
-  const handlePasswordSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    if (!deviceId.trim()) {
-      setError('کد دستگاه ثبت‌شده الزامی است.');
-      return;
-    }
-    setBusy(true);
-    try {
-      await login(username, password);
-    } catch (err) {
-      setError(translateOperationalError(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleBadgeSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    if (!deviceId.trim()) {
-      setError('کد دستگاه ثبت‌شده الزامی است.');
-      return;
-    }
-    if (!badgeScanner.value.trim() || !pin.trim()) {
-      setError('کد کارت پرسنلی و پین هر دو الزامی هستند.');
-      return;
-    }
-    setBusy(true);
-    try {
-      await loginBadge(badgeScanner.value.trim(), pin.trim());
-    } catch (err) {
-      setError(translateOperationalError(err));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <main className="grid w-full place-items-center bg-[#eef4f1] p-3" dir="rtl">
@@ -146,40 +126,16 @@ export function TerminalLogin() {
           )}
 
           {mode === 'QR' ? (
-            <form onSubmit={handleBadgeSubmit} className="space-y-3.5">
+            <div className="space-y-3.5">
               <div className="grid min-h-[168px] place-items-center rounded-2xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] p-5 text-center">
                 <div>
                   <div className="text-[46px] leading-none text-[#176b50]">⌗</div>
                   <p className="mt-3 text-[15px] font-extrabold text-[#18302a]">کارت یا QR اپراتور را اسکن کنید</p>
                   <p className="mt-1 text-[11px] leading-5 text-[#718079]">
-                    به‌محض اسکن، فقط PIN شش‌رقمی را وارد کنید؛ نیازی به وارد کردن چیز دیگری نیست.
+                    به‌محض اسکن، ورود به‌صورت خودکار انجام می‌شود؛ نیازی به وارد کردن چیزی نیست.
                   </p>
                 </div>
               </div>
-              {badgeScanner.value.trim() && (
-                <>
-                  <label className="block text-[11px] font-bold text-[#425b52]">
-                    PIN اپراتور
-                    <input
-                      ref={pinInputRef}
-                      type="password"
-                      value={pin}
-                      onChange={(e) => setPin(e.target.value)}
-                      inputMode="numeric"
-                      placeholder="••••••"
-                      dir="ltr"
-                      className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-left font-mono text-[12px] outline-none focus:border-[#176b50]"
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="h-12 w-full rounded-xl bg-[#176b50] text-[13px] font-bold text-white transition hover:bg-[#125941] disabled:opacity-50"
-                  >
-                    {busy ? 'در حال بررسی...' : 'ورود'}
-                  </button>
-                </>
-              )}
               <div>
                 <button
                   type="button"
@@ -192,20 +148,20 @@ export function TerminalLogin() {
                   حساب کاربری
                 </button>
               </div>
-            </form>
+            </div>
           ) : (
             <div className="space-y-3.5">
               <div>
                 <h2 className="text-[16px] font-extrabold text-[#18302a]">حساب‌های کاربری</h2>
                 <p className="mt-0.5 text-[11px] text-[#718079]">برای ورود، روی حساب کاربری خود بزنید.</p>
               </div>
-              {accounts.length > 0 && !selectedAccount ? (
+              {accounts.length > 0 ? (
                 <div className="space-y-2.5">
                   {accounts.map((account) => (
                     <button
                       key={account.username}
                       type="button"
-                      onClick={() => { setSelectedAccount(account); setUsername(account.username); setPassword(''); setError(''); }}
+                      onClick={() => enterAccount(account)} disabled={busy}
                       className="flex w-full items-center justify-between rounded-2xl border border-[#d8e4df] bg-white px-4 py-3.5 text-right transition hover:border-[#176b50]"
                     >
                       <span>
@@ -217,47 +173,12 @@ export function TerminalLogin() {
                   ))}
                 </div>
               ) : (
-                <form onSubmit={handlePasswordSubmit} className="space-y-3.5">
-                  {!selectedAccount && (
-                    <label className="block text-[12px] font-bold text-[#425b52]">
-                      نام کاربری
-                      <input
-                        autoFocus
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        required
-                        dir="ltr"
-                        className="mt-1.5 h-11 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]"
-                      />
-                    </label>
-                  )}
-                  <label className="block text-[12px] font-bold text-[#425b52]">
-                    رمز عبور
-                    <input
-                      autoFocus={Boolean(selectedAccount)}
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      dir="ltr"
-                      placeholder="رمز عبور حساب کاربری"
-                      className="mt-1.5 h-11 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]"
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white transition hover:bg-[#125941] disabled:opacity-50"
-                  >
-                    {busy ? 'در حال ورود...' : 'ورود به ترمینال'}
-                  </button>
-                </form>
+                <p className="py-6 text-center text-[12px] text-[#718079]">حسابی روی این دستگاه ثبت نشده است؛ با کارت یا QR وارد شوید.</p>
               )}
               <button
                 type="button"
                 onClick={() => {
                   setMode('QR');
-                  setSelectedAccount(null);
                   setError('');
                 }}
                 className="w-full py-1 text-center text-[12px] font-bold text-[#718079] hover:text-[#176b50]"

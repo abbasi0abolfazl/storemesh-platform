@@ -47,6 +47,7 @@ export interface AuthContextValue {
   api: SiteApiClient;
   login: (username: string, password: string) => Promise<void>;
   loginBadge: (badgeCode: string, pin: string) => Promise<void>;
+  loginTerminal: (payload: { badgeCode?: string; username?: string }) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => void;
   setSelectedRole: (role: string | null) => void;
@@ -149,6 +150,17 @@ export function AuthProvider({
   const loginBadge = useCallback(async (badgeCode: string, pin: string) => {
     const cleanDevice = deviceId.trim();
     const res = await api.loginBadge(badgeCode.trim(), pin, cleanDevice);
+    if (cleanDevice) {
+      try { localStorage.setItem(DEVICE_KEY, cleanDevice); } catch { /* ignore */ }
+    }
+    persistToken(res.token);
+    setSessionId('');
+    sessionIdRef.current = '';
+  }, [api, deviceId, persistToken]);
+
+  const loginTerminal = useCallback(async (payload: { badgeCode?: string; username?: string }) => {
+    const cleanDevice = deviceId.trim();
+    const res = await api.loginTerminal(payload, cleanDevice);
     if (cleanDevice) {
       try { localStorage.setItem(DEVICE_KEY, cleanDevice); } catch { /* ignore */ }
     }
@@ -275,12 +287,13 @@ export function AuthProvider({
     api,
     login,
     loginBadge,
+    loginTerminal,
     changePassword,
     logout,
     setSelectedRole,
     setActiveStation,
     ensureSession,
-  }), [token, claims, deviceId, setDeviceId, sessionId, selectedRole, activeStation, api, login, loginBadge, changePassword, logout, setActiveStation, ensureSession]);
+  }), [token, claims, deviceId, setDeviceId, sessionId, selectedRole, activeStation, api, login, loginBadge, loginTerminal, changePassword, logout, setActiveStation, ensureSession]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
