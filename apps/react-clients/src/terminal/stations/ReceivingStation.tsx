@@ -404,8 +404,8 @@ export function ReceivingStation({
     }
   };
 
-  const handleReceiveOrUpdateBasket = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleReceiveOrUpdateBasket = async (e?: React.FormEvent, scannedCode?: string) => {
+    e?.preventDefault();
     if (!activeDelivery) {
       setNotice({ tone: 'warn', text: 'ابتدا یک تحویل باز داشته باشید.' });
       return;
@@ -446,12 +446,12 @@ export function ReceivingStation({
         scanner.clear(true);
         setNotice({ tone: 'success', text: 'سبد با موفقیت ویرایش شد.' });
       } else {
-        if (!scanner.scanVerified || !scanner.value.trim()) {
+        if (!scannedCode && (!scanner.scanVerified || !scanner.value.trim())) {
           throw new Error('اسکن سخت‌افزاری QR سبد الزامی است');
         }
-        const container = containers.find((c) => c.code === scanner.value.trim());
+        const container = containers.find((c) => c.code === (scannedCode || scanner.value.trim()));
         if (!container) {
-          throw new Error(`ظرف با کد ${scanner.value.trim()} در رجیستری پیدا نشد`);
+          throw new Error(`ظرف با کد ${scannedCode || scanner.value.trim()} در رجیستری پیدا نشد`);
         }
         const measurement = await captureMeasurement({
           purpose: 'RECEIVING',
@@ -480,6 +480,35 @@ export function ReceivingStation({
       setBusy(false);
     }
   };
+
+  // Hardware scan registers the basket immediately, like the prototype.
+  useEffect(() => {
+    if (!terminalMode || !activeDelivery || editingBasketId) return;
+    let buffer = '';
+    let lastAt = 0;
+    let startedAt = 0;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      const now = performance.now();
+      if (event.key === 'Enter') {
+        if (buffer.length >= 4 && now - startedAt < 700) {
+          event.preventDefault();
+          const code = buffer.trim();
+          scanner.applyHardwareScan(code);
+          void handleReceiveOrUpdateBasket(undefined, code);
+        }
+        buffer = '';
+        return;
+      }
+      if (event.key.length !== 1) return;
+      if (now - lastAt > 60) { buffer = ''; startedAt = now; }
+      buffer += event.key;
+      lastAt = now;
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const handleCompleteAndMoveToCold = async () => {
     const target = completedDelivery || activeDelivery;
@@ -1120,197 +1149,14 @@ export function ReceivingStation({
       ) : (
         <div className={terminalMode ? 'space-y-2' : 'grid gap-4 lg:grid-cols-[1.05fr_1fr]'}>
           <Card className={terminalMode ? 'p-3' : 'p-5'}>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf2ef] pb-3">
-              <div>
-                <span className="text-[11px] font-bold text-[#176b50]">تحویل باز فعال</span>
-                <h2 className="text-[18px] font-extrabold text-[#17342d]">
-                  {activeDelivery.code} · {activeDelivery.supplierName || activeDelivery.supplierCode}
-                </h2>
-              </div>
-              <div className="flex items-center gap-2">
-                {deliveryBaskets.length === 0 && (
-                  <ActionButton danger disabled={busy} onClick={handleCancelOpenDelivery}>
-                    لغو تحویل باز
-                  </ActionButton>
-                )}
-                <StatusBadge text={`${faKg(deliveryBaskets.length + 1)} / ${faKg(expectedContainerCount)}`} tone="good" />
-                <ActionButton
-                  secondary
-                  disabled={busy || deliveryBaskets.length === 0}
-                  onClick={() => setStage(terminalMode ? 'dispatch' : 'review')}
-                >
-                  ثبت ({faKg(deliveryBaskets.length)} سبد)
-                </ActionButton>
-              </div>
-            </div>
-
-            <div className="mt-3 rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-[12px] font-bold text-[#174237]">
-                  وزن و گرید مورد انتظار:
-                  {activeDelivery.expectedTotalKg != null ? (
-                    <span className="mr-1.5 font-mono text-[#176b50]">{faKg(activeDelivery.expectedTotalKg)} kg</span>
-                  ) : (
-                    <span className="mr-1.5 font-normal text-[#718079]">ثبت نشده</span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => (editingExpected ? setEditingExpected(false) : openInlineExpectedEditor())}
-                  className="rounded-lg border border-[#cbd8d2] bg-white px-2.5 py-1 text-[11px] font-bold text-[#174237] hover:bg-[#eff8f5]"
-                >
-                  {editingExpected ? 'بستن ویرایش' : 'ویرایش وزن/گرید مورد انتظار'}
-                </button>
-              </div>
-
-              {!editingExpected && Array.isArray(activeDelivery.expectedGradeWeights) && activeDelivery.expectedGradeWeights.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {activeDelivery.expectedGradeWeights.map((item: any, idx: number) => (
-                    <span
-                      key={`${item.grade}-${idx}`}
-                      className="rounded-lg border border-[#c8e1d7] bg-white px-2.5 py-1 text-[11px] font-bold text-[#17342d]"
-                    >
-                      {gradeName(item.grade)}: <span className="font-mono text-[#176b50]">{faKg(item.weightKg)} kg</span>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {editingExpected && (
-                <form onSubmit={handleSaveOpenExpected} className="mt-3 space-y-2 border-t border-[#dce6e1] pt-3">
-                  <div className="text-[11px] font-bold text-[#5c726b]">
-                    مجموع فعلی: <span className="font-mono text-[#176b50]">{faKg(openExpectedTotalKg)} kg</span>
-                  </div>
-                  {openExpectedRows.map((row, idx) => (
-                    <div key={row.id} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
-                      <select
-                        aria-label={`گرید مورد انتظار باز ${idx + 1}`}
-                        value={row.grade}
-                        onChange={(e) =>
-                          setOpenExpectedRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, grade: e.target.value } : r)))
-                        }
-                        className="h-9 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
-                      >
-                        <option value="">انتخاب گرید</option>
-                        {grades.map((g) => (
-                          <option key={g.code} value={g.code}>{g.name || g.code}</option>
-                        ))}
-                      </select>
-                      <div className="grid h-9 grid-cols-[36px_1fr_36px] overflow-hidden rounded-lg border border-[#cbd9d3] bg-white">
-                        <button
-                          type="button"
-                          aria-label={`کاهش وزن مورد انتظار باز ${idx + 1}`}
-                          onClick={() =>
-                            setOpenExpectedRows((prev) =>
-                              prev.map((r) =>
-                                r.id === row.id
-                                  ? {
-                                      ...r,
-                                      expectedKg: String(
-                                        Math.max(0, Math.round((Number(r.expectedKg || 0) - 10) * 1000) / 1000) || '',
-                                      ),
-                                    }
-                                  : r,
-                              ),
-                            )
-                          }
-                          className="border-l border-[#cbd9d3] text-[16px] font-bold text-[#176b50]"
-                        >
-                          −
-                        </button>
-                        <input
-                          type="number"
-                          min="0.001"
-                          step="0.001"
-                          placeholder="وزن (kg)"
-                          value={row.expectedKg}
-                          onChange={(e) =>
-                            setOpenExpectedRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, expectedKg: e.target.value } : r)))
-                          }
-                          className="h-full w-full px-2 text-center text-[12px] outline-none"
-                          dir="ltr"
-                        />
-                        <button
-                          type="button"
-                          aria-label={`افزایش وزن مورد انتظار باز ${idx + 1}`}
-                          onClick={() =>
-                            setOpenExpectedRows((prev) =>
-                              prev.map((r) =>
-                                r.id === row.id
-                                  ? {
-                                      ...r,
-                                      expectedKg: String(Math.round((Number(r.expectedKg || 0) + 10) * 1000) / 1000),
-                                    }
-                                  : r,
-                              ),
-                            )
-                          }
-                          className="border-r border-[#cbd9d3] text-[16px] font-bold text-[#176b50]"
-                        >
-                          ＋
-                        </button>
-                      </div>
-                      {openExpectedRows.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => setOpenExpectedRows((prev) => prev.filter((r) => r.id !== row.id))}
-                          aria-label="حذف ردیف گرید مورد انتظار"
-                          title="حذف"
-                          className="grid h-9 w-9 place-items-center text-[#b84242] hover:text-[#8f2d2d]"
-                        >
-                          <TrashIcon size={17} />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <ActionButton
-                      secondary
-                      onClick={() =>
-                        setOpenExpectedRows((prev) => [
-                          ...prev,
-                          { id: Date.now() + prev.length, grade: grades[0]?.code || '', expectedKg: '' },
-                        ])
-                      }
-                    >
-                      ＋ افزودن ردیف
-                    </ActionButton>
-                    <ActionButton type="submit" disabled={busy}>
-                      {busy ? 'در حال ذخیره...' : 'ذخیره وزن مورد انتظار'}
-                    </ActionButton>
-                  </div>
-                </form>
-              )}
-            </div>
-
             <form onSubmit={handleReceiveOrUpdateBasket} className="mt-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-[14px] font-bold text-[#17342d]">
-                  {editingBasketId ? 'ویرایش سبد انتخاب‌شده' : 'توزین و ثبت سبد جدید'}
-                </h3>
-                {editingBasketId && (
-                  <button
-                    type="button"
-                    onClick={() => { setEditingBasketId(''); scanner.clear(true); }}
-                    className="text-[12px] font-bold text-[#b84242]"
-                  >
-                    انصراف از ویرایش
-                  </button>
-                )}
-              </div>
-
-              <div>
-                <ScannerInput
-                  label="اسکن سخت‌افزاری QR سبد"
-                  scanner={scanner}
-                  required={!editingBasketId}
-                  devSuggestedCode={availableReceivingBaskets[0]?.code}
-                />
-                <p className="mt-1 text-[11px] text-[#718079]">
-                  سبدهای خالی آماده در ایستگاه دریافت: <b>{faKg(availableReceivingBaskets.length)}</b> عدد
-                  {availableReceivingBaskets.length > 0 &&
-                    ` (${availableReceivingBaskets.slice(0, 3).map((c) => c.code).join('، ')})`}
-                </p>
+              <div className="relative flex items-center justify-center">
+                <span className="absolute left-0 rounded-full bg-[#dff3e9] px-2.5 py-1 text-[11px] font-bold text-[#176b50]">
+                  {faKg(deliveryBaskets.length + 1)} / {faKg(expectedContainerCount)}
+                </span>
+                <span className="rounded-xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] px-6 py-2.5 text-[13px] font-extrabold text-[#18302a]">
+                  با اسکنر سخت‌افزاری سبد را اسکن کنید
+                </span>
               </div>
 
               <div className="grid grid-cols-3 gap-2">

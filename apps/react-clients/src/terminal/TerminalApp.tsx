@@ -25,16 +25,12 @@ import {
 import { FreshExportStation, PackagingStation, ShippingStation } from './stations/PackagingShippingStations';
 
 function TerminalWorkspace() {
-  const { token, claims, deviceId, logout, changePassword, setActiveStation } = useAuth();
+  const { token, claims, deviceId, logout, setActiveStation } = useAuth();
   const { devices, setStation: setScaleStation, captureMeasurement, selectedScale, weightKg } = useLiveScale();
 
   const [station, setStation] = useState<TerminalStationId | null>(null);
   const [recentOpen, setRecentOpen] = useState(false);
   const [initialScanCode, setInitialScanCode] = useState('');
-  const [pwOpen, setPwOpen] = useState(false);
-  const [curPw, setCurPw] = useState('');
-  const [newPw, setNewPw] = useState('');
-  const [pwMsg, setPwMsg] = useState('');
   const [capturing, setCapturing] = useState(false);
   const [captureBanner, setCaptureBanner] = useState('');
   const stepBackHandlerRef = useRef<(() => boolean) | null>(null);
@@ -112,19 +108,6 @@ function TerminalWorkspace() {
       setCaptureBanner(translateOperationalError(err));
     } finally {
       setCapturing(false);
-    }
-  };
-
-  const handlePasswordSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPwMsg('');
-    try {
-      await changePassword(curPw, newPw);
-      setPwOpen(false);
-      setCurPw('');
-      setNewPw('');
-    } catch (err) {
-      setPwMsg(translateOperationalError(err));
     }
   };
 
@@ -228,13 +211,6 @@ function TerminalWorkspace() {
             <>
               <button
                 type="button"
-                onClick={() => setPwOpen(true)}
-                className="rounded-lg border border-[#78a99a] px-3 py-2 text-[12px] font-bold text-white hover:bg-white/10"
-              >
-                تغییر رمز
-              </button>
-              <button
-                type="button"
                 onClick={() => {
                   setActiveStation('');
                   setScaleStation('');
@@ -296,37 +272,6 @@ function TerminalWorkspace() {
         </div>
       )}
 
-      <ModalDialog open={pwOpen} title="تغییر رمز عبور" onClose={() => setPwOpen(false)} maxWidthClass="max-w-[420px]">
-        <form onSubmit={handlePasswordSubmit} className="space-y-3">
-          {pwMsg && <NoticeBanner tone="error">{pwMsg}</NoticeBanner>}
-          <label className="block text-[12px] font-bold text-[#425b52]">
-            رمز فعلی
-            <input
-              type="password"
-              required
-              value={curPw}
-              onChange={(e) => setCurPw(e.target.value)}
-              dir="ltr"
-              className="mt-1 h-10 w-full rounded-lg border border-[#cbd9d3] px-3"
-            />
-          </label>
-          <label className="block text-[12px] font-bold text-[#425b52]">
-            رمز جدید (حداقل ۸ کاراکتر)
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={newPw}
-              onChange={(e) => setNewPw(e.target.value)}
-              dir="ltr"
-              className="mt-1 h-10 w-full rounded-lg border border-[#cbd9d3] px-3"
-            />
-          </label>
-          <ActionButton type="submit" fullWidth>
-            ثبت رمز جدید
-          </ActionButton>
-        </form>
-      </ModalDialog>
     </div>
   );
 }

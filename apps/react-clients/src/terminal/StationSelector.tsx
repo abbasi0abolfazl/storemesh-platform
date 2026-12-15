@@ -1,10 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { useAuth } from '../core/auth';
-import { translateOperationalError } from '../core/format';
-import { useScannerField } from '../core/scanner';
-import { ScannerInput } from '../shared/ScannerInput';
-import { NoticeBanner, StatusBadge } from '../shared/UIPrimitives';
-import { isStationAllowedInTestMode, mapTaskToStation, TERMINAL_STATIONS, type TerminalStationId } from './stations';
+import React from 'react';
+import { isStationAllowedInTestMode, TERMINAL_STATIONS, type TerminalStationId } from './stations';
 
 import receivingIcon from './station-icons/receiving.png';
 import sortingEntryIcon from './station-icons/sorting-entry.png';
@@ -43,110 +38,9 @@ export function StationSelector({
   onSelect: (station: TerminalStationId, initialScanCode?: string) => void;
   onRecent?: () => void;
 }) {
-  const { api, ensureSession } = useAuth();
-  const priorityScanner = useScannerField('');
-  const [recommended, setRecommended] = useState<any>(null);
-  const [myTasks, setMyTasks] = useState<any[]>([]);
-  const [scanMsg, setScanMsg] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const sid = await ensureSession();
-        const [rec, tasks] = await Promise.all([
-          api.recommendedTask(sid),
-          api.myTasks(sid).catch(() => []),
-        ]);
-        if (!cancelled) {
-          setRecommended(rec);
-          setMyTasks(tasks);
-        }
-      } catch {
-        // non-blocking
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [api, ensureSession]);
-
-  const handlePriorityScan = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const code = priorityScanner.value.trim();
-    if (!code) {
-      setScanMsg('ابتدا QR سبد، بچ یا کد وظیفه را اسکن کنید.');
-      return;
-    }
-    setBusy(true);
-    setScanMsg('');
-    try {
-      const sid = await ensureSession();
-      const tasks = myTasks.length ? myTasks : await api.myTasks(sid);
-      const matched =
-        tasks.find((t: any) =>
-          [t.code, t.id, t.batchCode, t.containerCode, t.targetCode]
-            .filter(Boolean)
-            .some((v) => String(v).toUpperCase() === code.toUpperCase()),
-        ) || recommended;
-
-      if (matched) {
-        if (!matched.assignedTo) {
-          await api.claimTask(matched.id, sid).catch(() => undefined);
-        }
-        const targetStation = mapTaskToStation(matched) || 'receiving';
-        onSelect(targetStation, code);
-        return;
-      }
-      onSelect('receiving', code);
-    } catch (err) {
-      setScanMsg(translateOperationalError(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <main className="raspberry-station-selector flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f2f6f4] p-3" dir="rtl">
       <div className="mx-auto flex min-h-0 w-full max-w-[1280px] flex-1 flex-col gap-2">
-        <details className="terminal-priority-bar shrink-0 rounded-2xl border border-[#d5e2dc] bg-white p-3.5 shadow-sm">
-          <summary className="flex cursor-pointer items-center justify-between gap-3 text-[13px] font-bold text-[#17342d]">
-            <span>⌗ شروع روند اولویت با اسکن QR</span>
-            {recommended ? (
-              <StatusBadge
-                text={`پیشنهاد بعدی: ${recommended.title || recommended.code || recommended.type}`}
-                tone="good"
-              />
-            ) : (
-              <span className="text-[11px] font-normal text-[#718079]">
-                اسکن کد سبد / بچ / وظیفه برای ورود مستقیم به ایستگاه
-              </span>
-            )}
-          </summary>
-          <form onSubmit={handlePriorityScan} className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="flex-1">
-              <ScannerInput
-                label="کد QR سبد / بچ / وظیفه"
-                scanner={priorityScanner}
-                placeholder="QR را اسکن کنید..."
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={busy}
-              className="h-11 rounded-xl bg-[#176b50] px-5 text-[13px] font-bold text-white hover:bg-[#14573f] disabled:opacity-50"
-            >
-              {busy ? 'در حال بررسی...' : 'شروع کار اولویت‌دار'}
-            </button>
-          </form>
-          {scanMsg && (
-            <div className="mt-2">
-              <NoticeBanner tone="warn">{scanMsg}</NoticeBanner>
-            </div>
-          )}
-        </details>
-
         <section className="flex min-h-0 flex-1 flex-col">
           <div className="terminal-station-grid mx-auto grid min-h-0 w-full flex-1 grid-cols-2 gap-2 sm:grid-cols-5 sm:auto-rows-fr">
             {onRecent && (

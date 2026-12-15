@@ -554,3 +554,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The warehouse scene on the real terminal login was overlapping the TS logo, TStock wordmark and tagline. It is now smaller (68% width, in-flow above the brand block instead of absolutely positioned over it), so scene, logo, wordmark and «ورود اپراتور» each have clear space at 800x480 in both scan and accounts views.
 - Validation: typecheck zero errors, terminal build passed, both login views screenshot-verified at 800x480.
+
+## 2026-12-15 — Removed priority scan, change password, and the extra receiving panel
+
+- At the user's instruction, removed from the real terminal: the «شروع روند اولویت با اسکن QR» bar on the station selector (with its task-claim scan flow), «تغییر رمز» from the header (button, modal and handler), and the pictured receiving section — active-delivery header, expected weight/grade editor box, «توزین و ثبت سبد جدید» title and scanner input field. Receiving capture now matches the prototype: centered «با اسکنر سخت‌افزاری سبد را اسکن کنید» hint with the counter badge, product/grade/size selects, and the action row; a hardware scan registers the basket immediately through the same server validation.
+- Validation: typecheck zero errors, terminal build passed, git diff --check passed, source sweep confirms the removed texts are gone. Logged-in screens were not browser-verified (no backend session in this environment).
