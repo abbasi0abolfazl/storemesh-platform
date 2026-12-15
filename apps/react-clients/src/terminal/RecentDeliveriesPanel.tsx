@@ -1,12 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../core/auth';
 import { dtTehran, faKg, statusLabel, translateOperationalError } from '../core/format';
-import { ActionButton, EmptyState, NoticeBanner, StatusBadge } from '../shared/UIPrimitives';
+import { EmptyState, NoticeBanner, StatusBadge } from '../shared/UIPrimitives';
 
 export function RecentDeliveriesPanel() {
   const { api } = useAuth();
   const [deliveries, setDeliveries] = useState<any[]>([]);
-  const [filter, setFilter] = useState<'ALL' | 'OPEN' | 'COMPLETED' | 'CANCELLED'>('ALL');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -30,10 +29,7 @@ export function RecentDeliveriesPanel() {
     load();
   }, [load]);
 
-  const rows = useMemo(
-    () => (filter === 'ALL' ? deliveries : deliveries.filter((d) => d.status === filter)),
-    [deliveries, filter],
-  );
+  const rows = deliveries.slice(0, 8);
 
   return (
     <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f2f6f4] p-3" dir="rtl">
@@ -42,23 +38,6 @@ export function RecentDeliveriesPanel() {
           <div className="flex items-center gap-2">
             <span className="grid h-7 w-7 place-items-center rounded-full bg-[#e1f2eb] text-[#176b50]">↟</span>
             <h3 className="text-[16px] font-bold text-[#18302a]">تحویل‌های اخیر ({faKg(rows.length)})</h3>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(['ALL', 'OPEN', 'COMPLETED', 'CANCELLED'] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setFilter(f)}
-                className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                  filter === f ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#425b52]'
-                }`}
-              >
-                {f === 'ALL' ? 'همه' : statusLabel(f)}
-              </button>
-            ))}
-            <ActionButton secondary onClick={load}>
-              ↻ بروزرسانی
-            </ActionButton>
           </div>
         </div>
 
@@ -77,18 +56,18 @@ export function RecentDeliveriesPanel() {
           <span>وضعیت</span>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div className="min-h-0 flex-1 overflow-hidden">
           {loading ? (
             <p className="px-5 py-8 text-center text-[12px] text-[#718079]">در حال دریافت فهرست تحویل‌ها...</p>
           ) : rows.length === 0 ? (
             <div className="p-4">
-              <EmptyState>تحویلی با این فیلتر ثبت نشده است.</EmptyState>
+              <EmptyState>تحویلی ثبت نشده است.</EmptyState>
             </div>
           ) : (
-            rows.slice(0, 30).map((row) => (
+            rows.map((row) => (
               <div
                 key={row.id || row.code}
-                className="grid grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr] items-center gap-3 border-t border-[#e8efeb] px-5 py-3 text-[12px]"
+                className="grid grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr] items-center gap-3 border-t border-[#e8efeb] px-5 py-2 text-[12px]"
               >
                 <div>
                   <b className="block font-mono text-[#17342d]">{row.code}</b>

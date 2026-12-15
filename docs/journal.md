@@ -589,3 +589,13 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The post-confirmation «اصلاح» action in receiving now appears/enabled only after the delivery is completed and moved to the cold room (completedDelivery), in both the dispatch basket list and the basket-list modal; the UI role gate was removed and the server policy still enforces allowed roles.
 - Validation: typecheck zero errors, terminal build passed, git diff --check passed.
+
+## 2026-12-15 — Basket list hidden on dispatch until completion
+
+- At the user's instruction, the «سبدهای این تحویل» list no longer shows on the dispatch step before completion; it appears only after cold-room completion, where the اصلاح action lives.
+- Validation: typecheck zero errors, terminal build passed, git diff --check passed.
+
+## 2026-12-15 — Recent deliveries: last 8 only, no extras
+
+- At the user's instruction, the terminal recent-deliveries panel shows only the last 8 deliveries with their information; filter chips and the refresh button were removed and rows compacted so all 8 fit the 800x480 Raspberry Pi screen without scrolling.
+- Validation: typecheck zero errors, terminal build passed, git diff --check passed.

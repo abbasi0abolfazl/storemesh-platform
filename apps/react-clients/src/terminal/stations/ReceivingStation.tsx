@@ -868,7 +868,7 @@ export function ReceivingStation({
             </div>
           </div>
 
-          {deliveryBaskets.length > 0 && (
+          {completedDelivery && deliveryBaskets.length > 0 && (
             <div className="mt-4 space-y-2 border-t border-[#edf2ef] pt-3">
               <h4 className="text-[12px] font-extrabold text-[#17342d]">سبدهای این تحویل ({faKg(deliveryBaskets.length)})</h4>
               {deliveryBaskets.map((b) => {
