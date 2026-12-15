@@ -1509,18 +1509,6 @@ export function ReceivingStation({
         {!createdSingleUse ? (
           <div className="space-y-3">
             <label className="block text-[12px] font-bold text-[#425b52]">
-              نوع ظرف یک‌بارمصرف
-              <select
-                value={singleUseType}
-                onChange={(e) => setSingleUseType(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-lg border border-[#d9e3de] bg-white px-3 text-[12px]"
-              >
-                {singleUseTypeOptions.map((t) => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block text-[12px] font-bold text-[#425b52]">
               ظرفیت مجاز ظرف یک‌بارمصرف (kg)
               <div className="mt-1.5 grid h-11 grid-cols-[48px_1fr_48px] overflow-hidden rounded-lg border border-[#d9e3de] bg-white">
                 <button
@@ -1587,14 +1575,6 @@ export function ReceivingStation({
                   className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[11px] font-bold text-[#174237]"
                 >
                   صف چاپ
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={handleCreateSingleUse}
-                  className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[11px] font-bold text-[#174237] disabled:opacity-50"
-                >
-                  ساخت مجدد
                 </button>
                 <button
                   type="button"

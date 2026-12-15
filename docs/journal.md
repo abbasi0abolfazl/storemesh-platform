@@ -640,3 +640,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The basket list modal was gated to terminal mode, so «مشاهده / اصلاح محموله» did nothing on the web done screen. It now opens in both, with edit/correct actions as before.
 - Validation: typecheck zero errors, web and terminal builds passed, git diff --check passed.
+
+## 2026-12-15 — Removed single-use type select and ساخت مجدد
+
+- At the user's instruction, the single-use dialog no longer shows the type select or the «ساخت مجدد» button; creating, printing and using the container remain.
+- Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.
