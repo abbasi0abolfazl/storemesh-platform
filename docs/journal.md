@@ -538,3 +538,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's instruction («فقط چیزهایی که من برای لاگین داشتم رو بزار بقیه رو حذف کن»), the real terminal login now shows only the prototype login elements: warehouse scene, TS logo with TStock and tagline, «ورود اپراتور», the dashed «کارت یا QR اپراتور را اسکن کنید» box, and the «حساب کاربری» button. Removed: the top header before login, device info box, device bar/change-device control (device code input appears only when no device is set), badge/PIN fields and explanatory texts. After a card scan, only the PIN field and «ورود» appear, since the real backend still requires the PIN. Account view keeps username/password, «ورود به ترمینال» and «بازگشت به اسکن» with no extra headings.
 - Validation: typecheck zero errors, terminal build passed, git diff --check passed, login verified at 800x480 in the browser.
+
+## 2026-12-15 — Real terminal login matches the prototype screenshots
+
+- The user sent the prototype login/receiving screenshots («اینطوری بود»). The receiving screens already match. Login now matches too: scan box with its explanatory line, solid green «حساب کاربری» button, and an accounts view («حساب‌های کاربری» / «برای ورود، روی حساب کاربری خود بزنید.») with account cards showing name, role and username, plus «بازگشت به اسکن». Accounts are remembered on the device after a successful login (name/role/username only, no credentials); tapping one asks only for that account's password, since the real backend requires authentication. With no remembered account, the username/password form shows.
+- Validation: typecheck zero errors, terminal build passed, git diff --check passed, scan and accounts views verified at 800x480 in the browser with seeded remembered accounts.

@@ -13,6 +13,10 @@ export function TerminalLogin() {
   const [password, setPassword] = useState('');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
+  const [accounts] = useState<any[]>(() => {
+    try { return JSON.parse(localStorage.getItem('tstock.terminal.accounts') || '[]'); } catch { return []; }
+  });
+  const [selectedAccount, setSelectedAccount] = useState<any>(null);
   const [error, setError] = useState('');
   const badgeScanner = useScannerField('');
   const pinInputRef = useRef<HTMLInputElement>(null);
@@ -147,6 +151,9 @@ export function TerminalLogin() {
                 <div>
                   <div className="text-[46px] leading-none text-[#176b50]">⌗</div>
                   <p className="mt-3 text-[15px] font-extrabold text-[#18302a]">کارت یا QR اپراتور را اسکن کنید</p>
+                  <p className="mt-1 text-[11px] leading-5 text-[#718079]">
+                    به‌محض اسکن، فقط PIN شش‌رقمی را وارد کنید؛ نیازی به وارد کردن چیز دیگری نیست.
+                  </p>
                 </div>
               </div>
               {badgeScanner.value.trim() && (
@@ -180,55 +187,84 @@ export function TerminalLogin() {
                     setMode('PASSWORD');
                     setError('');
                   }}
-                  className="h-12 w-full rounded-xl border border-[#176b50] bg-white text-[13px] font-bold text-[#176b50] transition hover:bg-[#f4faf7]"
+                  className="h-12 w-full rounded-xl bg-[#176b50] text-[13px] font-bold text-white transition hover:bg-[#125941]"
                 >
                   حساب کاربری
                 </button>
               </div>
             </form>
           ) : (
-            <form onSubmit={handlePasswordSubmit} className="space-y-3.5">
-              <label className="block text-[12px] font-bold text-[#425b52]">
-                نام کاربری
-                <input
-                  autoFocus
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  dir="ltr"
-                  className="mt-1.5 h-11 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]"
-                />
-              </label>
-              <label className="block text-[12px] font-bold text-[#425b52]">
-                رمز عبور
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  dir="ltr"
-                  placeholder="رمز عبور حساب کاربری"
-                  className="mt-1.5 h-11 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]"
-                />
-              </label>
-              <button
-                type="submit"
-                disabled={busy}
-                className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white transition hover:bg-[#125941] disabled:opacity-50"
-              >
-                {busy ? 'در حال ورود...' : 'ورود به ترمینال'}
-              </button>
+            <div className="space-y-3.5">
+              <div>
+                <h2 className="text-[16px] font-extrabold text-[#18302a]">حساب‌های کاربری</h2>
+                <p className="mt-0.5 text-[11px] text-[#718079]">برای ورود، روی حساب کاربری خود بزنید.</p>
+              </div>
+              {accounts.length > 0 && !selectedAccount ? (
+                <div className="space-y-2.5">
+                  {accounts.map((account) => (
+                    <button
+                      key={account.username}
+                      type="button"
+                      onClick={() => { setSelectedAccount(account); setUsername(account.username); setPassword(''); setError(''); }}
+                      className="flex w-full items-center justify-between rounded-2xl border border-[#d8e4df] bg-white px-4 py-3.5 text-right transition hover:border-[#176b50]"
+                    >
+                      <span>
+                        <b className="block text-[14px] text-[#18302a]">{account.name}</b>
+                        <small className="text-[11px] text-[#718079]">{account.role}</small>
+                      </span>
+                      <span className="font-mono text-[12px] text-[#718079]" dir="ltr">{account.username}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <form onSubmit={handlePasswordSubmit} className="space-y-3.5">
+                  {!selectedAccount && (
+                    <label className="block text-[12px] font-bold text-[#425b52]">
+                      نام کاربری
+                      <input
+                        autoFocus
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        required
+                        dir="ltr"
+                        className="mt-1.5 h-11 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]"
+                      />
+                    </label>
+                  )}
+                  <label className="block text-[12px] font-bold text-[#425b52]">
+                    رمز عبور
+                    <input
+                      autoFocus={Boolean(selectedAccount)}
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      dir="ltr"
+                      placeholder="رمز عبور حساب کاربری"
+                      className="mt-1.5 h-11 w-full rounded-xl border border-[#cbd9d3] px-4 text-left font-mono outline-none focus:border-[#176b50]"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="h-12 w-full rounded-xl bg-[#176b50] text-[14px] font-bold text-white transition hover:bg-[#125941] disabled:opacity-50"
+                  >
+                    {busy ? 'در حال ورود...' : 'ورود به ترمینال'}
+                  </button>
+                </form>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   setMode('QR');
+                  setSelectedAccount(null);
                   setError('');
                 }}
                 className="w-full py-1 text-center text-[12px] font-bold text-[#718079] hover:text-[#176b50]"
               >
                 بازگشت به اسکن
               </button>
-            </form>
+            </div>
           )}
         </section>
       </div>

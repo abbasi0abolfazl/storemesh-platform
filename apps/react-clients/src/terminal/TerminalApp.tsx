@@ -134,6 +134,19 @@ function TerminalWorkspace() {
   const primaryRole = claims.roles?.[0] ? roleLabel(claims.roles[0]) : 'اپراتور';
   const stationIdx = selectedDef ? TERMINAL_STATIONS.findIndex((s) => s.id === selectedDef.id) + 1 : 0;
   const operatorName = claims.name || claims.username || claims.sub || 'اپراتور';
+
+  // Remember this operator on the device so the login screen can offer the
+  // account list (name/role/username) like the prototype. No credentials stored.
+  useEffect(() => {
+    if (!token || !claims.username) return;
+    try {
+      const key = 'tstock.terminal.accounts';
+      const list = JSON.parse(localStorage.getItem(key) || '[]');
+      const entry = { name: operatorName, role: primaryRole, username: claims.username };
+      const next = [entry, ...list.filter((a: any) => a.username !== entry.username)].slice(0, 6);
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch { /* storage unavailable */ }
+  }, [token, claims.username, operatorName, primaryRole]);
   const inWorkspace = Boolean(token && (station || recentOpen));
 
   return (
