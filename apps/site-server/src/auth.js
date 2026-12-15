@@ -56,6 +56,7 @@ export class AuthService {
     const salt = randomBytes(16).toString('hex');
     const user={ id, username, site, roles,skills:[], salt, passwordHash: scryptSync(password, salt, 64).toString('hex'),badgeCodeHash:null,badgePinHash:null,status: 'ACTIVE', failedLoginCount:0, lockedUntil:null };this.users.set(username,user);this.persistUser(user);
   }
+  createUser({username,password,roles=[]}={}){const name=String(username??'').trim();if(!/^[A-Za-z0-9._-]{3,64}$/.test(name))throw Object.assign(new Error('Username must be 3-64 letters digits dot underscore or dash'),{code:'USERNAME_INVALID',status:400});if(String(password??'').length<8)throw Object.assign(new Error('Password must be at least 8 characters'),{code:'PASSWORD_TOO_SHORT',status:400});if(this.users.has(name))throw Object.assign(new Error('Username already exists'),{code:'USERNAME_TAKEN',status:409});const roleList=[...new Set((roles??[]).map(String))];if(roleList.some(r=>!this.roles.has(r)))throw Object.assign(new Error('Unknown role'),{code:'ROLE_NOT_FOUND',status:400});const id=stableUserId(this.site,name);this.addUser({id,username:name,password:String(password),roles:roleList});return{id,username:name,roles:roleList,status:'ACTIVE'}}
   login(username, password, deviceId = null) {
     const user = this.users.get(username);
     if(user?.status==='LOCKED'&&user.lockedUntil&&user.lockedUntil<=this.clock()){user.status='ACTIVE';user.failedLoginCount=0;user.lockedUntil=null;this.persistUser(user)}

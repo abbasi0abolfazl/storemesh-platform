@@ -564,3 +564,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's instruction («تحویل های باز هم بردار»), removed the saved open-delivery card («تحویل باز حفظ‌شده», continue/edit/cancel actions) and the other-open-deliveries details from the receiving setup screen.
 - Validation: typecheck zero errors, terminal build passed, git diff --check passed.
+
+## 2026-12-15 — New-user creation enabled end to end
+
+- The disabled «+ کاربر جدید (هنوز آماده نیست)» button in web Settings → Users is now active. Contract first: `POST /api/users` added to the OpenAPI contract; site-server route requires `roles:assign`, refuses roles above the caller, audits `USER_CREATED`; `AuthService.createUser` validates username (3-64, letters/digits/._-), password (min 8), unique username (409) and known roles. Web form collects username, password and role, then reloads the user list.
+- Validation: AuthService unit check (create + login works, duplicate rejected USERNAME_TAKEN, invalid rejected, new user appears in terminal accounts); contract tests pass with route parity (172 templates); typecheck zero errors; web and terminal builds passed; git diff --check passed. Full site-server PostgreSQL suite not run in this environment.

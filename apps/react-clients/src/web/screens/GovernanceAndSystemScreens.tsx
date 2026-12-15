@@ -459,6 +459,10 @@ export function WebUsersScreen() {
   const [credentialBanner, setCredentialBanner] = useState('');
   const [notice, setNotice] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newUsername, setNewUsername] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newRole, setNewRole] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -481,6 +485,28 @@ export function WebUsersScreen() {
     if (!q) return true;
     return [u.username, u.name, ...(u.roles || [])].some((v) => String(v || '').toLowerCase().includes(q));
   });
+
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setNotice(null);
+    try {
+      const created = await api.createUser({
+        username: newUsername.trim(),
+        password: newPassword,
+        roles: newRole ? [newRole] : [],
+      });
+      setCreateOpen(false);
+      setNewUsername('');
+      setNewPassword('');
+      setNotice({ tone: 'success', text: `کاربر ${created?.username || newUsername.trim()} ساخته شد.` });
+      await load();
+    } catch (err) {
+      setNotice({ tone: 'error', text: translateOperationalError(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleIssueAndShowQr = async (u: any) => {
     setBusy(true);
@@ -519,11 +545,10 @@ export function WebUsersScreen() {
         />
         <button
           type="button"
-          disabled
-          title="ایجاد کاربر جدید هنوز در API سرور فعال نشده است (B01–B03 / TD-UI-01)"
-          className="cursor-not-allowed rounded-lg bg-[#176b50] px-4 py-2 text-[12px] font-bold text-white opacity-45"
+          onClick={() => setCreateOpen(true)}
+          className="rounded-lg bg-[#176b50] px-4 py-2 text-[12px] font-bold text-white hover:bg-[#14573f]"
         >
-          + کاربر جدید (هنوز آماده نیست)
+          + کاربر جدید
         </button>
       </div>
 
@@ -595,6 +620,50 @@ export function WebUsersScreen() {
           })}
         </div>
       )}
+
+      <ModalDialog open={createOpen} title="کاربر جدید" onClose={() => setCreateOpen(false)} maxWidthClass="max-w-[420px]">
+        <form onSubmit={handleCreateUser} className="space-y-3 text-[12px]">
+          <label className="block font-bold text-[#425b52]">
+            نام کاربری
+            <input
+              value={newUsername}
+              onChange={(e) => setNewUsername(e.target.value)}
+              required
+              minLength={3}
+              dir="ltr"
+              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-left outline-none focus:border-[#176b50]"
+            />
+          </label>
+          <label className="block font-bold text-[#425b52]">
+            رمز عبور (حداقل ۸ حرف)
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+              minLength={8}
+              dir="ltr"
+              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-left outline-none focus:border-[#176b50]"
+            />
+          </label>
+          <label className="block font-bold text-[#425b52]">
+            نقش
+            <select
+              value={newRole}
+              onChange={(e) => setNewRole(e.target.value)}
+              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 outline-none focus:border-[#176b50]"
+            >
+              <option value="">بدون نقش</option>
+              {roles.map((r: any) => (
+                <option key={r.code} value={r.code}>{roleLabel(r.code)}</option>
+              ))}
+            </select>
+          </label>
+          <ActionButton type="submit" disabled={busy} fullWidth>
+            {busy ? 'در حال ساخت...' : 'ساخت کاربر'}
+          </ActionButton>
+        </form>
+      </ModalDialog>
 
       <ModalDialog
         open={Boolean(editingUser)}
