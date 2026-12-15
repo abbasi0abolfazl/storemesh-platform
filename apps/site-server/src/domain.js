@@ -98,6 +98,8 @@ export class StoreMesh {
     this.state.eventSequence=Math.max(Number(this.state.eventSequence??0),...(this.state.audit??[]).map(event=>Number(event.sequence??0)),...(this.state.outbox??[]).map(event=>Number(event.sequence??0)));
     this.state.masterData??=Object.fromEntries([...REFERENCE_TYPES].map(type=>[type,seedDemoReferences?(DEMO_REFERENCES[type]??[]).map(code=>({id:randomUUID(),code,name:code,status:'ACTIVE'})):[]]));
     if(seedDemoReferences)for(const type of REFERENCE_TYPES)if(!this.state.masterData[type]?.length)this.state.masterData[type]=(DEMO_REFERENCES[type]??[]).map(code=>({id:randomUUID(),code,name:code,status:'ACTIVE'}));
+    this.state.masterData.singleUseTypes??=[];
+    if(!this.state.masterData.singleUseTypes.length)this.state.masterData.singleUseTypes=['سبد تامین کننده','کارتن تامین کننده'].map(name=>({id:randomUUID(),code:name,name,status:'ACTIVE'}));
     if(seedDemoReferences&&!this.state.devices.length)this.state.devices=DEMO_DEVICES.map(code=>({id:randomUUID(),code,type:code.includes('PDA')?'PDA':'TERMINAL',status:'ACTIVE',assignedStation:null,lastSeenAt:null,createdAt:this.clock()}));
     if(seedDemoReferences&&!this.state.harvestPeriods.length)this.state.harvestPeriods=[{id:randomUUID(),code:'DEMO_HARVEST',label:'Demo Harvest Period',startDate:'2000-01-01',endDate:'2099-12-31',status:'ACTIVE',createdAt:this.clock()}];
     this.lastDurableState=this.persistenceSnapshot(this.state);
