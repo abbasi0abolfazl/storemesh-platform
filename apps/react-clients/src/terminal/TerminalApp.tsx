@@ -139,6 +139,7 @@ function TerminalWorkspace() {
   return (
     <div className="raspberry-terminal flex h-[100dvh] min-h-0 w-full flex-col overflow-hidden bg-[#f2f6f4]" dir="rtl">
       <RaspberryTerminalStyles />
+      {token && (
       <header
         className={`raspberry-terminal-header flex min-h-16 shrink-0 items-center justify-between gap-4 bg-[#0f382f] px-6 text-white ${
           inWorkspace ? 'raspberry-workspace-header' : ''
@@ -236,6 +237,7 @@ function TerminalWorkspace() {
           )}
         </div>
       </header>
+      )}
 
       {!token ? (
         <TerminalAutoFit stationKey="login" center>

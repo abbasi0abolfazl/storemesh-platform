@@ -533,3 +533,8 @@ Append new dated entries; do not rewrite historical evidence.
 - Applied the missing pieces: the test lock (only «تحویل‌های اخیر» and «دریافت» open, other 12 stations disabled/dimmed, priority scan into a locked station refused; `TEST_ONLY_STATIONS` in `src/terminal/stations.ts`, null reopens all) and red trash icons for the remaining «حذف» text buttons in production stations/subflows.
 - Login stays badge + 6-digit PIN or username/password because the real backend requires it; the prototype's password-free click login cannot bypass server auth.
 - Validation: `npm run typecheck` passed with zero errors; `npm run build:terminal` passed; git diff --check passed; login screen verified at 800x480 in the browser. Selector lock states were not browser-verified because they need a logged-in backend session.
+
+## 2026-12-15 — Real terminal login reduced to the prototype login elements
+
+- At the user's instruction («فقط چیزهایی که من برای لاگین داشتم رو بزار بقیه رو حذف کن»), the real terminal login now shows only the prototype login elements: warehouse scene, TS logo with TStock and tagline, «ورود اپراتور», the dashed «کارت یا QR اپراتور را اسکن کنید» box, and the «حساب کاربری» button. Removed: the top header before login, device info box, device bar/change-device control (device code input appears only when no device is set), badge/PIN fields and explanatory texts. After a card scan, only the PIN field and «ورود» appear, since the real backend still requires the PIN. Account view keeps username/password, «ورود به ترمینال» and «بازگشت به اسکن» with no extra headings.
+- Validation: typecheck zero errors, terminal build passed, git diff --check passed, login verified at 800x480 in the browser.

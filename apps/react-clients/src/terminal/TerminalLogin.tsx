@@ -115,36 +115,10 @@ export function TerminalLogin() {
             </div>
             <h1 className="mt-4 text-center text-[26px] font-extrabold">ورود اپراتور</h1>
           </div>
-          <div className="raspberry-login-device relative mt-5 space-y-2 rounded-2xl border border-white/10 bg-[#0b2a23]/85 p-3.5 text-[12px] backdrop-blur-xs">
-            <div className="flex justify-between">
-              <span className="text-[#9fc4b6]">شناسه دستگاه</span>
-              <b className="font-mono">{deviceId || 'تنظیم‌نشده'}</b>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#9fc4b6]">نوع</span>
-              <b>Raspberry Pi · متصل به سرور</b>
-            </div>
-            <div className="border-t border-white/10 pt-2 text-center text-[#72d9ad]">
-              ● احراز هویت واقعی · ● Idempotency فعال
-            </div>
-          </div>
         </section>
 
         <section className="p-8">
-          <div className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-[#d8e4df] bg-[#f7faf8] px-3 py-2 text-[11px]">
-            <span className="text-[#425b52]">
-              دستگاه ثبت‌شده: <b className="font-mono text-[#17342d]" dir="ltr">{deviceId || 'تنظیم‌نشده'}</b>
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowDeviceInput((v) => !v)}
-              className="font-bold text-[#176b50] hover:underline"
-            >
-              {showDeviceInput ? 'بستن' : 'تغییر دستگاه'}
-            </button>
-          </div>
-
-          {showDeviceInput && (
+          {!deviceId.trim() && (
             <label className="mb-4 block text-[12px] font-bold text-[#425b52]">
               کد دستگاه ثبت‌شده
               <input
@@ -173,45 +147,33 @@ export function TerminalLogin() {
                 <div>
                   <div className="text-[46px] leading-none text-[#176b50]">⌗</div>
                   <p className="mt-3 text-[15px] font-extrabold text-[#18302a]">کارت یا QR اپراتور را اسکن کنید</p>
-                  <p className="mt-1 text-[11px] leading-5 text-[#718079]">
-                    پس از اسکن کارت پرسنلی، PIN شش‌رقمی را وارد کنید.
-                  </p>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <label className="block text-[11px] font-bold text-[#425b52]">
-                  کد کارت پرسنلی
-                  <input
-                    value={badgeScanner.value}
-                    onChange={badgeScanner.onChange}
-                    onKeyDown={badgeScanner.onKeyDown}
-                    placeholder="BADGE-001"
-                    dir="ltr"
-                    className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-left font-mono text-[12px] outline-none focus:border-[#176b50]"
-                  />
-                </label>
-                <label className="block text-[11px] font-bold text-[#425b52]">
-                  PIN اپراتور
-                  <input
-                    ref={pinInputRef}
-                    type="password"
-                    value={pin}
-                    onChange={(e) => setPin(e.target.value)}
-                    inputMode="numeric"
-                    placeholder="••••••"
-                    dir="ltr"
-                    className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-left font-mono text-[12px] outline-none focus:border-[#176b50]"
-                  />
-                </label>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="h-12 w-full rounded-xl bg-[#176b50] text-[13px] font-bold text-white transition hover:bg-[#125941] disabled:opacity-50"
-                >
-                  {busy ? 'در حال بررسی...' : 'ورود با کارت و PIN'}
-                </button>
+              {badgeScanner.value.trim() && (
+                <>
+                  <label className="block text-[11px] font-bold text-[#425b52]">
+                    PIN اپراتور
+                    <input
+                      ref={pinInputRef}
+                      type="password"
+                      value={pin}
+                      onChange={(e) => setPin(e.target.value)}
+                      inputMode="numeric"
+                      placeholder="••••••"
+                      dir="ltr"
+                      className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-left font-mono text-[12px] outline-none focus:border-[#176b50]"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="h-12 w-full rounded-xl bg-[#176b50] text-[13px] font-bold text-white transition hover:bg-[#125941] disabled:opacity-50"
+                  >
+                    {busy ? 'در حال بررسی...' : 'ورود'}
+                  </button>
+                </>
+              )}
+              <div>
                 <button
                   type="button"
                   onClick={() => {
@@ -226,10 +188,6 @@ export function TerminalLogin() {
             </form>
           ) : (
             <form onSubmit={handlePasswordSubmit} className="space-y-3.5">
-              <div>
-                <h2 className="text-[16px] font-extrabold text-[#18302a]">ورود با حساب کاربری</h2>
-                <p className="mt-0.5 text-[11px] text-[#718079]">نام کاربری و رمز عبور خود را وارد کنید.</p>
-              </div>
               <label className="block text-[12px] font-bold text-[#425b52]">
                 نام کاربری
                 <input
