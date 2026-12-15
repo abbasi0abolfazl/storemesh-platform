@@ -279,11 +279,10 @@ export function WebContainersScreen() {
         )}
       </Card>
 
-      <div className="grid max-w-2xl grid-cols-3 gap-2">
+      <div className="grid max-w-2xl grid-cols-2 gap-2">
         {[
           { id: 'ACTIVE' as const, label: 'سبدهای فعال', count: activeCount },
           { id: 'DAMAGED' as const, label: 'خراب / از رده خارج', count: damagedCount },
-          { id: 'SINGLE_USE' as const, label: 'ظروف یک‌بارمصرف', count: singleUseCount },
         ].map((t) => (
           <button
             key={t.id}
