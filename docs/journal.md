@@ -661,3 +661,8 @@ Append new dated entries; do not rewrite historical evidence.
 - The single-use dialog again reads its type options from Settings (server master data) with the type select; the removed tab and «ساخت مجدد» stay removed.
 - Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.
 - Default single-use types are seeded even on existing databases, so Settings shows سبد تامین کننده / کارتن تامین کننده instead of an empty list.
+
+## 2026-12-15 — One ساخت مجدد button
+
+- Exactly one «ساخت مجدد» button in the single-use dialog, creating a fresh code in place.
+- Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.

@@ -1591,6 +1591,14 @@ export function ReceivingStation({
                 <button
                   type="button"
                   disabled={busy}
+                  onClick={handleCreateSingleUse}
+                  className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[11px] font-bold text-[#174237] disabled:opacity-50"
+                >
+                  ساخت مجدد
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
                   onClick={async () => {
                     await handleReceiveOrUpdateBasket(undefined, createdSingleUse.code);
                     setSingleUseOpen(false);
