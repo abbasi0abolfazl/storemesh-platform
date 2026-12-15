@@ -614,3 +614,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's instruction, the single-use dialog works like the prototype again: after creating the container and its QR, «چاپ کد» prints the label, «ساخت مجدد» creates a fresh code in place, and «استفاده» registers the basket immediately through the same server validation and closes the dialog (previously it only filled a scanner field that no longer exists).
 - Validation: typecheck zero errors, terminal build passed, git diff --check passed.
+
+## 2026-12-15 — Web settings restored like the prototype
+
+- Settings sections match the prototype (تنظیمات، داده‌های پایه، کانتینرها، اقلام مصرفی، کاربران، چاپ و لیبل، لغو تصمیمات، حسابرسی، ابری، سیستم). Restored the missing prototype piece: «انواع ظرف یکبار مصرف» manager in Settings → Containers (chips with red trash icons, add type; defaults سبد تامین کننده / کارتن تامین کننده), feeding only the receiving single-use dialog, which now has the type select again and prints the chosen type on the label. Main container type stays «سبد پلاستیکی» in wording. New-user creation was enabled earlier today.
+- Validation: typecheck zero errors, web and terminal builds passed, git diff --check passed.

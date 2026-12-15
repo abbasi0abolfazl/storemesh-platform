@@ -3,6 +3,7 @@ import { useAuth } from '../../core/auth';
 import { dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
 import { useLiveScale } from '../../core/scale';
 import { useScannerField } from '../../core/scanner';
+import { readSingleUseTypes } from '../../core/singleUseTypes';
 import { QrCodeImage, SingleUseQrPrintPortal } from '../../shared/QrCode';
 import { ScannerInput } from '../../shared/ScannerInput';
 import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, PagedModal, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
@@ -77,6 +78,7 @@ export function ReceivingStation({
   const [basketPage, setBasketPage] = useState(0);
   const [singleUseOpen, setSingleUseOpen] = useState(false);
   const [singleUseCapacityKg, setSingleUseCapacityKg] = useState(25);
+  const [singleUseType, setSingleUseType] = useState(() => readSingleUseTypes()[0] || '');
   const [createdSingleUse, setCreatedSingleUse] = useState<any>(null);
 
   const loadAll = useCallback(async () => {
@@ -1500,6 +1502,18 @@ export function ReceivingStation({
         {!createdSingleUse ? (
           <div className="space-y-3">
             <label className="block text-[12px] font-bold text-[#425b52]">
+              نوع ظرف یک‌بارمصرف
+              <select
+                value={singleUseType}
+                onChange={(e) => setSingleUseType(e.target.value)}
+                className="mt-1.5 h-11 w-full rounded-lg border border-[#d9e3de] bg-white px-3 text-[12px]"
+              >
+                {readSingleUseTypes().map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-[12px] font-bold text-[#425b52]">
               ظرفیت مجاز ظرف یک‌بارمصرف (kg)
               <div className="mt-1.5 grid h-11 grid-cols-[48px_1fr_48px] overflow-hidden rounded-lg border border-[#d9e3de] bg-white">
                 <button
@@ -1596,7 +1610,7 @@ export function ReceivingStation({
       {createdSingleUse?.code && (
         <SingleUseQrPrintPortal
           code={createdSingleUse.code}
-          containerLabel="ظرف یک‌بارمصرف"
+          containerLabel={singleUseType || 'ظرف یک‌بارمصرف'}
           tareLabel={`ظرفیت: ${createdSingleUse.capacityKg} kg`}
         />
       )}

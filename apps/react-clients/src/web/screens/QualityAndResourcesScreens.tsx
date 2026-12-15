@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../core/auth';
 import { dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
 import { ContainerQrModal, QrCodeImage } from '../../shared/QrCode';
-import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatCard, StatusBadge } from '../../shared/UIPrimitives';
+import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatCard, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
+import { readSingleUseTypes, writeSingleUseTypes } from '../../core/singleUseTypes';
 import { QualityStation } from '../../terminal/stations/QualityTransferConsumablesStations';
 
 export function WebQualityScreen() {
@@ -112,6 +113,8 @@ export function WebContainersScreen() {
   const [editZones, setEditZones] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
+  const [singleUseTypes, setSingleUseTypes] = useState<string[]>(() => readSingleUseTypes());
+  const [newTypeName, setNewTypeName] = useState('');
 
   const load = useCallback(async () => {
     const [cont, zn] = await Promise.all([api.containers(), api.masterData('zones')]);
@@ -194,6 +197,52 @@ export function WebContainersScreen() {
         <StatCard label="در حال استفاده" value={faKg(inUseCount)} tone="#bc6c16" />
         <StatCard label="خراب / از رده خارج" value={faKg(damagedCount)} tone="#b43b3b" />
       </div>
+
+
+      <Card className="p-5">
+        <h2 className="mb-1 text-[16px] font-extrabold text-[#17342d]">انواع ظرف یکبار مصرف</h2>
+        <p className="mb-3 text-[11px] text-[#718079]">این فهرست فقط در دیالوگ ظرف یک‌بارمصرفِ دریافت استفاده می‌شود؛ نوع ظرف اصلی «سبد پلاستیکی» است.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {singleUseTypes.map((t) => (
+            <span key={t} className="flex items-center gap-2 rounded-full border border-[#c8e1d7] bg-[#f4faf7] px-3 py-1.5 text-[12px] font-bold text-[#174237]">
+              {t}
+              <button
+                type="button"
+                aria-label="حذف"
+                title="حذف"
+                onClick={() => {
+                  const next = singleUseTypes.filter((x) => x !== t);
+                  setSingleUseTypes(next);
+                  writeSingleUseTypes(next);
+                }}
+                className="text-[#d64545]"
+              >
+                <TrashIcon size={14} />
+              </button>
+            </span>
+          ))}
+          <input
+            value={newTypeName}
+            onChange={(e) => setNewTypeName(e.target.value)}
+            placeholder="نوع جدید"
+            className="h-9 w-40 rounded-lg border border-[#cbd9d3] px-3 text-[12px]"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const name = newTypeName.trim();
+              if (!name || singleUseTypes.includes(name)) return;
+              const next = [...singleUseTypes, name];
+              setSingleUseTypes(next);
+              writeSingleUseTypes(next);
+              setNewTypeName('');
+            }}
+            className="h-9 rounded-lg border border-[#176b50] bg-white px-3 text-[12px] font-bold text-[#176b50]"
+          >
+            + افزودن نوع
+          </button>
+        </div>
+      </Card>
 
       <Card className="p-5">
         <h2 className="mb-3 text-[16px] font-extrabold text-[#17342d]">تعریف کانتینر / ظرف جدید</h2>
