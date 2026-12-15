@@ -635,3 +635,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's instruction, the two remaining prototype gaps are closed: the real web now has the prototype test lock (only دریافت and تنظیمات open; other sidebar sections disabled and navigation guarded, initial screen receiving), and users have a Persian display name end to end (migration 084 `users.display_name`, create-user form «نام و نام خانوادگی», terminal account cards and token name use it, falling back to username). Scale behaviour was not changed; receiving still reads the scale exactly as before.
 - Validation: live local check created علی رضایی and terminal-accounts returned the Persian name; contract tests pass; typecheck zero errors; web and terminal builds passed; git diff --check passed.
+
+## 2026-12-15 — مشاهده / اصلاح محموله works on web too
+
+- The basket list modal was gated to terminal mode, so «مشاهده / اصلاح محموله» did nothing on the web done screen. It now opens in both, with edit/correct actions as before.
+- Validation: typecheck zero errors, web and terminal builds passed, git diff --check passed.

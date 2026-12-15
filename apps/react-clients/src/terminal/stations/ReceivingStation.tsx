@@ -1419,7 +1419,7 @@ export function ReceivingStation({
       </ModalDialog>
 
       <PagedModal
-        open={Boolean(terminalMode && showBasketList)}
+        open={showBasketList}
         title="سبدهای ثبت‌شده · مشاهده و اصلاح"
         subtitle={`${faKg(deliveryBaskets.length)} سبد`}
         page={basketPage}
