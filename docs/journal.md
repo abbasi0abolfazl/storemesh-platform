@@ -691,3 +691,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The done-screen «مشاهده / اصلاح محموله» button now returns to the capture page (scan hint, product/grade/size, basket buttons) instead of opening the basket modal.
 - Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.
+
+## 2026-12-15 — Single-use containers get TMP codes
+
+- Single-use containers are coded `TMP-<site>-000001` with their own sequence, distinct from main containers (`C-<site>-…`).
+- Validation: contract tests pass, git diff --check passed.
