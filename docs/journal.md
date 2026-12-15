@@ -666,3 +666,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - Exactly one «ساخت مجدد» button in the single-use dialog, creating a fresh code in place.
 - Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.
+
+## 2026-12-15 — Removed old print-queue button
+
+- The old «صف چاپ» button is removed from the single-use dialog; چاپ کد, ساخت مجدد and استفاده remain.
+- Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.

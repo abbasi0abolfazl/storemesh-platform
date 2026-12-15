@@ -1576,20 +1576,6 @@ export function ReceivingStation({
                 </button>
                 <button
                   type="button"
-                  onClick={async () => {
-                    try {
-                      const sid = await ensureSession(undefined, 'RECEIVING');
-                      await api.requestContainerLabel(createdSingleUse.id, { sessionId: sid });
-                    } catch (err) {
-                      setNotice({ tone: 'error', text: translateOperationalError(err) });
-                    }
-                  }}
-                  className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[11px] font-bold text-[#174237]"
-                >
-                  صف چاپ
-                </button>
-                <button
-                  type="button"
                   disabled={busy}
                   onClick={handleCreateSingleUse}
                   className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[11px] font-bold text-[#174237] disabled:opacity-50"
