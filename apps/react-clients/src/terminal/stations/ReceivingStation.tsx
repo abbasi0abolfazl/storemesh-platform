@@ -772,9 +772,17 @@ export function ReceivingStation({
           <div className="flex flex-wrap justify-center gap-2">
             <ActionButton
               secondary
-              onClick={() => {
-                setBasketPage(0);
-                setShowBasketList(true);
+              onClick={async () => {
+                try {
+                  const sid = await ensureSession(undefined, 'RECEIVING');
+                  await api.reopenDelivery(completedDelivery.id, { sessionId: sid });
+                  setActiveDeliveryId(completedDelivery.id);
+                  setCompletedDeliveryId('');
+                  setStage('capture');
+                  await loadAll();
+                } catch (err) {
+                  setNotice({ tone: 'error', text: translateOperationalError(err) });
+                }
               }}
             >
               مشاهده / اصلاح محموله

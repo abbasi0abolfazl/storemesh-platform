@@ -686,3 +686,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The modal fit-scaling transform offset click targets, so clicks landed on buttons behind the dialog. Scaling is removed; the dialog scrolls within the viewport instead.
 - Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.
+
+## 2026-12-15 — مشاهده / اصلاح محموله returns to capture
+
+- The done-screen «مشاهده / اصلاح محموله» button now returns to the capture page (scan hint, product/grade/size, basket buttons) instead of opening the basket modal.
+- Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.

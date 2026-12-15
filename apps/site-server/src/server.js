@@ -149,6 +149,7 @@ export function createServer({ app = new StoreMesh({ site: process.env.SITE_CODE
       else if(req.method==='POST'&&/^\/api\/deliveries\/[^/]+\/expected$/.test(u.pathname)){needs('receiving:write');result=app.updateDeliveryExpected(u.pathname.split('/')[3],await body(),key);}
       else if(req.method==='POST'&&/^\/api\/deliveries\/[^/]+\/cancel$/.test(u.pathname)){needs('receiving:write');result=app.cancelDelivery(u.pathname.split('/')[3],await body(),key);}
       else if(req.method==='POST'&&/^\/api\/deliveries\/[^/]+\/complete$/.test(u.pathname)){needs('receiving:write');result=app.completeDelivery(u.pathname.split('/')[3],await body(),key);}
+      else if(req.method==='POST'&&/^\/api\/deliveries\/[^/]+\/reopen$/.test(u.pathname)){needs('receiving:write');result=app.reopenDelivery(u.pathname.split('/')[3],await body(),key);}
       else if(req.method==='POST'&&/^\/api\/deliveries\/[^/]+\/move-to-cold-storage$/.test(u.pathname)){needs('storage:write');result=app.moveDeliveryContainers(u.pathname.split('/')[3],await body(),key);}
       else if(req.method==='POST'&&u.pathname==='/api/movements'){needs('storage:write');const b=await body();result=app.move(b.batchId,b.zone,b.sessionId,key,b.overrideId,b.reason);}
       else if(req.method==='POST'&&u.pathname==='/api/containers'){const b=await body();if(!requireAuth||authorized(user,'storage:write'))result=app.createContainer(b,key);else{needs('containers:create-basic');result=app.createContainer(receivingContainerInput(b),key);}}
