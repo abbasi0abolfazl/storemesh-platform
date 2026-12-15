@@ -671,3 +671,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - The old «صف چاپ» button is removed from the single-use dialog; چاپ کد, ساخت مجدد and استفاده remain.
 - Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.
+
+## 2026-12-15 — Removed the old ظرف یک‌بارمصرف type entry
+
+- The legacy «ظرف یک‌بارمصرف» entry is filtered out of the single-use type options and the Settings list, leaving only the types read from Settings.
+- Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.

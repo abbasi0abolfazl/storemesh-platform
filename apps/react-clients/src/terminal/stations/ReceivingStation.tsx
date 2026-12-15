@@ -1150,7 +1150,7 @@ export function ReceivingStation({
                     setSingleUseCapacityKg(25);
                     setSingleUseOpen(true);
                     const items = await api.masterData('singleUseTypes').catch(() => []);
-                    const names = items.filter((x: any) => x.status === 'ACTIVE').map((x: any) => x.name);
+                    const names = items.filter((x: any) => x.status === 'ACTIVE' && x.name !== 'ظرف یک‌بارمصرف' && x.name !== 'ظرف یکبار مصرف').map((x: any) => x.name);
                     if (names.length) {
                       setSingleUseTypeOptions(names);
                       setSingleUseType((prev) => (names.includes(prev) ? prev : names[0]));

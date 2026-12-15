@@ -121,7 +121,7 @@ export function WebContainersScreen() {
       api.masterData('zones'),
       api.masterData('singleUseTypes').catch(() => []),
     ]);
-    setSingleUseTypes(sut.filter((x: any) => x.status === 'ACTIVE'));
+    setSingleUseTypes(sut.filter((x: any) => x.status === 'ACTIVE' && x.name !== 'ظرف یک‌بارمصرف' && x.name !== 'ظرف یکبار مصرف'));
     setContainers(cont);
     setZones(zn);
   }, [api]);
