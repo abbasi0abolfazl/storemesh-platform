@@ -59,7 +59,6 @@ export function PackagingStation({ terminalMode = false }: { terminalMode?: bool
     try {
       await fn();
       await load();
-      setNotice({ tone: 'success', text: okText });
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     } finally {
@@ -293,7 +292,6 @@ export function FreshExportStation({ terminalMode = false }: { terminalMode?: bo
       const sessionId = await ensureSession();
       const lot = await api.createFreshNetLot({ batchId: selectedBatchId, sessionId, weightKg: weightKg || 1 });
       await api.draftFreshBox({ netLotId: lot.id, sessionId });
-      setNotice({ tone: 'success', text: 'پیش‌نویس جعبه صادرات تازه ثبت شد.' });
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -422,7 +420,6 @@ export function ShippingStation({ terminalMode = false }: { terminalMode?: boole
       const sessionId = await ensureSession();
       await api.scanShipmentCarton(selectedId, { code: cartonScanner.value.trim(), sessionId });
       cartonScanner.clear(true);
-      setNotice({ tone: 'success', text: 'کارتن در محموله اسکن شد.' });
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });

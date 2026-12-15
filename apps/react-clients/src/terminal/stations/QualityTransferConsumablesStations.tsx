@@ -56,7 +56,6 @@ export function QualityStation() {
         sessionId,
         attestation: { signingRole, confirmed: true },
       });
-      setNotice({ tone: 'success', text: 'بازرسی QC و امضای قانونی با موفقیت ثبت شد.' });
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     } finally {
@@ -80,7 +79,6 @@ export function QualityStation() {
         sessionId,
         attestation: { signingRole, confirmed: true },
       });
-      setNotice({ tone: 'success', text: 'آزادسازی قرنطینه ثبت شد.' });
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     } finally {
@@ -221,7 +219,6 @@ export function TransferStation() {
         reason,
       });
       containerScanner.clear(true);
-      setNotice({ tone: 'success', text: `ظرف ${found.code} به زون ${targetZone} منتقل شد.` });
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -289,7 +286,6 @@ export function ConsumablesStation() {
       await api.receiveConsumable(selectedId, { quantity: Number(qty), source: note.trim() || 'دریافت ایستگاهی' });
       setQty('');
       setNote('');
-      setNotice({ tone: 'success', text: 'ورود قلم مصرفی با موفقیت ثبت شد.' });
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });

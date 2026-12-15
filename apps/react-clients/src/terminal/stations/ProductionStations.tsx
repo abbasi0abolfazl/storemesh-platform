@@ -116,10 +116,6 @@ export function SortingEntryStation() {
           });
         }
       }
-      setNotice({
-        tone: 'success',
-        text: `ورود ${stagedItems.length} سبد با وزن کل ${totalInputKg.toFixed(3)} کیلوگرم به سورتینگ ثبت و قفل شد.`,
-      });
       setStagedIds([]);
       await load();
     } catch (err) {
@@ -252,7 +248,6 @@ export function SortingExitStation() {
         outputs: validOutputs,
         ...(lossReason.trim() ? { lossReason: lossReason.trim() } : {}),
       });
-      setNotice({ tone: 'success', text: 'خروج سورتینگ و مقصد خروجی‌ها با موفقیت ثبت شد.' });
       setLossReason('');
       await load();
     } catch (err) {
@@ -426,7 +421,6 @@ export function WashEntryStation() {
           });
         }
       }
-      setNotice({ tone: 'success', text: `ورود ${stagedItems.length} سبد به شست‌وشو قفل شد.` });
       setStagedIds([]);
       await load();
     } catch (err) {
@@ -522,7 +516,6 @@ export function WashExitStation() {
         batchId,
       });
       await api.transformBatch({ process: 'WASH', batchId, sessionId, measurementId: m.id });
-      setNotice({ tone: 'success', text: `خروج شست‌وشو با وزن ${faKg(m.weightKg)} kg ثبت شد.` });
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -619,7 +612,6 @@ export function SliceStation() {
           sessionId,
         }).catch(() => undefined);
       }
-      setNotice({ tone: 'success', text: `ورود و سینی‌های اسلایس (${faKg(m.weightKg)} kg) ثبت شد.` });
       remainderScanner.clear(true);
       await load();
     } catch (err) {
@@ -798,7 +790,6 @@ function CycleAndPackagingStation({
     try {
       const sessionId = await ensureSession();
       await api.createCycle({ type: cycleType, machineId, batchIds: ids, sessionId });
-      setNotice({ tone: 'success', text: 'ورود و چرخه دستگاه ثبت شد.' });
       setSelectedEntryIds([]);
       await load();
     } catch (err) {
@@ -822,7 +813,6 @@ function CycleAndPackagingStation({
         payload = { ...payload, measurementId: m.id };
       }
       await api.transitionCycle(cycle.id, action, payload);
-      setNotice({ tone: 'success', text: `عملیات ${action} روی چرخه ${cycle.code || cycle.id} انجام شد.` });
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -849,7 +839,6 @@ function CycleAndPackagingStation({
         measurementId: m.id,
         items: [{ batchId: selectedBatchId, weightKg: m.weightKg }],
       });
-      setNotice({ tone: 'success', text: `بسته به وزن ${faKg(m.weightKg)} kg ساخته شد.` });
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -871,7 +860,6 @@ function CycleAndPackagingStation({
         scannedContainerId: remainderCode.trim(),
         sessionId,
       });
-      setNotice({ tone: 'success', text: `مانده در سبد ${remainderCode} به ${zoneLabel(targetZone)} منتقل شد.` });
       setRemainderCode('');
       await load();
     } catch (err) {

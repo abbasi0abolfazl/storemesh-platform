@@ -339,12 +339,6 @@ export function ReceivingStation({
         expectedGradeWeights: validExpected,
       });
       setEditingExpected(false);
-      setNotice({
-        tone: 'success',
-        text: validExpected.length
-          ? 'وزن و گرید مورد انتظار تحویل با موفقیت به‌روزرسانی شد.'
-          : 'وزن و گرید مورد انتظار تحویل پاک شد.',
-      });
       await loadAll();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -443,7 +437,6 @@ export function ReceivingStation({
         });
         setEditingBasketId('');
         scanner.clear(true);
-        setNotice({ tone: 'success', text: 'سبد با موفقیت ویرایش شد.' });
       } else {
         if (!scannedCode && (!scanner.scanVerified || !scanner.value.trim())) {
           throw new Error('اسکن سخت‌افزاری QR سبد الزامی است');
@@ -475,7 +468,6 @@ export function ReceivingStation({
           size,
         });
         scanner.clear(true);
-        setNotice({ tone: 'success', text: `سبد ${container.code} با وزن ${faKg(measurement.weightKg)} kg ثبت شد.` });
       }
       await loadAll();
     } catch (err) {
@@ -537,7 +529,6 @@ export function ReceivingStation({
       setCompletedDeliveryId(targetId);
       setColdRoomOn(false);
       setStage('done');
-      setNotice({ tone: 'success', text: `دریافت و انتقال به ${coldDestination} تکمیل شد.` });
       await loadAll();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -571,7 +562,6 @@ export function ReceivingStation({
       setActiveDeliveryId('');
       setCompletedDeliveryId(targetId);
       setStage('dispatch');
-      setNotice({ tone: 'success', text: `تحویل ${targetCode} تکمیل شد.` });
       await loadAll();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -593,7 +583,6 @@ export function ReceivingStation({
       });
       setColdRoomOn(false);
       setStage('done');
-      setNotice({ tone: 'success', text: `ظرف‌های تحویل به ${coldDestination} منتقل شدند.` });
       await loadAll();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -649,7 +638,6 @@ export function ReceivingStation({
       }
       setPostConfirmBasket(null);
       setPostConfirmReason('');
-      setNotice({ tone: 'success', text: 'اصلاح پس از تأیید ثبت شد.' });
       await loadAll();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -673,7 +661,6 @@ export function ReceivingStation({
       });
       setOverrideBasket(null);
       setOverrideReason('');
-      setNotice({ tone: 'success', text: 'تصمیم استثنایی روی بچ اعمال شد.' });
       await loadAll();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -780,7 +767,13 @@ export function ReceivingStation({
           )}
 
           <div className="flex flex-wrap justify-center gap-2">
-            <ActionButton secondary onClick={() => setStage('dispatch')}>
+            <ActionButton
+              secondary
+              onClick={() => {
+                setBasketPage(0);
+                setShowBasketList(true);
+              }}
+            >
               مشاهده / اصلاح محموله
             </ActionButton>
             <ActionButton onClick={resetReceivingFlow}>
@@ -1441,6 +1434,7 @@ export function ReceivingStation({
               <span>{b.product} · {b.grade} · {b.size}</span>
               <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
               <div className="flex flex-wrap gap-1">
+                {!completedDelivery && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1454,6 +1448,7 @@ export function ReceivingStation({
                 >
                   ویرایش
                 </button>
+                )}
                 {completedDelivery && (
                   <button
                     type="button"
@@ -1564,7 +1559,6 @@ export function ReceivingStation({
                     try {
                       const sid = await ensureSession(undefined, 'RECEIVING');
                       await api.requestContainerLabel(createdSingleUse.id, { sessionId: sid });
-                      setNotice({ tone: 'success', text: `لیبل ${createdSingleUse.code} به صف چاپ ارسال شد.` });
                     } catch (err) {
                       setNotice({ tone: 'error', text: translateOperationalError(err) });
                     }

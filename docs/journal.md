@@ -599,3 +599,13 @@ Append new dated entries; do not rewrite historical evidence.
 
 - At the user's instruction, the terminal recent-deliveries panel shows only the last 8 deliveries with their information; filter chips and the refresh button were removed and rows compacted so all 8 fit the 800x480 Raspberry Pi screen without scrolling.
 - Validation: typecheck zero errors, terminal build passed, git diff --check passed.
+
+## 2026-12-15 — No success banners in any terminal process
+
+- At the user's instruction («تو هیچ کدوم از روند هم نمیخوام از این اعلان ها بیاد»), removed all success notice banners from every terminal station (receiving, production, packaging/shipping, quality/transfer/consumables). Error notices remain.
+- Validation: typecheck zero errors, terminal build passed, git diff --check passed, source sweep confirms no success notices remain in terminal stations.
+
+## 2026-12-15 — مشاهده و اصلاح usable after final registration
+
+- After final cold-room registration, «مشاهده / اصلاح محموله» on the done screen now opens the basket list modal directly (instead of returning to dispatch), where «اصلاح» opens the post-confirmation edit form; the plain ویرایش button is hidden after completion since it has no form there.
+- Validation: typecheck zero errors, terminal build passed, git diff --check passed.
