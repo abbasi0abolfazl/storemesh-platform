@@ -526,3 +526,10 @@ Append new dated entries; do not rewrite historical evidence.
 - Added read-only `branch-audit.py`, expanded read-only preflight to modes for contributor/integration/release/stable/cleanup, and added branch/integration/release/cleanup/architecture/UI/testing references. Added isolated repository-policy tests.
 - Aligned root instructions, contributing guide, agent guide, onboarding guide and DEC-GIT-002. Existing legacy branches/worktrees remain transitional source material for Delivery 2.
 - No branch/worktree/remote/tag was created or deleted; no commit/push/merge/deploy and no `main` modification.
+
+## 2026-12-15 — Prototype terminal changes confirmed on the real terminal (:8081)
+
+- At the user's instruction, terminal work now happens on the real React terminal (`apps/react-clients`, port 8081 `/terminal.html`); the prototype is no longer changed. Audit found most prototype terminal changes already present there from the parity integration: TStock name with the exact TS logo, warehouse scene, «ورود اپراتور», station icons, recent deliveries as the first separate selector section, cold-room confirmation in receiving, and red trash icons in receiving.
+- Applied the missing pieces: the test lock (only «تحویل‌های اخیر» and «دریافت» open, other 12 stations disabled/dimmed, priority scan into a locked station refused; `TEST_ONLY_STATIONS` in `src/terminal/stations.ts`, null reopens all) and red trash icons for the remaining «حذف» text buttons in production stations/subflows.
+- Login stays badge + 6-digit PIN or username/password because the real backend requires it; the prototype's password-free click login cannot bypass server auth.
+- Validation: `npm run typecheck` passed with zero errors; `npm run build:terminal` passed; git diff --check passed; login screen verified at 800x480 in the browser. Selector lock states were not browser-verified because they need a logged-in backend session.

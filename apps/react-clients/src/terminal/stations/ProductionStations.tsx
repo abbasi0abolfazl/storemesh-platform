@@ -12,7 +12,7 @@ import {
 } from '../../shared/ProductionSubflows';
 import { ProductionScaleBanner } from '../../shared/ScaleConsole';
 import { ScannerInput } from '../../shared/ScannerInput';
-import { ActionButton, Card, EmptyState, NoticeBanner } from '../../shared/UIPrimitives';
+import { ActionButton, Card, EmptyState, NoticeBanner, TrashIcon } from '../../shared/UIPrimitives';
 
 const ZONE_LABELS: Record<string, string> = {
   WASHING: 'شست‌وشو',
@@ -338,7 +338,7 @@ export function SortingExitStation() {
                   onClick={() => setOutputs((prev) => prev.filter((r) => r.id !== row.id))}
                   className="h-10 rounded-lg border border-[#efc4c4] bg-white text-[12px] font-bold text-[#b84242] disabled:opacity-40"
                 >
-                  حذف
+                  <TrashIcon />
                 </button>
               </div>
             ))}
@@ -693,7 +693,7 @@ export function SliceStation() {
                   onClick={() => setTrayGroups((p) => p.filter((r) => r.id !== row.id))}
                   className="text-[#c23d3d] disabled:opacity-30"
                 >
-                  حذف
+                  <TrashIcon />
                 </button>
               </div>
             ))}

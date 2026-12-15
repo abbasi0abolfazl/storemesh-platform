@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActionButton, EmptyState, NoticeBanner } from './UIPrimitives';
+import { ActionButton, EmptyState, NoticeBanner, TrashIcon } from './UIPrimitives';
 
 export const pwInputStyle: React.CSSProperties = {
   width: '100%',
@@ -91,7 +91,7 @@ export function GradeSplitRowsCard({
               onClick={() => onRemove(row.id)}
               style={{ border: 0, background: 'transparent', color: '#b84242', cursor: rows.length === 1 ? 'not-allowed' : 'pointer' }}
             >
-              حذف
+              <TrashIcon />
             </button>
           </div>
         ))}
@@ -320,7 +320,7 @@ export function EntryBasketWeighRow({
         onClick={onRemove}
         style={{ border: 0, background: 'transparent', color: '#c23d3d', cursor: disableRemove ? 'not-allowed' : 'pointer' }}
       >
-        حذف
+        <TrashIcon />
       </button>
     </div>
   );

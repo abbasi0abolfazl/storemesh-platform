@@ -36,6 +36,15 @@ export const TERMINAL_STATIONS: TerminalStationDef[] = [
   { id: 'shipping', group: 'بسته‌بندی و ارسال', label: 'ارسال', scalePurpose: 'SHIPPING' },
 ];
 
+// Test lock (user instruction): only these stations are open for testing.
+// Set to null to open every station again. Recent deliveries is a separate
+// selector section and always stays open.
+export const TEST_ONLY_STATIONS: TerminalStationId[] | null = ['receiving'];
+
+export function isStationAllowedInTestMode(id: TerminalStationId): boolean {
+  return TEST_ONLY_STATIONS === null || TEST_ONLY_STATIONS.includes(id);
+}
+
 export function mapTaskToStation(task: any): TerminalStationId | null {
   const area = String(task?.productionArea || task?.station || task?.type || '').toUpperCase();
   if (area.includes('RECEIV')) return 'receiving';

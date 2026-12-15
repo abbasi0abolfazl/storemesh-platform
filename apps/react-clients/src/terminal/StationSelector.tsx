@@ -4,7 +4,7 @@ import { translateOperationalError } from '../core/format';
 import { useScannerField } from '../core/scanner';
 import { ScannerInput } from '../shared/ScannerInput';
 import { NoticeBanner, StatusBadge } from '../shared/UIPrimitives';
-import { mapTaskToStation, TERMINAL_STATIONS, type TerminalStationId } from './stations';
+import { isStationAllowedInTestMode, mapTaskToStation, TERMINAL_STATIONS, type TerminalStationId } from './stations';
 
 import receivingIcon from './station-icons/receiving.png';
 import sortingEntryIcon from './station-icons/sorting-entry.png';
@@ -162,13 +162,16 @@ export function StationSelector({
                 <b className="text-[15px] leading-6 text-[#17342d] group-hover:text-[#176b50]">تحویل‌های اخیر</b>
               </button>
             )}
-            {TERMINAL_STATIONS.map((station) => (
+            {TERMINAL_STATIONS.map((station) => {
+              const locked = !isStationAllowedInTestMode(station.id);
+              return (
               <button
                 key={station.id}
                 type="button"
                 aria-label={station.label}
+                disabled={locked}
                 onClick={() => onSelect(station.id)}
-                className="terminal-station-card group flex min-h-[122px] flex-col items-center justify-center rounded-2xl border border-[#d5e2dc] bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#176b50] hover:shadow-lg"
+                className={`terminal-station-card group flex min-h-[122px] flex-col items-center justify-center rounded-2xl border border-[#d5e2dc] bg-white p-3 text-center shadow-sm transition ${locked ? 'cursor-not-allowed opacity-40' : 'hover:-translate-y-0.5 hover:border-[#176b50] hover:shadow-lg'}`}
               >
                 <span className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-[#e4f3ed]">
                   <img src={STATION_ICONS[station.id]} alt="" className="h-9 w-9 object-contain" />
@@ -177,7 +180,8 @@ export function StationSelector({
                   {station.label}
                 </b>
               </button>
-            ))}
+              );
+            })}
           </div>
           <p className="terminal-icons-credit mt-2 text-center text-[9px] text-[#8aa79b]">
             Icons by{' '}
