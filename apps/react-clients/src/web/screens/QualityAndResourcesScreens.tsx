@@ -3,7 +3,6 @@ import { useAuth } from '../../core/auth';
 import { dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
 import { ContainerQrModal, QrCodeImage } from '../../shared/QrCode';
 import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatCard, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
-import { readSingleUseTypes, writeSingleUseTypes } from '../../core/singleUseTypes';
 import { QualityStation } from '../../terminal/stations/QualityTransferConsumablesStations';
 
 export function WebQualityScreen() {
@@ -113,11 +112,16 @@ export function WebContainersScreen() {
   const [editZones, setEditZones] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
-  const [singleUseTypes, setSingleUseTypes] = useState<string[]>(() => readSingleUseTypes());
+  const [singleUseTypes, setSingleUseTypes] = useState<any[]>([]);
   const [newTypeName, setNewTypeName] = useState('');
 
   const load = useCallback(async () => {
-    const [cont, zn] = await Promise.all([api.containers(), api.masterData('zones')]);
+    const [cont, zn, sut] = await Promise.all([
+      api.containers(),
+      api.masterData('zones'),
+      api.masterData('singleUseTypes').catch(() => []),
+    ]);
+    setSingleUseTypes(sut.filter((x: any) => x.status === 'ACTIVE'));
     setContainers(cont);
     setZones(zn);
   }, [api]);
@@ -204,16 +208,15 @@ export function WebContainersScreen() {
         <p className="mb-3 text-[11px] text-[#718079]">این فهرست فقط در دیالوگ ظرف یک‌بارمصرفِ دریافت استفاده می‌شود؛ نوع ظرف اصلی «سبد پلاستیکی» است.</p>
         <div className="flex flex-wrap items-center gap-2">
           {singleUseTypes.map((t) => (
-            <span key={t} className="flex items-center gap-2 rounded-full border border-[#c8e1d7] bg-[#f4faf7] px-3 py-1.5 text-[12px] font-bold text-[#174237]">
-              {t}
+            <span key={t.id} className="flex items-center gap-2 rounded-full border border-[#c8e1d7] bg-[#f4faf7] px-3 py-1.5 text-[12px] font-bold text-[#174237]">
+              {t.name}
               <button
                 type="button"
                 aria-label="حذف"
                 title="حذف"
-                onClick={() => {
-                  const next = singleUseTypes.filter((x) => x !== t);
-                  setSingleUseTypes(next);
-                  writeSingleUseTypes(next);
+                onClick={async () => {
+                  await api.updateMasterData('singleUseTypes', t.id, { status: 'INACTIVE' }).catch(() => undefined);
+                  await load();
                 }}
                 className="text-[#d64545]"
               >
@@ -229,13 +232,12 @@ export function WebContainersScreen() {
           />
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
               const name = newTypeName.trim();
-              if (!name || singleUseTypes.includes(name)) return;
-              const next = [...singleUseTypes, name];
-              setSingleUseTypes(next);
-              writeSingleUseTypes(next);
+              if (!name || singleUseTypes.some((x) => x.name === name)) return;
+              await api.createMasterData('singleUseTypes', { code: name, name }).catch(() => undefined);
               setNewTypeName('');
+              await load();
             }}
             className="h-9 rounded-lg border border-[#176b50] bg-white px-3 text-[12px] font-bold text-[#176b50]"
           >

@@ -619,3 +619,8 @@ Append new dated entries; do not rewrite historical evidence.
 
 - Settings sections match the prototype (تنظیمات، داده‌های پایه، کانتینرها، اقلام مصرفی، کاربران، چاپ و لیبل، لغو تصمیمات، حسابرسی، ابری، سیستم). Restored the missing prototype piece: «انواع ظرف یکبار مصرف» manager in Settings → Containers (chips with red trash icons, add type; defaults سبد تامین کننده / کارتن تامین کننده), feeding only the receiving single-use dialog, which now has the type select again and prints the chosen type on the label. Main container type stays «سبد پلاستیکی» in wording. New-user creation was enabled earlier today.
 - Validation: typecheck zero errors, web and terminal builds passed, git diff --check passed.
+
+## 2026-12-15 — Single-use types read from the server like before
+
+- «انواع ظرف یکبار مصرف» is now a server master-data catalog (`singleUseTypes`, seeded with سبد تامین کننده / کارتن تامین کننده) instead of browser-local storage: Settings → Containers adds/removes types through the API, and the receiving single-use dialog reads the active list from the server when opened, so web and the Raspberry Pi terminal see the same list.
+- Validation: live check against a local site-server returned both seeded types; contract tests pass with route parity; typecheck zero errors; web and terminal builds passed; git diff --check passed.

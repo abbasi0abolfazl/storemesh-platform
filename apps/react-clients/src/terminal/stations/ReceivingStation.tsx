@@ -78,7 +78,8 @@ export function ReceivingStation({
   const [basketPage, setBasketPage] = useState(0);
   const [singleUseOpen, setSingleUseOpen] = useState(false);
   const [singleUseCapacityKg, setSingleUseCapacityKg] = useState(25);
-  const [singleUseType, setSingleUseType] = useState(() => readSingleUseTypes()[0] || '');
+  const [singleUseType, setSingleUseType] = useState('');
+  const [singleUseTypeOptions, setSingleUseTypeOptions] = useState<string[]>(() => readSingleUseTypes());
   const [createdSingleUse, setCreatedSingleUse] = useState<any>(null);
 
   const loadAll = useCallback(async () => {
@@ -1144,10 +1145,16 @@ export function ReceivingStation({
               <div className="terminal-receiving-capture-actions flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     setCreatedSingleUse(null);
                     setSingleUseCapacityKg(25);
                     setSingleUseOpen(true);
+                    const items = await api.masterData('singleUseTypes').catch(() => []);
+                    const names = items.filter((x: any) => x.status === 'ACTIVE').map((x: any) => x.name);
+                    if (names.length) {
+                      setSingleUseTypeOptions(names);
+                      setSingleUseType((prev) => (names.includes(prev) ? prev : names[0]));
+                    }
                   }}
                   className="h-11 rounded-xl border border-[#176b50] bg-white px-4 text-[12px] font-bold text-[#176b50] hover:bg-[#eff8f5]"
                 >
@@ -1508,7 +1515,7 @@ export function ReceivingStation({
                 onChange={(e) => setSingleUseType(e.target.value)}
                 className="mt-1.5 h-11 w-full rounded-lg border border-[#d9e3de] bg-white px-3 text-[12px]"
               >
-                {readSingleUseTypes().map((t) => (
+                {singleUseTypeOptions.map((t) => (
                   <option key={t} value={t}>{t}</option>
                 ))}
               </select>
