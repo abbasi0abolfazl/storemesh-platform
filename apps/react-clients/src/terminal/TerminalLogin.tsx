@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../core/auth';
-import { translateOperationalError } from '../core/format';
+import { roleLabel, translateOperationalError } from '../core/format';
 import { useScannerField } from '../core/scanner';
 import { TsMark } from '../shared/BrandMark';
 import warehouseScene from './warehouse-scene.svg';
@@ -17,7 +17,7 @@ export function TerminalLogin() {
     if (mode !== 'PASSWORD' || !deviceId.trim()) return;
     api.terminalAccounts(deviceId.trim())
       .then((items) => {
-        if (items.length) setAccounts(items.map((a: any) => ({ name: a.name || a.username, role: (a.roles || [])[0] || 'اپراتور', username: a.username })));
+        if (items.length) setAccounts(items.map((a: any) => ({ name: a.name || a.username, role: roleLabel((a.roles || [])[0]), username: a.username })));
       })
       .catch(() => { /* keep remembered accounts */ });
   }, [mode, deviceId, api]);

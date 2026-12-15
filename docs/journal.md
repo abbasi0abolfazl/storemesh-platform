@@ -624,3 +624,14 @@ Append new dated entries; do not rewrite historical evidence.
 
 - «انواع ظرف یکبار مصرف» is now a server master-data catalog (`singleUseTypes`, seeded with سبد تامین کننده / کارتن تامین کننده) instead of browser-local storage: Settings → Containers adds/removes types through the API, and the receiving single-use dialog reads the active list from the server when opened, so web and the Raspberry Pi terminal see the same list.
 - Validation: live check against a local site-server returned both seeded types; contract tests pass with route parity; typecheck zero errors; web and terminal builds passed; git diff --check passed.
+
+## 2026-12-15 — Full parity audit against the prototype (scale excluded)
+
+- Live audit at 800x480 with a local site-server: passwordless login (scan + accounts, click-to-enter), selector order تحویل‌های اخیر then دریافت with the other 12 stations locked, no priority-scan bar, no change-password, recent deliveries last-8 info-only, receiving capture/dispatch/done flow, cold-room checkbox, single-use dialog, trash icons, no success banners, web settings sections and single-use types from the server. Fixed during audit: account role labels now Persian.
+- Remaining known gap: the real web (8080) has no test lock yet (prototype web had only دریافت + تنظیمات open); awaiting the user's decision. Backend users have no display-name field, so account cards show the username as the name.
+- Validation: typecheck zero errors, terminal build passed, git diff --check passed.
+
+## 2026-12-15 — Everything from the prototype applied to the real clients (scale excluded)
+
+- At the user's instruction, the two remaining prototype gaps are closed: the real web now has the prototype test lock (only دریافت and تنظیمات open; other sidebar sections disabled and navigation guarded, initial screen receiving), and users have a Persian display name end to end (migration 084 `users.display_name`, create-user form «نام و نام خانوادگی», terminal account cards and token name use it, falling back to username). Scale behaviour was not changed; receiving still reads the scale exactly as before.
+- Validation: live local check created علی رضایی and terminal-accounts returned the Persian name; contract tests pass; typecheck zero errors; web and terminal builds passed; git diff --check passed.

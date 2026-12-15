@@ -461,6 +461,7 @@ export function WebUsersScreen() {
   const [busy, setBusy] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [newUsername, setNewUsername] = useState('');
+  const [newDisplayName, setNewDisplayName] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newRole, setNewRole] = useState('');
 
@@ -495,9 +496,11 @@ export function WebUsersScreen() {
         username: newUsername.trim(),
         password: newPassword,
         roles: newRole ? [newRole] : [],
+        displayName: newDisplayName.trim() || undefined,
       });
       setCreateOpen(false);
       setNewUsername('');
+      setNewDisplayName('');
       setNewPassword('');
       setNotice({ tone: 'success', text: `کاربر ${created?.username || newUsername.trim()} ساخته شد.` });
       await load();
@@ -623,6 +626,15 @@ export function WebUsersScreen() {
 
       <ModalDialog open={createOpen} title="کاربر جدید" onClose={() => setCreateOpen(false)} maxWidthClass="max-w-[420px]">
         <form onSubmit={handleCreateUser} className="space-y-3 text-[12px]">
+          <label className="block font-bold text-[#425b52]">
+            نام و نام خانوادگی
+            <input
+              value={newDisplayName}
+              onChange={(e) => setNewDisplayName(e.target.value)}
+              placeholder="مثل علی رضایی"
+              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] px-3 outline-none focus:border-[#176b50]"
+            />
+          </label>
           <label className="block font-bold text-[#425b52]">
             نام کاربری
             <input

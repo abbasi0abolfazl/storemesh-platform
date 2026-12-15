@@ -81,3 +81,17 @@ export const WEB_SCREEN_LABELS: Record<WebScreen, string> = {
 export function getActiveSidebarSection(screen: WebScreen): SidebarSection | undefined {
   return SIDEBAR_SECTIONS.find((s) => s.screens.includes(screen));
 }
+
+// Test lock like the prototype: only receiving and settings are open.
+// Set to null to open every section.
+export const TEST_ONLY_SECTIONS: string[] | null = ['receiving', 'config'];
+
+export function isSectionAllowed(item: string): boolean {
+  return TEST_ONLY_SECTIONS === null || TEST_ONLY_SECTIONS.includes(item);
+}
+
+export function isScreenAllowed(screen: WebScreen): boolean {
+  if (TEST_ONLY_SECTIONS === null) return true;
+  const section = getActiveSidebarSection(screen);
+  return Boolean(section && TEST_ONLY_SECTIONS.includes(section.item));
+}

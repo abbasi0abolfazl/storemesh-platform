@@ -31,7 +31,7 @@ import {
   WebQualityScreen,
   WebTasksScreen,
 } from './screens/QualityAndResourcesScreens';
-import { getActiveSidebarSection, SIDEBAR_SECTIONS, WEB_SCREEN_LABELS, type WebScreen } from './webNav';
+import { getActiveSidebarSection, isScreenAllowed, isSectionAllowed, SIDEBAR_SECTIONS, WEB_SCREEN_LABELS, type WebScreen } from './webNav';
 
 function WebLogin() {
   const { login, deviceId, setDeviceId } = useAuth();
@@ -116,7 +116,7 @@ function WebLogin() {
 
 export function WebApp() {
   const { token, claims, changePassword, logout } = useAuth();
-  const [screen, setScreen] = useState<WebScreen>('dashboard');
+  const [screen, setScreen] = useState<WebScreen>('receiving');
   const [history, setHistory] = useState<WebScreen[]>([]);
   const [productionHomeKey, setProductionHomeKey] = useState(0);
   const [showPwdModal, setShowPwdModal] = useState(false);
@@ -130,6 +130,7 @@ export function WebApp() {
   }
 
   const navigate = (next: WebScreen) => {
+    if (!isScreenAllowed(next)) return;
     setMenuOpen(false);
     if (next === 'production') setProductionHomeKey((v) => v + 1);
     if (next === screen) return;
@@ -232,6 +233,7 @@ export function WebApp() {
                   <button
                     key={s}
                     type="button"
+                    disabled={!isScreenAllowed(s)}
                     onClick={() => navigate(s)}
                     className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[12px] transition-colors ${
                       s === screen
@@ -275,8 +277,9 @@ export function WebApp() {
               <button
                 key={sec.item}
                 type="button"
+                disabled={!isSectionAllowed(sec.item)}
                 onClick={() => navigate(sec.screens[0])}
-                className={`mb-0.5 w-full rounded-lg px-3 py-2 text-right text-[13px] transition-colors ${
+                className={`mb-0.5 w-full rounded-lg px-3 py-2 text-right text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                   isActive
                     ? 'border-r-2 border-[#c6a45c] bg-[rgba(255,255,255,0.08)] text-white'
                     : 'text-[#b7cec5] hover:bg-[rgba(255,255,255,0.05)] hover:text-white'
