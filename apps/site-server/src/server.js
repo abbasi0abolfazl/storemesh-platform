@@ -8,6 +8,7 @@ import { PostgresRepository } from './postgres-repository.js';
 import { OutboxPublisher } from './outbox-publisher.js';
 import { errorResponse } from './errors.js';
 import { applyAuditedAuthMutation, credentialFingerprint } from './auth-audit-integrity.js';
+import { scaleStatus } from './scale-reader.js';
 export const BOOTSTRAP_ADMIN_ID='00000000-0000-4000-a000-000000000001',BOOTSTRAP_OPERATOR_ID='00000000-0000-4000-a000-000000000002';
 // audit_events.request_id is TEXT in PostgreSQL; keep this application-level cap aligned with that schema deliberately.
 const REQUEST_ID_MAX_LENGTH=128;
@@ -53,6 +54,7 @@ export function createServer({ app = new StoreMesh({ site: process.env.SITE_CODE
     try {
       const u=new URL(req.url,'http://localhost'); const key=req.headers['idempotency-key']; let result;
       if(req.method==='GET'&&u.pathname==='/health') return send(200,{status:'ok',site:app.site});
+      if(req.method==='GET'&&u.pathname==='/api/scale/weight') return send(200,scaleStatus());
       if(req.method==='GET'&&u.pathname==='/ready'){try{if(app.repository?.ready)await app.repository.ready();return send(200,{status:'ready',site:app.site})}catch{return send(503,{status:'not_ready',site:app.site})}}
       if(req.method==='GET'&&u.pathname==='/metrics'){res.writeHead(200,{'Content-Type':'text/plain; version=0.0.4'});return res.end([`storemesh_http_requests_total ${stats.requests}`,`storemesh_http_errors_total ${stats.errors}`,`storemesh_uptime_seconds ${Math.floor((Date.now()-stats.startedAt)/1000)}`,`storemesh_batches ${app.state.batches.length}`,`storemesh_outbox_pending ${app.state.outbox.filter(x=>x.status==='PENDING').length}`,`storemesh_print_jobs_pending ${app.state.printJobs.filter(x=>x.status==='PENDING').length}`].join('\n')+'\n')}
       if(req.method==='POST'&&u.pathname==='/api/auth/login'){const b=await body();if(typeof b.username!=='string'||typeof b.password!=='string')throw new DomainError('LOGIN_FIELDS_INVALID','Username and password must be strings',400);auditContext.deviceId=b.deviceId??null;const token=auth.login(b.username,b.password,b.deviceId),account=auth.users.get(b.username);await auth.flush();auditContext.userId=token?account.id:null;auditContext.username=token?account.username:null;app.record(token?'LOGIN_SUCCEEDED':'LOGIN_FAILED',account?.id??null,{username:b.username},null,b.deviceId??null,token?'SUCCESS':'FAILURE');app.persist();await app.flush();return token?send(200,{success:true,data:{token}}):send(401,{success:false,errorCode:'INVALID_CREDENTIALS',message:'Invalid credentials'});}

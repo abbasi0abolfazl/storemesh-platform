@@ -701,3 +701,10 @@ Append new dated entries; do not rewrite historical evidence.
 
 - `containers:create-basic` is granted to every built-in role, so all users can create single-use containers.
 - Validation: contract tests pass, git diff --check passed.
+
+## 2026-12-16 — Live scale reading in the clients
+
+- ScaleProvider polls the local scale server (`http://127.0.0.1:8765/weight`, HX711 on the Raspberry Pi) every 500ms and feeds the live weight into receiving, so the terminal shows the real scale weight when scale_server.py runs on the same device.
+- Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.
+- The site server now reads the HX711 itself (`apps/site-server/src/scale-reader.js`, embedded lgpio helper, DT GPIO17 / SCK GPIO27, gpiochip15 first) and serves `GET /api/scale/weight`; clients poll that endpoint, so no separate scale_server.py is needed on the Pi. Calibration is read from scale_calibration.json next to the server (SCALE_CALIBRATION_FILE overrides).
+- Validation: node --check on server/scale-reader/auth, typecheck and terminal/web builds passed; local server answered /api/scale/weight (unavailable off-Pi, as expected) and /health.

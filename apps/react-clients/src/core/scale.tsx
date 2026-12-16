@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './auth';
+import { resolveApiBase } from './api';
 
 export interface DeviceRecord {
   id: string;
@@ -88,6 +89,29 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refreshDevices();
   }, [refreshDevices]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const res = await fetch(`${resolveApiBase()}/api/scale/weight`, { signal: AbortSignal.timeout(1500) });
+        const data = await res.json();
+        if (!cancelled && data && data.ok && typeof data.weight_kg === 'number') {
+          setHardwareConnected(true);
+          setWeightKg(Math.max(0, Number(data.weight_kg) || 0));
+          setStable(true);
+        }
+      } catch {
+        // scale server not running on this device
+      }
+    };
+    poll();
+    const timer = setInterval(poll, 500);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const ctrl = (globalThis as any).storemeshScaleController;
