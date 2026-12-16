@@ -23,7 +23,7 @@ export async function printQrLabel(code: string, label = ''): Promise<boolean> {
         signal: AbortSignal.timeout(4000),
       });
       const data = await res.json().catch(() => null);
-      if (res.ok && data?.ok) return true;
+      if (res.ok && data?.ok) { window.alert('لیبل چاپ شد ✅'); return true; }
       if (res.status === 404) {
         // The device server answered but has no /print: it is the old
         // scale-only version still running on the Pi.
