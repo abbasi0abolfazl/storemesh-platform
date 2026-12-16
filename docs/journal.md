@@ -722,3 +722,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Validation: node --check auth, typecheck, terminal/web builds passed.
 - Cold-room checkbox label now carries a red required star.
 - Notice banners now dismiss after 2 seconds; the timer is mount-only so live re-renders no longer restart it or resurrect a banner closed with ✕.
+- Direct Zebra QR printing: «چاپ کد» sends the code to the device server next to the printer (Pi :8765/print), which writes ZPL to the USB printer — no Zebra software, no browser print dialog; falls back to window.print when unreachable.

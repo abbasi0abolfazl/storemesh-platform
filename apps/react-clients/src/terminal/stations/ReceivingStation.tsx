@@ -1,3 +1,4 @@
+import { printQrLabel } from '../../core/print';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../core/auth';
 import { dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
@@ -1579,7 +1580,7 @@ export function ReceivingStation({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => printQrLabel(createdSingleUse.code, createdSingleUse.typeName || '')}
                   className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[11px] font-bold text-[#174237]"
                 >
                   چاپ کد

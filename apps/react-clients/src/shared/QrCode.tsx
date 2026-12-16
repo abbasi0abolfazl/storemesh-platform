@@ -1,3 +1,4 @@
+import { printQrLabel } from '../core/print';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import qrcode from 'qrcode-generator';
@@ -156,7 +157,7 @@ export function ContainerQrModal({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={() => printQrLabel(code, title)}
                 className="flex-1 rounded-xl border border-[#176b50] bg-white py-2.5 text-[12px] font-bold text-[#176b50] hover:bg-[#eff8f5]"
               >
                 چاپ کد
