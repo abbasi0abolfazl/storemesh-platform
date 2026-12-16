@@ -850,7 +850,7 @@ export function ReceivingStation({
                 onChange={(e) => setColdRoomOn(e.target.checked)}
                 className="h-5 w-5 accent-[#176b50]"
               />
-              <b>سردخانه روشن است</b>
+              <b>سردخانه روشن است <span className="text-[#d92d20]">*</span></b>
             </label>
             <div className="flex gap-2">
               <button

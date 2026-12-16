@@ -720,3 +720,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Terminal QR scan accepts slower scanner bursts (long admin badge codes).
 - Every builtin role now has full access (`*`), like receiving for all users.
 - Validation: node --check auth, typecheck, terminal/web builds passed.
+- Cold-room checkbox label now carries a red required star.
