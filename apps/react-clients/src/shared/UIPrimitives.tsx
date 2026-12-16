@@ -134,6 +134,13 @@ export function NoticeBanner({
   children: React.ReactNode;
   tone?: 'info' | 'warn' | 'error' | 'success';
 }) {
+  const [visible, setVisible] = React.useState(true);
+  React.useEffect(() => {
+    setVisible(true);
+    const timer = setTimeout(() => setVisible(false), 5000);
+    return () => clearTimeout(timer);
+  }, [children]);
+  if (!visible) return null;
   const styles: Record<string, string> = {
     info: 'bg-[#eff8f5] text-[#315f54] border-[#c8e1d7]',
     warn: 'bg-[#fff0d9] text-[#9b550c] border-[#f2d09b]',
@@ -141,8 +148,9 @@ export function NoticeBanner({
     success: 'bg-[#e2f5ec] text-[#148057] border-[#b7e2ce]',
   };
   return (
-    <div className={`rounded-xl border px-3.5 py-2.5 text-[12px] leading-6 ${styles[tone]}`} dir="rtl">
-      {children}
+    <div className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-[12px] leading-6 ${styles[tone]}`} dir="rtl">
+      <div className="min-w-0 flex-1">{children}</div>
+      <button type="button" aria-label="بستن اعلان" onClick={() => setVisible(false)} className="shrink-0 px-1 text-[14px] font-bold leading-6 opacity-70 hover:opacity-100">✕</button>
     </div>
   );
 }

@@ -96,21 +96,40 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    let workingUrl = '';
     const poll = async () => {
-      try {
-        const scaleHost = (() => { try { return (localStorage.getItem('scaleHost') || '').trim(); } catch { return ''; } })();
-        const url = scaleHost ? `http://${scaleHost}:8765/weight` : `${resolveApiBase()}/api/scale/weight`;
-        const res = await fetch(url, { signal: AbortSignal.timeout(1500) });
-        const data = await res.json();
-        if (!cancelled && data && data.ok) {
-          setHardwareConnected(true);
-          if (typeof data.raw === 'number') setRawReading(data.raw);
-          setScaleCalibrated(Boolean(data.calibrated));
-          if (typeof data.weight_kg === 'number') setWeightKg(Math.max(0, Number(data.weight_kg) || 0));
-          setStable(true);
+      const scaleHost = (() => { try { return (localStorage.getItem('scaleHost') || '').trim(); } catch { return ''; } })();
+      // The terminal browser runs on the Pi itself, so the scale server is on
+      // loopback there and needs no manual scaleHost (the Pi has no keyboard).
+      // A configured scaleHost (web on another machine) still wins, and the
+      // site-server endpoint remains the fallback when it runs on the Pi.
+      const candidates = [
+        ...(scaleHost ? [`http://${scaleHost}:8765/weight`] : []),
+        'http://127.0.0.1:8765/weight',
+        `${resolveApiBase()}/api/scale/weight`,
+      ].filter((url, index, list) => list.indexOf(url) === index);
+      if (workingUrl && candidates.includes(workingUrl)) {
+        candidates.splice(candidates.indexOf(workingUrl), 1);
+        candidates.unshift(workingUrl);
+      }
+      for (const url of candidates) {
+        try {
+          const res = await fetch(url, { signal: AbortSignal.timeout(1500) });
+          const data = await res.json();
+          if (data && data.ok) {
+            workingUrl = url;
+            if (!cancelled) {
+              setHardwareConnected(true);
+              if (typeof data.raw === 'number') setRawReading(data.raw);
+              setScaleCalibrated(Boolean(data.calibrated));
+              if (typeof data.weight_kg === 'number') setWeightKg(Math.max(0, Number(data.weight_kg) || 0));
+              setStable(true);
+            }
+            return;
+          }
+        } catch {
+          // try the next candidate; scale server may not run on this device
         }
-      } catch {
-        // scale server not running on this device
       }
     };
     poll();

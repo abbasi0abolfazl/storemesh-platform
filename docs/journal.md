@@ -710,3 +710,13 @@ Append new dated entries; do not rewrite historical evidence.
 - Validation: node --check on server/scale-reader/auth, typecheck and terminal/web builds passed; local server answered /api/scale/weight (unavailable off-Pi, as expected) and /health.
 - The scale bar now labels the live reading «وزن باسکول», shows the raw HX711 count under it, and flags «کالیبره نشده» until calibration exists, so the weight section always shows the scale is alive.
 - When the site server runs on another machine (laptop) and only the scale is on the Pi, clients poll the Pi scale server directly if localStorage `scaleHost` holds the Pi IP (`http://<pi>:8765/weight`); otherwise they use the site server endpoint.
+- Clients now find the Pi scale server on loopback (127.0.0.1:8765) automatically, so the terminal browser on the Pi shows the weight without a manually typed localStorage scaleHost; a configured scaleHost still wins and the site-server endpoint stays as fallback.
+
+## 2026-12-16 — Receiving/terminal fixes batch
+
+- Expected-grade rows no longer offer a grade already chosen in another row.
+- Recent deliveries header has no back button, only station selection.
+- Notice banners auto-dismiss after 5 seconds and have a close (✕) button.
+- Terminal QR scan accepts slower scanner bursts (long admin badge codes).
+- Every builtin role now has full access (`*`), like receiving for all users.
+- Validation: node --check auth, typecheck, terminal/web builds passed.

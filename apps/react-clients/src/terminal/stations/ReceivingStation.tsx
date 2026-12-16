@@ -987,9 +987,11 @@ export function ReceivingStation({
                           className="mt-1 h-11 w-full rounded-lg border border-[#d9e3de] bg-white px-2.5 text-[12px]"
                         >
                           <option value="">انتخاب گرید</option>
-                          {grades.map((g) => (
-                            <option key={g.code} value={g.code}>{g.name || g.code}</option>
-                          ))}
+                          {grades
+                            .filter((g) => g.code === row.grade || !expectedRows.some((r) => r.id !== row.id && r.grade === g.code))
+                            .map((g) => (
+                              <option key={g.code} value={g.code}>{g.name || g.code}</option>
+                            ))}
                         </select>
                       </label>
                       <label className="text-[11px] font-bold text-[#435a52]">

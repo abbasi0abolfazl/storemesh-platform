@@ -186,6 +186,7 @@ function TerminalWorkspace() {
           )}
           {inWorkspace && (
             <>
+              {!recentOpen && (
               <button
                 type="button"
                 onClick={handleStepBack}
@@ -193,6 +194,7 @@ function TerminalWorkspace() {
               >
                 → بازگشت
               </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

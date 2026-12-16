@@ -49,7 +49,7 @@ export function TerminalLogin() {
       if (target && target.tagName === 'INPUT' && (target as HTMLInputElement).type === 'password') return;
       const now = performance.now();
       if (event.key === 'Enter') {
-        if (buffer.length >= 4 && now - startedAt < 700) {
+        if (buffer.length >= 4 && now - startedAt < 3000) {
           event.preventDefault();
           const code = buffer.trim();
           buffer = '';
@@ -64,7 +64,7 @@ export function TerminalLogin() {
         return;
       }
       if (event.key.length !== 1) return;
-      if (now - lastAt > 60) {
+      if (now - lastAt > 150) {
         buffer = '';
         startedAt = now;
       }
