@@ -721,3 +721,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Every builtin role now has full access (`*`), like receiving for all users.
 - Validation: node --check auth, typecheck, terminal/web builds passed.
 - Cold-room checkbox label now carries a red required star.
+- Notice banners now dismiss after 2 seconds; the timer is mount-only so live re-renders no longer restart it or resurrect a banner closed with ✕.

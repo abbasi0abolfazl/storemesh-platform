@@ -136,10 +136,12 @@ export function NoticeBanner({
 }) {
   const [visible, setVisible] = React.useState(true);
   React.useEffect(() => {
-    setVisible(true);
-    const timer = setTimeout(() => setVisible(false), 5000);
+    const timer = setTimeout(() => setVisible(false), 2000);
     return () => clearTimeout(timer);
-  }, [children]);
+    // Mount-only: children identity changes on every live re-render and
+    // must not restart the dismiss timer or resurrect a closed banner.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   if (!visible) return null;
   const styles: Record<string, string> = {
     info: 'bg-[#eff8f5] text-[#315f54] border-[#c8e1d7]',
