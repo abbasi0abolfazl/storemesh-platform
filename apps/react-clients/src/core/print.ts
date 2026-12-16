@@ -1,8 +1,10 @@
 // Direct Zebra label printing: the site sends the QR code to the small
 // device server running next to the printer (Raspberry Pi, port 8765),
 // which writes ZPL straight to the USB printer. No Zebra software and no
-// browser print dialog. Falls back to the browser print dialog when the
-// device server is unreachable.
+// browser print dialog. When printing fails we say exactly why instead of
+// silently falling back to window.print() — that fallback opened the
+// browser "save as PDF" page and hid the real cause (old device server,
+// printer not seen on the Pi, or the device server not running at all).
 export async function printQrLabel(code: string, label = ''): Promise<boolean> {
   const hosts: string[] = [];
   try {
@@ -10,6 +12,8 @@ export async function printQrLabel(code: string, label = ''): Promise<boolean> {
     if (saved) hosts.push(saved);
   } catch { /* ignore */ }
   hosts.push('127.0.0.1');
+
+  let failure = 'به سرور دستگاه روی رزبری نرسید؛ مطمئن شو scale_server.py روی رزبری در حال اجراست.';
   for (const host of [...new Set(hosts)]) {
     try {
       const res = await fetch(`http://${host}:8765/print`, {
@@ -20,8 +24,17 @@ export async function printQrLabel(code: string, label = ''): Promise<boolean> {
       });
       const data = await res.json().catch(() => null);
       if (res.ok && data?.ok) return true;
-    } catch { /* try next host */ }
+      if (res.status === 404) {
+        // The device server answered but has no /print: it is the old
+        // scale-only version still running on the Pi.
+        failure = 'سرور دستگاه روی رزبری نسخهٔ قدیمی است و چاپ را نمی‌شناسد؛ اجرای قبلی را ببند و فایل جدید scale_server.py را اجرا کن.';
+      } else if (res.status === 503) {
+        failure = 'چاپگر زبرا روی رزبری پیدا نشد؛ کابل USB چاپگر به رزبری و روشن بودنش را چک کن.';
+      } else if (data?.error) {
+        failure = `چاپ انجام نشد: ${data.error}`;
+      }
+    } catch { /* unreachable host; try the next one */ }
   }
-  window.print();
+  window.alert(failure);
   return false;
 }

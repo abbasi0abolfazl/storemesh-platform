@@ -724,3 +724,5 @@ Append new dated entries; do not rewrite historical evidence.
 - Notice banners now dismiss after 2 seconds; the timer is mount-only so live re-renders no longer restart it or resurrect a banner closed with ✕.
 - Direct Zebra QR printing: «چاپ کد» sends the code to the device server next to the printer (Pi :8765/print), which writes ZPL to the USB printer — no Zebra software, no browser print dialog; falls back to window.print when unreachable.
 - Scale calibration from the terminal: ZERO now tares on the device server, and while uncalibrated the scale bar shows a known-weight input + «کالیبره» button that calibrates the HX711 on the Pi.
+- QR label printing no longer falls back to window.print() (which opened the browser save-as-PDF page and hid the cause); failures now alert the exact reason: old device server without /print (404), Zebra printer not seen on the Pi (503), or device server unreachable.
+- Container codes no longer carry the site segment (TMP-000001 / C-000001 instead of TMP-LOCAL-…).
