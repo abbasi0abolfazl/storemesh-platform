@@ -708,3 +708,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Validation: typecheck zero errors, terminal and web builds passed, git diff --check passed.
 - The site server now reads the HX711 itself (`apps/site-server/src/scale-reader.js`, embedded lgpio helper, DT GPIO17 / SCK GPIO27, gpiochip15 first) and serves `GET /api/scale/weight`; clients poll that endpoint, so no separate scale_server.py is needed on the Pi. Calibration is read from scale_calibration.json next to the server (SCALE_CALIBRATION_FILE overrides).
 - Validation: node --check on server/scale-reader/auth, typecheck and terminal/web builds passed; local server answered /api/scale/weight (unavailable off-Pi, as expected) and /health.
+- The scale bar now labels the live reading «وزن باسکول», shows the raw HX711 count under it, and flags «کالیبره نشده» until calibration exists, so the weight section always shows the scale is alive.

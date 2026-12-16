@@ -40,6 +40,8 @@ export interface ScaleContextValue {
   station: string;
   setStation: (station: string) => void;
   weightKg: number;
+  rawReading: number | null;
+  scaleCalibrated: boolean;
   setWeightKg: (kg: number) => void;
   tareKg: number;
   setTareKg: (kg: number) => void;
@@ -74,6 +76,8 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
     }
   });
   const [weightKg, setWeightKg] = useState<number>(0);
+  const [rawReading, setRawReading] = useState<number | null>(null);
+  const [scaleCalibrated, setScaleCalibrated] = useState<boolean>(false);
   const [tareKg, setTareKg] = useState<number>(0);
   const [activeCode, setActiveCode] = useState<string>('');
   const [stable, setStable] = useState<boolean>(true);
@@ -96,9 +100,11 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
       try {
         const res = await fetch(`${resolveApiBase()}/api/scale/weight`, { signal: AbortSignal.timeout(1500) });
         const data = await res.json();
-        if (!cancelled && data && data.ok && typeof data.weight_kg === 'number') {
+        if (!cancelled && data && data.ok) {
           setHardwareConnected(true);
-          setWeightKg(Math.max(0, Number(data.weight_kg) || 0));
+          if (typeof data.raw === 'number') setRawReading(data.raw);
+          setScaleCalibrated(Boolean(data.calibrated));
+          if (typeof data.weight_kg === 'number') setWeightKg(Math.max(0, Number(data.weight_kg) || 0));
           setStable(true);
         }
       } catch {
@@ -201,6 +207,8 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
     station,
     setStation,
     weightKg,
+    rawReading,
+    scaleCalibrated,
     setWeightKg,
     tareKg,
     setTareKg,
@@ -212,7 +220,7 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
     zero,
     tare,
     captureMeasurement,
-  }), [devices, stationScales, selectedScale, scaleId, setScaleId, station, weightKg, tareKg, activeCode, stable, hardwareConnected, refreshDevices, zero, tare, captureMeasurement]);
+  }), [devices, stationScales, selectedScale, scaleId, setScaleId, station, weightKg, rawReading, scaleCalibrated, tareKg, activeCode, stable, hardwareConnected, refreshDevices, zero, tare, captureMeasurement]);
 
   return <ScaleContext.Provider value={value}>{children}</ScaleContext.Provider>;
 }

@@ -18,6 +18,8 @@ export function TerminalSharedScaleBar({
     selectedScale,
     setScaleId,
     weightKg,
+    rawReading,
+    scaleCalibrated,
     setWeightKg,
     tareKg,
     activeCode,
@@ -91,7 +93,7 @@ export function TerminalSharedScaleBar({
 
         <div className="terminal-shared-scale-cell flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#041711] px-2 py-1">
           <div className="flex items-center justify-between gap-1">
-            <small className="text-[9px] text-[#8fb8aa]">وزن آنلاین</small>
+            <small className="text-[9px] text-[#8fb8aa]">وزن باسکول{hardwareConnected && !scaleCalibrated ? ' · کالیبره نشده' : ''}</small>
             {allowLocalTestInput && (
               <div className="flex items-center gap-1">
                 {[5, 12.5, 22.5].map((w) => (
@@ -111,6 +113,9 @@ export function TerminalSharedScaleBar({
             <b className="terminal-shared-scale-weight font-mono text-[22px] leading-none text-white">{fmt3(weightKg)}</b>
             <span className="text-[10px] font-bold text-[#62e5ad]">kg</span>
           </div>
+          {hardwareConnected && rawReading !== null && (
+            <small className="truncate font-mono text-[9px] text-[#8fb8aa]" dir="ltr">raw: {rawReading}</small>
+          )}
         </div>
 
         <div className="flex items-stretch gap-1">
