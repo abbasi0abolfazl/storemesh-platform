@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Reads the HX711 load-cell amplifier directly on the Raspberry Pi that runs
 // this server, so the site gets the live weight without a separate
@@ -10,7 +12,7 @@ import json, os, sys, time
 DT = int(os.environ.get("SCALE_DT_GPIO", "17"))
 SCK = int(os.environ.get("SCALE_SCK_GPIO", "27"))
 CHIPS = [int(c) for c in os.environ.get("SCALE_GPIOCHIPS", "15,0,4").split(",") if c.strip()]
-CAL = os.environ.get("SCALE_CALIBRATION_FILE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "scale_calibration.json"))
+CAL = os.environ.get("SCALE_CALIBRATION_FILE") or os.path.join(os.getcwd(), "scale_calibration.json")
 zero, cpk = None, None
 try:
     d = json.load(open(CAL)); zero, cpk = d.get("zero_raw"), d.get("counts_per_kg")
@@ -64,7 +66,9 @@ let latest = { ok: false, error: 'scale reader not started' };
 export function scaleStatus() {
   if (!child) {
     try {
-      child = spawn('python3', ['-c', READER], { stdio: ['ignore', 'pipe', 'ignore'] });
+      const calibrationFile = process.env.SCALE_CALIBRATION_FILE || join(dirname(fileURLToPath(import.meta.url)), 'scale_calibration.json');
+      child = spawn('python3', ['-c', READER], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, SCALE_CALIBRATION_FILE: calibrationFile } });
+      child.stderr.on('data', (chunk) => { latest = { ok: false, error: String(chunk).trim().split('\n').pop(), updated_at: Date.now() }; });
       let buffer = '';
       child.stdout.on('data', (chunk) => {
         buffer += chunk;

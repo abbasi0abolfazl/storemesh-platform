@@ -98,7 +98,9 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     const poll = async () => {
       try {
-        const res = await fetch(`${resolveApiBase()}/api/scale/weight`, { signal: AbortSignal.timeout(1500) });
+        const scaleHost = (() => { try { return (localStorage.getItem('scaleHost') || '').trim(); } catch { return ''; } })();
+        const url = scaleHost ? `http://${scaleHost}:8765/weight` : `${resolveApiBase()}/api/scale/weight`;
+        const res = await fetch(url, { signal: AbortSignal.timeout(1500) });
         const data = await res.json();
         if (!cancelled && data && data.ok) {
           setHardwareConnected(true);
