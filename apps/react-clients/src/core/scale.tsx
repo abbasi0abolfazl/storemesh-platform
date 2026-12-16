@@ -51,6 +51,7 @@ export interface ScaleContextValue {
   hardwareConnected: boolean;
   refreshDevices: () => Promise<DeviceRecord[]>;
   zero: () => void;
+  calibrate: (knownKg: number) => Promise<boolean>;
   tare: () => void;
   captureMeasurement: (opts: {
     purpose: string;
@@ -169,12 +170,44 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const deviceHosts = useCallback(() => {
+    const hosts: string[] = [];
+    try {
+      const saved = (localStorage.getItem('scaleHost') || '').trim();
+      if (saved) hosts.push(saved);
+    } catch { /* ignore */ }
+    hosts.push('127.0.0.1');
+    return [...new Set(hosts)];
+  }, []);
+
+  const devicePost = useCallback(async (path: string, payload: unknown) => {
+    for (const host of deviceHosts()) {
+      try {
+        const res = await fetch(`http://${host}:8765${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(4000),
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.action_ok !== false) return true;
+      } catch { /* try next host */ }
+    }
+    return false;
+  }, [deviceHosts]);
+
   const zero = useCallback(() => {
     const ctrl = (globalThis as any).storemeshScaleController;
     if (ctrl && typeof ctrl.zero === 'function') ctrl.zero();
+    void devicePost('/tare', {});
     setWeightKg(0);
     setTareKg(0);
-  }, []);
+  }, [devicePost]);
+
+  const calibrate = useCallback(async (knownKg: number) => {
+    if (!(knownKg > 0)) return false;
+    return devicePost('/calibrate', { kg: knownKg });
+  }, [devicePost]);
 
   const tare = useCallback(() => {
     const ctrl = (globalThis as any).storemeshScaleController;
@@ -239,9 +272,10 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
     hardwareConnected,
     refreshDevices,
     zero,
+    calibrate,
     tare,
     captureMeasurement,
-  }), [devices, stationScales, selectedScale, scaleId, setScaleId, station, weightKg, rawReading, scaleCalibrated, tareKg, activeCode, stable, hardwareConnected, refreshDevices, zero, tare, captureMeasurement]);
+  }), [devices, stationScales, selectedScale, scaleId, setScaleId, station, weightKg, rawReading, scaleCalibrated, tareKg, activeCode, stable, hardwareConnected, refreshDevices, zero, calibrate, tare, captureMeasurement]);
 
   return <ScaleContext.Provider value={value}>{children}</ScaleContext.Provider>;
 }

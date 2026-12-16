@@ -26,6 +26,7 @@ export function TerminalSharedScaleBar({
     stable,
     hardwareConnected,
     zero,
+    calibrate,
     tare,
   } = useLiveScale();
 
@@ -115,6 +116,30 @@ export function TerminalSharedScaleBar({
           </div>
           {hardwareConnected && rawReading !== null && (
             <small className="truncate font-mono text-[9px] text-[#8fb8aa]" dir="ltr">raw: {rawReading}</small>
+          )}
+          {hardwareConnected && !scaleCalibrated && (
+            <div className="mt-1 flex items-center gap-1">
+              <input
+                id="scale-calibrate-kg"
+                type="number"
+                step="0.001"
+                min="0"
+                placeholder="وزن معلوم kg"
+                aria-label="وزن معلوم برای کالیبراسیون"
+                className="w-24 rounded border border-[#2f6b56] bg-[#041711] px-1.5 py-0.5 text-center font-mono text-[10px] text-white outline-none"
+                dir="ltr"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const input = document.getElementById('scale-calibrate-kg') as HTMLInputElement | null;
+                  void calibrate(Number(input?.value) || 0);
+                }}
+                className="rounded border border-[#c6a45c] bg-[#c6a45c] px-2 py-0.5 text-[10px] font-bold text-[#17342d]"
+              >
+                کالیبره
+              </button>
+            </div>
           )}
         </div>
 
