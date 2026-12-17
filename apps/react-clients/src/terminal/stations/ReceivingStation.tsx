@@ -45,6 +45,7 @@ export function ReceivingStation({
 
   // Step 1: Delivery form & 5-stage Figma flow (setup -> capture -> review -> dispatch -> done)
   const [stage, setStage] = useState<'setup' | 'capture' | 'review' | 'dispatch' | 'done'>('setup');
+  const [shortageSeen, setShortageSeen] = useState(false);
   const [supplierCode, setSupplierCode] = useState('');
   const [expectedContainerCount, setExpectedContainerCount] = useState(10);
   const [expectedRows, setExpectedRows] = useState<ExpectedRow[]>([{ id: 1, grade: '', expectedKg: '' }]);
@@ -154,6 +155,12 @@ export function ReceivingStation({
     loadAll();
   }, [loadAll]);
 
+  // Shortage notice shows once on entering receiving; leaving the setup
+  // stage marks it seen so returning to setup does not show it again.
+  useEffect(() => {
+    if (stage !== 'setup') setShortageSeen(true);
+  }, [stage]);
+
   useEffect(() => {
     setActiveCode(scanner.value.trim());
   }, [scanner.value, setActiveCode]);
@@ -180,6 +187,25 @@ export function ReceivingStation({
     () => deliveries.find((d) => d.id === activeDeliveryId && d.status === 'OPEN') || myOpenDelivery || null,
     [deliveries, activeDeliveryId, myOpenDelivery],
   );
+
+  // Returning to the setup form must show the open delivery's own supplier
+  // and expected grades; the form state otherwise holds defaults (first
+  // supplier, blank rows) and continuing would silently wipe the expected
+  // weights and ignore a supplier change.
+  const syncSetupFromDelivery = (delivery: any) => {
+    if (!delivery) return;
+    if (delivery.supplierCode) setSupplierCode(delivery.supplierCode);
+    const existing = Array.isArray(delivery.expectedGradeWeights) ? delivery.expectedGradeWeights : [];
+    setExpectedRows(
+      existing.length > 0
+        ? existing.map((item: any, idx: number) => ({
+            id: Date.now() + idx,
+            grade: item.grade || grades[0]?.code || '',
+            expectedKg: String(item.weightKg ?? ''),
+          }))
+        : [{ id: 1, grade: grades[0]?.code || '', expectedKg: '' }],
+    );
+  };
 
   const completedDelivery = useMemo(
     () => (completedDeliveryId ? deliveries.find((d) => d.id === completedDeliveryId && d.status === 'COMPLETED') || null : null),
@@ -236,6 +262,7 @@ export function ReceivingStation({
         return true;
       }
       if (activeDelivery && activeDelivery.status === 'OPEN' && !viewingDeliveryStep) {
+        syncSetupFromDelivery(activeDelivery);
         setViewingDeliveryStep(true);
         setStage('setup');
         return true;
@@ -369,8 +396,10 @@ export function ReceivingStation({
       if (activeDelivery && activeDelivery.status === 'OPEN') {
         await api.updateDeliveryExpected(activeDelivery.id, {
           sessionId: sid,
+          supplierCode,
           expectedGradeWeights: validExpected,
         });
+        setViewingDeliveryStep(false);
         setStage('capture');
         await loadAll();
         return;
@@ -718,7 +747,7 @@ export function ReceivingStation({
     <div className={terminalMode ? 'mx-auto max-w-[1280px] space-y-2 p-2' : 'mx-auto max-w-[1280px] space-y-4 p-4'} dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
 
-      {shortageAlerts.length > 0 && stage === 'setup' && (
+      {shortageAlerts.length > 0 && stage === 'setup' && !shortageSeen && (
         <NoticeBanner tone="warn" durationMs={6000}>
           <b>هشدار کمبود بحرانی وزن ({shortageAlerts.length} مورد):</b>{' '}
           {shortageAlerts.map((a) => `${a.productionArea || a.entityType}: ${a.note || ''}`).join(' | ')}
@@ -1185,6 +1214,7 @@ export function ReceivingStation({
                 <button
                   type="button"
                   onClick={() => {
+                    syncSetupFromDelivery(activeDelivery);
                     setViewingDeliveryStep(true);
                     setStage('setup');
                   }}

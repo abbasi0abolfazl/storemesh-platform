@@ -729,3 +729,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Critical weight-shortage notice shows only on entering receiving (setup stage), stays 6 seconds, and does not reappear in later receiving stages.
 - Going back to the receiving setup form and continuing edits the same open delivery (expected grades updated) instead of creating a new delivery.
 - Receiving basket cancel no longer fails just because a movement record exists for the basket/container.
+- Returning to the receiving setup form now loads the open delivery's own supplier and expected grades (continuing no longer wipes expected weights after a refresh or silently ignores a supplier change; supplier change after baskets shows a Persian error), continuing returns to capture, and the shortage notice does not reappear when going back to setup.

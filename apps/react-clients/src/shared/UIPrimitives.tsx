@@ -130,7 +130,7 @@ export function StatusBadge({
 export function NoticeBanner({
   children,
   tone = 'info',
-  durationMs = 2000,
+  durationMs = 6000,
 }: {
   children: React.ReactNode;
   tone?: 'info' | 'warn' | 'error' | 'success';
