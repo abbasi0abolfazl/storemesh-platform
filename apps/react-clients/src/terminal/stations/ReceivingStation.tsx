@@ -364,6 +364,17 @@ export function ReceivingStation({
       const validExpected = expectedRows
         .filter((r) => r.grade && Number(r.expectedKg) > 0)
         .map((r) => ({ grade: r.grade, weightKg: Number(r.expectedKg) }));
+      // Returning to the setup form edits the same open delivery instead
+      // of creating a new one.
+      if (activeDelivery && activeDelivery.status === 'OPEN') {
+        await api.updateDeliveryExpected(activeDelivery.id, {
+          sessionId: sid,
+          expectedGradeWeights: validExpected,
+        });
+        setStage('capture');
+        await loadAll();
+        return;
+      }
       const created = await api.startDelivery({
         supplierCode,
         sessionId: sid,
@@ -707,8 +718,8 @@ export function ReceivingStation({
     <div className={terminalMode ? 'mx-auto max-w-[1280px] space-y-2 p-2' : 'mx-auto max-w-[1280px] space-y-4 p-4'} dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
 
-      {shortageAlerts.length > 0 && (
-        <NoticeBanner tone="warn">
+      {shortageAlerts.length > 0 && stage === 'setup' && (
+        <NoticeBanner tone="warn" durationMs={6000}>
           <b>هشدار کمبود بحرانی وزن ({shortageAlerts.length} مورد):</b>{' '}
           {shortageAlerts.map((a) => `${a.productionArea || a.entityType}: ${a.note || ''}`).join(' | ')}
         </NoticeBanner>
@@ -1209,7 +1220,7 @@ export function ReceivingStation({
                       {busy
                         ? 'در حال ارسال به سرور...'
                         : editingBasketId
-                          ? 'ذخیره ویرایش سبد ✓'
+                          ? 'ذخیره'
                           : `ثبت سبد با وزن باسکول (${faKg(weightKg)} kg) ←`}
                     </ActionButton>
                   )}

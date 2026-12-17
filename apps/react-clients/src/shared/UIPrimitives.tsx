@@ -130,13 +130,15 @@ export function StatusBadge({
 export function NoticeBanner({
   children,
   tone = 'info',
+  durationMs = 2000,
 }: {
   children: React.ReactNode;
   tone?: 'info' | 'warn' | 'error' | 'success';
+  durationMs?: number;
 }) {
   const [visible, setVisible] = React.useState(true);
   React.useEffect(() => {
-    const timer = setTimeout(() => setVisible(false), 2000);
+    const timer = setTimeout(() => setVisible(false), durationMs);
     return () => clearTimeout(timer);
     // Mount-only: children identity changes on every live re-render and
     // must not restart the dismiss timer or resurrect a closed banner.

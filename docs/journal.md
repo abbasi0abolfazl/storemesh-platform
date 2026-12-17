@@ -726,3 +726,6 @@ Append new dated entries; do not rewrite historical evidence.
 - Scale calibration from the terminal: ZERO now tares on the device server, and while uncalibrated the scale bar shows a known-weight input + «کالیبره» button that calibrates the HX711 on the Pi.
 - QR label printing no longer falls back to window.print() (which opened the browser save-as-PDF page and hid the cause); failures now alert the exact reason: old device server without /print (404), Zebra printer not seen on the Pi (503), or device server unreachable.
 - Container codes no longer carry the site segment (TMP-000001 / C-000001 instead of TMP-LOCAL-…).
+- Critical weight-shortage notice shows only on entering receiving (setup stage), stays 6 seconds, and does not reappear in later receiving stages.
+- Going back to the receiving setup form and continuing edits the same open delivery (expected grades updated) instead of creating a new delivery.
+- Receiving basket cancel no longer fails just because a movement record exists for the basket/container.
