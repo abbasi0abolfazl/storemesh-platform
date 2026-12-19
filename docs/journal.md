@@ -733,3 +733,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Label print results no longer use a blocking browser alert; they show the same 6-second notice with a close cross in terminal and web, on top of any open window.
 - Notices render as a fixed overlay above modals, so a warning raised while a window is open is not hidden behind it; the receiving «مشاهده لیست و اصلاح» button is hidden while editing a basket.
 - A new notice replacing the previous one in the same spot now gets its full 6 seconds and reappears after the previous one was closed; in receiving this also holds when the exact same error repeats (e.g. scanning the same wrong basket twice).
+- Receiving basket cancel no longer blocked by auto-created quality checks/inventory adjustments or a shared container; only real downstream use (child batches, packages, lots, trays, cycles) blocks it, and its error is Persian.
