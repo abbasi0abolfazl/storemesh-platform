@@ -185,7 +185,8 @@ export function ReceivingStation({
   useEffect(() => {
     if (!overrideBasket) return;
     api.masterData('exceptionDestinations').then((items: any[]) => {
-      const options = items.filter((x: any) => x.status === 'ACTIVE').map((x: any) => [x.code, x.name] as [string, string]);
+      const fa: Record<string, string> = { WASHING: 'شست‌وشو', SORTING: 'سورتینگ', COLD_ROOM_DIRTY: 'سردخانه', QUARANTINE: 'قرنطینه', DRY_WAREHOUSE: 'انبار خشک', PACKAGING: 'بسته‌بندی', WASTE: 'ضایعات' };
+      const options = items.filter((x: any) => x.status === 'ACTIVE').map((x: any) => [x.code, x.name === x.code && fa[x.code] ? fa[x.code] : x.name] as [string, string]);
       if (options.length) {
         setExceptionDestinations(options);
         setOverrideDest((prev) => (options.some(([code]) => code === prev) ? prev : options[0][0]));

@@ -740,3 +740,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Exception in receiving is only choosing where the basket goes (washing, sorting, cold room, quarantine, dry warehouse, packaging, waste) with clickable options and no typing; no exception-reason list.
 - Exception destinations are editable in web master data (داده‌های پایه > مقصدهای استثنا); receiving exception chips read that server list.
 - Exception destination now actually moves the basket: receiving sends route.targetZone (top-level targetStatus was ignored by the backend, so zone/container stayed in receiving); quarantine/packaging also set their status, and the exception dialog resets to washing on each open.
+- Fix exception submit 500 on PostgreSQL (direct-applied override resolvedBy equalled requestedBy, violating no-self-approval check) and Persian destination labels instead of English codes.
