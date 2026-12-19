@@ -199,13 +199,13 @@ export function createSiteApi(
     },
 
     // Reference & Inventory
-    masterData: async (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes') =>
+    masterData: async (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes' | 'exceptionReasons') =>
       ((await get<{ items?: any[] }>(`/api/master-data/${type}`)).items ?? []).filter((x: any) => x.status === 'ACTIVE'),
-    allMasterData: async (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes') =>
+    allMasterData: async (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes' | 'exceptionReasons') =>
       (await get<{ items?: any[] }>(`/api/master-data/${type}`)).items ?? [],
-    createMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes', payload: any) =>
+    createMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes' | 'exceptionReasons', payload: any) =>
       post<any>(`/api/master-data/${type}`, payload),
-    updateMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes', id: string, payload: any) =>
+    updateMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes' | 'exceptionReasons', id: string, payload: any) =>
       post<any>(`/api/master-data/${type}/${encodeURIComponent(id)}/update`, payload),
     harvestPeriods: async () => (await get<{ items?: any[] }>('/api/harvest-periods')).items ?? [],
     createHarvestPeriod: (payload: { code: string; label: string; startDate: string; endDate: string }) =>
