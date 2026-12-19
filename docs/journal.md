@@ -739,3 +739,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Recent deliveries (terminal and web) now have an «اصلاح محموله» button per delivery: it reopens the delivery and lands on receiving capture so more baskets can be added.
 - Exception in receiving is only choosing where the basket goes (washing, sorting, cold room, quarantine, dry warehouse, packaging, waste) with clickable options and no typing; no exception-reason list.
 - Exception destinations are editable in web master data (داده‌های پایه > مقصدهای استثنا); receiving exception chips read that server list.
+- Exception destination now actually moves the basket: receiving sends route.targetZone (top-level targetStatus was ignored by the backend, so zone/container stayed in receiving); quarantine/packaging also set their status, and the exception dialog resets to washing on each open.

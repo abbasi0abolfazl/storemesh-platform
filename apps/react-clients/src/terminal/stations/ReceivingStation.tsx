@@ -738,7 +738,13 @@ export function ReceivingStation({
       const sid = await ensureSession(undefined, 'RECEIVING');
       await api.applyExceptionalBatchOverride(overrideBasket.id, {
         sessionId: sid,
-        targetStatus: overrideDest === 'QUARANTINE' ? 'QUARANTINED' : overrideDest === 'WASTE' ? 'SCRAPPED' : 'STORED',
+        // Backend moves the basket only via route.targetZone; a top-level
+        // targetStatus is ignored and destination alone leaves zone unchanged.
+        route: {
+          targetZone: overrideDest,
+          ...(overrideDest === 'QUARANTINE' ? { targetStatus: 'QUARANTINED' } : {}),
+          ...(overrideDest === 'PACKAGING' ? { targetStatus: 'READY_FOR_PACKAGING' } : {}),
+        },
         destination: overrideDest,
         reason: `انتقال استثنایی به ${overrideDest}`,
       });
@@ -983,7 +989,7 @@ export function ReceivingStation({
                       {completedDelivery && (
                         <button
                           type="button"
-                          onClick={() => setOverrideBasket(b)}
+                          onClick={() => { setOverrideDest('WASHING'); setOverrideBasket(b); }}
                           className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-0.5 text-[10px] font-bold text-[#8a5d0c]"
                         >
                           تصمیم استثنایی
@@ -1388,7 +1394,7 @@ export function ReceivingStation({
                           )}
                           <button
                             type="button"
-                            onClick={() => setOverrideBasket(b)}
+                            onClick={() => { setOverrideDest('WASHING'); setOverrideBasket(b); }}
                             className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-1 text-[11px] font-bold text-[#8a5d0c]"
                           >
                             تصمیم استثنایی
@@ -1548,6 +1554,7 @@ export function ReceivingStation({
                 <button
                   type="button"
                   onClick={() => {
+                    setOverrideDest('WASHING');
                     setOverrideBasket(b);
                     setShowBasketList(false);
                   }}
