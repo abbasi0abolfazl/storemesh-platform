@@ -520,7 +520,7 @@ export function WebUsersScreen() {
         setIssuedBadges((prev) => ({ ...prev, [u.id]: code }));
         setQrUser({ user: u, badgeCode: code });
       }
-      setCredentialBanner(`کد کارت جدید برای ${u.username}: ${code || JSON.stringify(res)}`);
+      setCredentialBanner(`کد کارت ${u.username}: ${code || JSON.stringify(res)}`);
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     } finally {
@@ -851,14 +851,6 @@ export function WebUsersScreen() {
                     className="flex-1 rounded-xl bg-[#176b50] py-3 text-[12px] font-bold text-white"
                   >
                     چاپ کارت
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => handleIssueAndShowQr(qrUser.user)}
-                    className="flex-1 rounded-xl border border-[#176b50] py-3 text-[12px] font-bold text-[#176b50]"
-                  >
-                    صدور مجدد
                   </button>
                   <button
                     type="button"
