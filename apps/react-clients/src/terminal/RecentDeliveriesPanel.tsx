@@ -3,7 +3,7 @@ import { useAuth } from '../core/auth';
 import { dtTehran, faKg, statusLabel, translateOperationalError } from '../core/format';
 import { EmptyState, NoticeBanner, StatusBadge } from '../shared/UIPrimitives';
 
-export function RecentDeliveriesPanel() {
+export function RecentDeliveriesPanel({ onEdit }: { onEdit?: (deliveryId: string) => void }) {
   const { api } = useAuth();
   const [deliveries, setDeliveries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,13 +47,14 @@ export function RecentDeliveriesPanel() {
           </div>
         )}
 
-        <div className="grid shrink-0 grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr] gap-3 bg-[#fbfdfc] px-5 py-2.5 text-[11px] font-bold text-[#718079]">
+        <div className="grid shrink-0 grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr_.9fr] gap-3 bg-[#fbfdfc] px-5 py-2.5 text-[11px] font-bold text-[#718079]">
           <span>کد</span>
           <span>بچ تجمیعی</span>
           <span>تأمین‌کننده</span>
           <span>سبدها</span>
           <span>وزن</span>
           <span>وضعیت</span>
+          <span>عملیات</span>
         </div>
 
         <div className="min-h-0 flex-1 overflow-hidden">
@@ -67,7 +68,7 @@ export function RecentDeliveriesPanel() {
             rows.map((row) => (
               <div
                 key={row.id || row.code}
-                className="grid grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr] items-center gap-3 border-t border-[#e8efeb] px-5 py-2 text-[12px]"
+                className="grid grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr_.9fr] items-center gap-3 border-t border-[#e8efeb] px-5 py-2 text-[12px]"
               >
                 <div>
                   <b className="block font-mono text-[#17342d]">{row.code}</b>
@@ -82,6 +83,17 @@ export function RecentDeliveriesPanel() {
                     text={statusLabel(row.status)}
                     tone={row.status === 'COMPLETED' ? 'good' : row.status === 'OPEN' ? 'warn' : 'bad'}
                   />
+                </div>
+                <div>
+                  {row.status !== 'CANCELLED' && onEdit && (
+                    <button
+                      type="button"
+                      onClick={() => onEdit(row.id)}
+                      className="h-11 rounded-xl bg-[#176b50] px-3 text-[12px] font-bold text-white hover:bg-[#14573f]"
+                    >
+                      اصلاح محموله
+                    </button>
+                  )}
                 </div>
               </div>
             ))

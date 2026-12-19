@@ -30,6 +30,7 @@ function TerminalWorkspace() {
 
   const [station, setStation] = useState<TerminalStationId | null>(null);
   const [recentOpen, setRecentOpen] = useState(false);
+  const [editDeliveryId, setEditDeliveryId] = useState('');
   const [initialScanCode, setInitialScanCode] = useState('');
   const [capturing, setCapturing] = useState(false);
   const [captureBanner, setCaptureBanner] = useState('');
@@ -235,7 +236,7 @@ function TerminalWorkspace() {
           <TerminalLogin />
         </TerminalAutoFit>
       ) : recentOpen ? (
-        <RecentDeliveriesPanel />
+        <RecentDeliveriesPanel onEdit={(id) => { setEditDeliveryId(id); handleSelectStation('receiving'); }} />
       ) : !station ? (
         <StationSelector onSelect={handleSelectStation} onRecent={() => setRecentOpen(true)} />
       ) : (
@@ -253,7 +254,9 @@ function TerminalWorkspace() {
           <TerminalAutoFit stationKey={station}>
             {station === 'receiving' && (
               <ReceivingStation
+                key={editDeliveryId || 'receiving'}
                 initialScanCode={initialScanCode}
+                initialDeliveryId={editDeliveryId}
                 terminalMode
                 onRegisterStepBack={registerStepBack}
               />

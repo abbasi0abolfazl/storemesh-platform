@@ -18,10 +18,12 @@ interface ExpectedRow {
 export function ReceivingStation({
   initialScanCode = '',
   terminalMode = false,
+  initialDeliveryId = '',
   onRegisterStepBack,
 }: {
   initialScanCode?: string;
   terminalMode?: boolean;
+  initialDeliveryId?: string;
   onRegisterStepBack?: (handler: (() => boolean) | null) => void;
 }) {
   const { api, claims, sessionId, ensureSession } = useAuth();
@@ -36,6 +38,7 @@ export function ReceivingStation({
   // staying closed after the cross was tapped.
   const [notice, setNoticeState] = useState<{ id: number; tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
   const noticeSeq = useRef(0);
+  const initialDeliveryHandledRef = useRef(false);
   const setNotice = (next: { tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null) =>
     setNoticeState(next ? { ...next, id: ++noticeSeq.current } : null);
 
@@ -138,11 +141,29 @@ export function ReceivingStation({
         });
       }
 
+      // «اصلاح محموله» from recent deliveries: reopen that delivery (if
+      // completed) and land on capture so more baskets can be added.
+      if (initialDeliveryId && !initialDeliveryHandledRef.current) {
+        initialDeliveryHandledRef.current = true;
+        const target = deliv.find((d: any) => d.id === initialDeliveryId);
+        if (target && target.status !== 'CANCELLED') {
+          if (target.status === 'COMPLETED') {
+            await api.reopenDelivery(target.id, { sessionId: currentSessionId });
+            setDeliveries(await api.deliveries());
+          }
+          setActiveDeliveryId(target.id);
+          setCompletedDeliveryId('');
+          setViewingDeliveryStep(false);
+          setStage('capture');
+          await refreshDevices();
+          return;
+        }
+      }
       const myOpen = currentSessionId
         ? deliv.find((d: any) => d.status === 'OPEN' && d.sessionId === currentSessionId)
         : null;
       setActiveDeliveryId((prev) => {
-        if (prev && deliv.some((d: any) => d.id === prev && d.status === 'OPEN' && d.sessionId === currentSessionId)) {
+        if (prev && deliv.some((d: any) => d.id === prev && d.status === 'OPEN' && (d.sessionId === currentSessionId || prev === initialDeliveryId))) {
           return prev;
         }
         return myOpen?.id || '';
@@ -156,7 +177,7 @@ export function ReceivingStation({
     } finally {
       setLoading(false);
     }
-  }, [api, ensureSession, refreshDevices, sessionId]);
+  }, [api, ensureSession, refreshDevices, sessionId, initialDeliveryId]);
 
   useEffect(() => {
     loadAll();

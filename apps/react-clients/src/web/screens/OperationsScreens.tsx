@@ -25,6 +25,7 @@ export function WebReceivingScreen() {
   const [showStation, setShowStation] = useState(true);
   const [scorecard, setScorecard] = useState<any>(null);
   const [notice, setNotice] = useState('');
+  const [editDeliveryId, setEditDeliveryId] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -64,7 +65,7 @@ export function WebReceivingScreen() {
       {showStation && (
         <Card className="overflow-hidden">
           <TerminalSharedScaleBar stationLabel="دریافت (وب)" />
-          <ReceivingStation />
+          <ReceivingStation key={editDeliveryId || 'receiving'} initialDeliveryId={editDeliveryId} />
         </Card>
       )}
 
@@ -123,7 +124,16 @@ export function WebReceivingScreen() {
                     tone={d.status === 'COMPLETED' ? 'good' : d.status === 'OPEN' ? 'warn' : 'bad'}
                   />
                 </div>
-                <div>
+                <div className="flex flex-wrap gap-1.5">
+                  {d.status !== 'CANCELLED' && (
+                    <button
+                      type="button"
+                      onClick={() => { setEditDeliveryId(d.id); setShowStation(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                      className="rounded-lg bg-[#176b50] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#14573f]"
+                    >
+                      اصلاح محموله
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={async () => setScorecard(await api.deliveryFulfillment(d.id).catch(() => null))}
