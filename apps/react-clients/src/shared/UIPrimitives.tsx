@@ -137,13 +137,19 @@ export function NoticeBanner({
   durationMs?: number;
 }) {
   const [visible, setVisible] = React.useState(true);
+  // A new notice often replaces the previous one in the same spot without
+  // unmounting this banner (e.g. a second scan error in receiving). Key the
+  // timer to the notice text so the new one gets its full 6 seconds and
+  // reappears even if the previous one was closed with the cross. JSX
+  // children get a new identity on every live re-render, so only plain
+  // text counts; callers that can repeat the exact same text pass a fresh
+  // React key per occurrence.
+  const textKey = typeof children === 'string' || typeof children === 'number' ? String(children) : null;
   React.useEffect(() => {
+    setVisible(true);
     const timer = setTimeout(() => setVisible(false), durationMs);
     return () => clearTimeout(timer);
-    // Mount-only: children identity changes on every live re-render and
-    // must not restart the dismiss timer or resurrect a closed banner.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [textKey, tone, durationMs]);
   if (!visible) return null;
   const styles: Record<string, string> = {
     info: 'bg-[#eff8f5] text-[#315f54] border-[#c8e1d7]',
@@ -151,12 +157,21 @@ export function NoticeBanner({
     error: 'bg-[#fbe8e8] text-[#b43b3b] border-[#f0c2c2]',
     success: 'bg-[#e2f5ec] text-[#148057] border-[#b7e2ce]',
   };
-  return (
-    <div className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-[12px] leading-6 ${styles[tone]}`} dir="rtl">
-      <div className="min-w-0 flex-1">{children}</div>
-      <button type="button" aria-label="بستن اعلان" onClick={() => setVisible(false)} className="shrink-0 px-1 text-[14px] font-bold leading-6 opacity-70 hover:opacity-100">✕</button>
+  // Fixed overlay above every modal (z-120) so a warning raised while a
+  // window is open is seen on top of it, never hidden behind it.
+  const noticeNode = (
+    <div className="pointer-events-none fixed inset-x-0 top-3 z-[200] flex justify-center px-3" dir="rtl">
+      <div className={`pointer-events-auto flex w-full max-w-[560px] items-start gap-2 rounded-xl border px-3.5 py-2.5 text-[13px] font-bold leading-6 shadow-lg ${styles[tone]}`}>
+        <div className="min-w-0 flex-1">{children}</div>
+        <button type="button" aria-label="بستن اعلان" onClick={() => setVisible(false)} className="shrink-0 px-1 text-[14px] font-bold leading-6 opacity-70 hover:opacity-100">✕</button>
+      </div>
     </div>
   );
+  if (typeof document !== 'undefined') {
+    const portalRoot = document.querySelector('.raspberry-terminal') || document.body;
+    return createPortal(noticeNode, portalRoot);
+  }
+  return noticeNode;
 }
 
 export function EmptyState({ children }: { children?: React.ReactNode }) {

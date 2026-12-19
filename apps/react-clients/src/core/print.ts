@@ -5,6 +5,38 @@
 // silently falling back to window.print() — that fallback opened the
 // browser "save as PDF" page and hid the real cause (old device server,
 // printer not seen on the Pi, or the device server not running at all).
+
+// Print results use the same 6-second notice as every other notification,
+// not a blocking window.alert the operator has to dismiss by hand.
+function showPrintNotice(text: string, ok: boolean) {
+  document.getElementById('print-notice')?.remove();
+  const el = document.createElement('div');
+  el.id = 'print-notice';
+  el.dir = 'rtl';
+  el.setAttribute('role', ok ? 'status' : 'alert');
+  el.style.cssText = [
+    'position:fixed', 'left:50%', 'bottom:24px', 'transform:translateX(-50%)',
+    'z-index:9999', 'display:flex', 'align-items:center', 'gap:8px',
+    'max-width:min(92vw,560px)', 'padding:10px 14px', 'border-radius:12px',
+    'border:1px solid', 'font-size:14px', 'font-weight:700', 'line-height:1.8',
+    'box-shadow:0 8px 24px rgba(0,0,0,.18)',
+    ok
+      ? 'background:#e2f5ec;color:#148057;border-color:#b7e2ce'
+      : 'background:#fbe8e8;color:#b43b3b;border-color:#f0c2c2',
+  ].join(';');
+  const msg = document.createElement('span');
+  msg.textContent = text;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = '✕';
+  close.setAttribute('aria-label', 'بستن اعلان');
+  close.style.cssText = 'background:none;border:none;cursor:pointer;font-size:14px;font-weight:700;color:inherit;padding:0 2px';
+  close.onclick = () => el.remove();
+  el.append(msg, close);
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 6000);
+}
+
 export async function printQrLabel(code: string, label = ''): Promise<boolean> {
   const hosts: string[] = [];
   try {
@@ -23,7 +55,7 @@ export async function printQrLabel(code: string, label = ''): Promise<boolean> {
         signal: AbortSignal.timeout(4000),
       });
       const data = await res.json().catch(() => null);
-      if (res.ok && data?.ok) { window.alert('لیبل چاپ شد ✅'); return true; }
+      if (res.ok && data?.ok) { showPrintNotice('لیبل چاپ شد ✅', true); return true; }
       if (res.status === 404) {
         // The device server answered but has no /print: it is the old
         // scale-only version still running on the Pi.
@@ -35,6 +67,6 @@ export async function printQrLabel(code: string, label = ''): Promise<boolean> {
       }
     } catch { /* unreachable host; try the next one */ }
   }
-  window.alert(failure);
+  showPrintNotice(failure, false);
   return false;
 }

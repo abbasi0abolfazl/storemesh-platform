@@ -1,5 +1,5 @@
 import { printQrLabel } from '../../core/print';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../core/auth';
 import { dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
 import { useLiveScale } from '../../core/scale';
@@ -30,7 +30,14 @@ export function ReceivingStation({
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
+  // Each notice gets a fresh id so repeating the exact same error (e.g.
+  // scanning the same wrong basket twice) remounts the banner and shows
+  // for a full 6 seconds instead of inheriting the previous timer or
+  // staying closed after the cross was tapped.
+  const [notice, setNoticeState] = useState<{ id: number; tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
+  const noticeSeq = useRef(0);
+  const setNotice = (next: { tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null) =>
+    setNoticeState(next ? { ...next, id: ++noticeSeq.current } : null);
 
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
@@ -745,7 +752,7 @@ export function ReceivingStation({
 
   return (
     <div className={terminalMode ? 'mx-auto max-w-[1280px] space-y-2 p-2' : 'mx-auto max-w-[1280px] space-y-4 p-4'} dir="rtl">
-      {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+      {notice && <NoticeBanner key={notice.id} tone={notice.tone}>{notice.text}</NoticeBanner>}
 
       {shortageAlerts.length > 0 && stage === 'setup' && !shortageSeen && (
         <NoticeBanner tone="warn" durationMs={6000}>
@@ -1191,7 +1198,7 @@ export function ReceivingStation({
                 </label>
               </div>
 
-              {terminalMode && notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+              {terminalMode && notice && <NoticeBanner key={notice.id} tone={notice.tone}>{notice.text}</NoticeBanner>}
 
               <div className="terminal-receiving-capture-actions flex flex-wrap items-center gap-2 pt-1">
                 <button
@@ -1222,7 +1229,7 @@ export function ReceivingStation({
                 >
                   بازگشت
                 </button>
-                {terminalMode && (
+                {terminalMode && !editingBasketId && (
                   <button
                     type="button"
                     disabled={deliveryBaskets.length === 0}

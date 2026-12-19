@@ -730,3 +730,6 @@ Append new dated entries; do not rewrite historical evidence.
 - Going back to the receiving setup form and continuing edits the same open delivery (expected grades updated) instead of creating a new delivery.
 - Receiving basket cancel no longer fails just because a movement record exists for the basket/container.
 - Returning to the receiving setup form now loads the open delivery's own supplier and expected grades (continuing no longer wipes expected weights after a refresh or silently ignores a supplier change; supplier change after baskets shows a Persian error), continuing returns to capture, and the shortage notice does not reappear when going back to setup.
+- Label print results no longer use a blocking browser alert; they show the same 6-second notice with a close cross in terminal and web, on top of any open window.
+- Notices render as a fixed overlay above modals, so a warning raised while a window is open is not hidden behind it; the receiving «مشاهده لیست و اصلاح» button is hidden while editing a basket.
+- A new notice replacing the previous one in the same spot now gets its full 6 seconds and reappears after the previous one was closed; in receiving this also holds when the exact same error repeats (e.g. scanning the same wrong basket twice).
