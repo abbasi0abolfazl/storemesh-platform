@@ -738,3 +738,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Operator QR badge is permanent per user: derived deterministically from the server secret, same code on every panel open, exposed in the user list, re-issue button removed; terminal scan login verified with the same code.
 - Recent deliveries (terminal and web) now have an «اصلاح محموله» button per delivery: it reopens the delivery and lands on receiving capture so more baskets can be added.
 - Exception in receiving is only choosing where the basket goes (washing, sorting, cold room, quarantine, dry warehouse, packaging, waste) with clickable options and no typing; no exception-reason list.
+- Exception destinations are editable in web master data (داده‌های پایه > مقصدهای استثنا); receiving exception chips read that server list.

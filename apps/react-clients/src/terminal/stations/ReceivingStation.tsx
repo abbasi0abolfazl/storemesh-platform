@@ -81,6 +81,7 @@ export function ReceivingStation({
   const [postConfirmManualKg, setPostConfirmManualKg] = useState('');
   const [overrideBasket, setOverrideBasket] = useState<any>(null);
   const [overrideDest, setOverrideDest] = useState('WASHING');
+  const [exceptionDestinations, setExceptionDestinations] = useState<Array<[string, string]>>([['WASHING', 'شست‌وشو'], ['SORTING', 'سورتینگ'], ['COLD_ROOM_DIRTY', 'سردخانه'], ['QUARANTINE', 'قرنطینه'], ['DRY_WAREHOUSE', 'انبار خشک'], ['PACKAGING', 'بسته‌بندی'], ['WASTE', 'ضایعات']]);
   const [viewingDeliveryStep, setViewingDeliveryStep] = useState(false);
 
   // Touch-friendly terminal basket paged modal & single-use container creation
@@ -180,6 +181,17 @@ export function ReceivingStation({
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (!overrideBasket) return;
+    api.masterData('exceptionDestinations').then((items: any[]) => {
+      const options = items.filter((x: any) => x.status === 'ACTIVE').map((x: any) => [x.code, x.name] as [string, string]);
+      if (options.length) {
+        setExceptionDestinations(options);
+        setOverrideDest((prev) => (options.some(([code]) => code === prev) ? prev : options[0][0]));
+      }
+    }).catch(() => undefined);
+  }, [overrideBasket, api]);
 
 
   // Shortage notice shows once on entering receiving; leaving the setup
@@ -1459,15 +1471,7 @@ export function ReceivingStation({
           <div>
             <b className="mb-2 block text-[12px] text-[#425b52]">این سبد کجا برود؟</b>
             <div className="flex flex-wrap gap-2">
-              {[
-                ['WASHING', 'شست‌وشو'],
-                ['SORTING', 'سورتینگ'],
-                ['COLD_ROOM_DIRTY', 'سردخانه'],
-                ['QUARANTINE', 'قرنطینه'],
-                ['DRY_WAREHOUSE', 'انبار خشک'],
-                ['PACKAGING', 'بسته‌بندی'],
-                ['WASTE', 'ضایعات'],
-              ].map(([value, label]) => (
+              {exceptionDestinations.map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
