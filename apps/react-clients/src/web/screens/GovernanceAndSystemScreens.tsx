@@ -345,7 +345,7 @@ export function WebConfigScreen() {
   );
 }
 
-type MasterType = 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'exceptionReasons';
+type MasterType = 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes';
 
 export function WebMasterDataScreen() {
   const { api } = useAuth();
@@ -394,7 +394,6 @@ export function WebMasterDataScreen() {
     { id: 'sizes', label: 'اندازه‌ها' },
     { id: 'zones', label: 'زون‌ها' },
     { id: 'packageTypes', label: 'بسته‌ها' },
-    { id: 'exceptionReasons', label: 'دلایل استثنا' },
     { id: 'harvestPeriods', label: 'فصل برداشت' },
   ];
 

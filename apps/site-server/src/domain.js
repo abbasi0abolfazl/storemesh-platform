@@ -36,7 +36,7 @@ export const PRINT_REASON_CODES=['PRINTER_ERROR','PAPER_FINISHED','RIBBON_FINISH
 export const LABEL_OBJECT_TYPES=['BASKET','TRAY','BATCH','PACKAGE','CARTON','FRESH_SHIPPING_BOX'];
 export const LABEL_FIELDS=['BARCODE','WEIGHT','HARVEST_DATE','PACK_DATE','QR_TRACEABILITY','PRODUCT','GRADE','SIZE','SOURCE_BATCH','CONTENT_COUNT','SHIPMENT','CUSTOMER','CONTAINER_TYPE','FINAL_DESTINATION','SESSION_ID'];
 export const LABEL_PRINT_POINTS=['RECEIVING_SINGLE_USE','CONTAINER_REGISTRY','WASHING_SESSION','DRY_PACKAGE','FREEZE_DRY_PACKAGE','FREEZE_BOX','FRESH_EXPORT_BOX','CARTON','MANUAL_REPRINT','GENERIC'];
-const REFERENCE_TYPES=new Set(['products','suppliers','grades','sizes','zones','packageTypes','singleUseTypes','exceptionReasons']);
+const REFERENCE_TYPES=new Set(['products','suppliers','grades','sizes','zones','packageTypes','singleUseTypes']);
 const CONFIGURATION_SCOPES=new Set(['PACKAGING','PRINTING','CONSUMABLES','STATION_MACHINES','RECEIVING','WAREHOUSE_MOVEMENT','STORAGE','YIELD_THRESHOLDS','FRESH_EXPORT','SYSTEM_TIMEOUTS','EXCEPTION_CATEGORIES','EXCEPTION_SLA','BASKET_MAINTENANCE','TASK_PRIORITIES','NUMBERING','LABEL','EXCEPTIONAL_OVERRIDES']);
 const isFiniteNumber=value=>typeof value==='number'&&Number.isFinite(value);
 const isPositiveNumber=value=>isFiniteNumber(value)&&value>0;
@@ -76,7 +76,7 @@ const SORTING_DESTINATIONS=new Set(['FRESH_EXPORT','DRYING','FREEZING','FREEZE_D
 const TASK_COMPLETING_ACTIONS=new Set(['BATCH_MOVED','CONTAINER_MOVED','BATCH_SORTED','BATCH_TRANSFORMED','SORTING_DESTINATION_ASSIGNED','CYCLE_FINISH','PACKAGING_WEIGHT_RECORDED','PACKAGE_CREATED','PACKAGE_READY','SHIPMENT_SHIP','INTERNAL_SHIPMENT_DISPATCH','DELIVERY_COMPLETED','DELIVERY_CONTAINERS_MOVED']);
 const canonicalize=value=>Array.isArray(value)?value.map(canonicalize):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonicalize(value[key])])):value;
 const canonicalJson=value=>JSON.stringify(canonicalize(value));
-export const DEMO_REFERENCES={products:['T','Truffle','Fruit'],suppliers:['S','S1'],grades:['A','B','UNSORTED'],sizes:['L','Large','MIXED','S','M'],zones:['RECEIVING','COLD_ROOM_CLEAN','COLD_ROOM_DIRTY','DRY_WAREHOUSE','SORTING','WASHING','SLICING','FREEZING','FREEZE_DRYING','DRYING','PROCESSING','PACKAGING','SHIPPING','FRESH_EXPORT','QC','QUARANTINE','WASTE'],packageTypes:['POUCH','CARTON','EPS','PALLET'],singleUseTypes:['سبد تامین کننده','کارتن تامین کننده'],exceptionReasons:['آسیب‌دیدگی','آلودگی','کیفیت پایین','وزن نامتعارف','اشتباه ثبت']};
+export const DEMO_REFERENCES={products:['T','Truffle','Fruit'],suppliers:['S','S1'],grades:['A','B','UNSORTED'],sizes:['L','Large','MIXED','S','M'],zones:['RECEIVING','COLD_ROOM_CLEAN','COLD_ROOM_DIRTY','DRY_WAREHOUSE','SORTING','WASHING','SLICING','FREEZING','FREEZE_DRYING','DRYING','PROCESSING','PACKAGING','SHIPPING','FRESH_EXPORT','QC','QUARANTINE','WASTE'],packageTypes:['POUCH','CARTON','EPS','PALLET'],singleUseTypes:['سبد تامین کننده','کارتن تامین کننده']};
 const DEMO_DEVICES=['TEST-DEVICE','TEST-TERMINAL-01','TEST-TERMINAL-02','RT-01','DEVICE-01','DEVICE-CYCLE-01','PDA-PACK-01','WEB-CONSOLE-01','device-1'];
 const DEFAULT_SITE_CATALOG=['IRAN','DUBAI','ROME'];
 
@@ -100,8 +100,6 @@ export class StoreMesh {
     if(seedDemoReferences)for(const type of REFERENCE_TYPES)if(!this.state.masterData[type]?.length)this.state.masterData[type]=(DEMO_REFERENCES[type]??[]).map(code=>({id:randomUUID(),code,name:code,status:'ACTIVE'}));
     this.state.masterData.singleUseTypes??=[];
     if(!this.state.masterData.singleUseTypes.length)this.state.masterData.singleUseTypes=['سبد تامین کننده','کارتن تامین کننده'].map(name=>({id:randomUUID(),code:name,name,status:'ACTIVE'}));
-    this.state.masterData.exceptionReasons??=[];
-    if(!this.state.masterData.exceptionReasons.length)this.state.masterData.exceptionReasons=['آسیب‌دیدگی','آلودگی','کیفیت پایین','وزن نامتعارف','اشتباه ثبت'].map(name=>({id:randomUUID(),code:name,name,status:'ACTIVE'}));
     if(seedDemoReferences&&!this.state.devices.length)this.state.devices=DEMO_DEVICES.map(code=>({id:randomUUID(),code,type:code.includes('PDA')?'PDA':'TERMINAL',status:'ACTIVE',assignedStation:null,lastSeenAt:null,createdAt:this.clock()}));
     if(seedDemoReferences&&!this.state.harvestPeriods.length)this.state.harvestPeriods=[{id:randomUUID(),code:'DEMO_HARVEST',label:'Demo Harvest Period',startDate:'2000-01-01',endDate:'2099-12-31',status:'ACTIVE',createdAt:this.clock()}];
     this.lastDurableState=this.persistenceSnapshot(this.state);

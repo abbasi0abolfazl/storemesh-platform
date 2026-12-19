@@ -80,9 +80,7 @@ export function ReceivingStation({
   const [postConfirmReweigh, setPostConfirmReweigh] = useState(true);
   const [postConfirmManualKg, setPostConfirmManualKg] = useState('');
   const [overrideBasket, setOverrideBasket] = useState<any>(null);
-  const [overrideStatus, setOverrideStatus] = useState('QUARANTINED');
-  const [exceptionReasons, setExceptionReasons] = useState<string[]>(['آسیب‌دیدگی', 'آلودگی', 'کیفیت پایین', 'وزن نامتعارف', 'اشتباه ثبت']);
-  const [overrideReason, setOverrideReason] = useState('');
+  const [overrideDest, setOverrideDest] = useState('WASHING');
   const [viewingDeliveryStep, setViewingDeliveryStep] = useState(false);
 
   // Touch-friendly terminal basket paged modal & single-use container creation
@@ -183,14 +181,6 @@ export function ReceivingStation({
     loadAll();
   }, [loadAll]);
 
-  useEffect(() => {
-    if (!overrideBasket) return;
-    setOverrideReason('');
-    api.masterData('exceptionReasons').then((items: any[]) => {
-      const names = items.filter((x: any) => x.status === 'ACTIVE').map((x: any) => x.name);
-      if (names.length) setExceptionReasons(names);
-    }).catch(() => undefined);
-  }, [overrideBasket, api]);
 
   // Shortage notice shows once on entering receiving; leaving the setup
   // stage marks it seen so returning to setup does not show it again.
@@ -736,12 +726,11 @@ export function ReceivingStation({
       const sid = await ensureSession(undefined, 'RECEIVING');
       await api.applyExceptionalBatchOverride(overrideBasket.id, {
         sessionId: sid,
-        targetStatus: overrideStatus,
-        destination: 'WASHING',
-        reason: overrideReason,
+        targetStatus: overrideDest === 'QUARANTINE' ? 'QUARANTINED' : overrideDest === 'WASTE' ? 'SCRAPPED' : 'STORED',
+        destination: overrideDest,
+        reason: `انتقال استثنایی به ${overrideDest}`,
       });
       setOverrideBasket(null);
-      setOverrideReason('');
       await loadAll();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -1468,45 +1457,30 @@ export function ReceivingStation({
       >
         <form onSubmit={handleExceptionalOverride} className="space-y-4">
           <div>
-            <b className="mb-2 block text-[12px] text-[#425b52]">وضعیت هدف</b>
+            <b className="mb-2 block text-[12px] text-[#425b52]">این سبد کجا برود؟</b>
             <div className="flex flex-wrap gap-2">
               {[
-                ['QUARANTINED', 'قرنطینه'],
-                ['STORED', 'انبارشده'],
-                ['READY_FOR_PACKAGING', 'آماده بسته‌بندی'],
-                ['SCRAPPED', 'امحاء'],
+                ['WASHING', 'شست‌وشو'],
+                ['SORTING', 'سورتینگ'],
+                ['COLD_ROOM_DIRTY', 'سردخانه'],
+                ['QUARANTINE', 'قرنطینه'],
+                ['DRY_WAREHOUSE', 'انبار خشک'],
+                ['PACKAGING', 'بسته‌بندی'],
+                ['WASTE', 'ضایعات'],
               ].map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
-                  onClick={() => setOverrideStatus(value)}
-                  className={`h-11 rounded-xl border px-4 text-[13px] font-bold ${overrideStatus === value ? 'border-[#176b50] bg-[#176b50] text-white' : 'border-[#cbd9d3] bg-white text-[#425b52]'}`}
+                  onClick={() => setOverrideDest(value)}
+                  className={`h-11 rounded-xl border px-4 text-[13px] font-bold ${overrideDest === value ? 'border-[#176b50] bg-[#176b50] text-white' : 'border-[#cbd9d3] bg-white text-[#425b52]'}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
           </div>
-          <div className="rounded-xl border border-[#c8e1d7] bg-[#f4faf7] px-4 py-3 text-[13px] font-bold text-[#174237]">
-            مقصد: شست‌وشو
-          </div>
-          <div>
-            <b className="mb-2 block text-[12px] text-[#425b52]">دلیل استثنا</b>
-            <div className="flex flex-wrap gap-2">
-              {exceptionReasons.map((reason) => (
-                <button
-                  key={reason}
-                  type="button"
-                  onClick={() => setOverrideReason(reason)}
-                  className={`h-11 rounded-xl border px-4 text-[13px] font-bold ${overrideReason === reason ? 'border-[#176b50] bg-[#176b50] text-white' : 'border-[#cbd9d3] bg-white text-[#425b52]'}`}
-                >
-                  {reason}
-                </button>
-              ))}
-            </div>
-          </div>
-          <ActionButton type="submit" disabled={busy || !overrideReason} fullWidth>
-            ثبت تصمیم استثنایی
+          <ActionButton type="submit" disabled={busy} fullWidth>
+            ثبت استثنا
           </ActionButton>
         </form>
       </ModalDialog>
@@ -1569,13 +1543,9 @@ export function ReceivingStation({
                 )}
                 <button
                   type="button"
-                  onClick={async () => {
+                  onClick={() => {
                     setOverrideBasket(b);
-                    setOverrideReason('');
                     setShowBasketList(false);
-                    const items = await api.masterData('exceptionReasons').catch(() => []);
-                    const names = items.filter((x: any) => x.status === 'ACTIVE').map((x: any) => x.name);
-                    if (names.length) setExceptionReasons(names);
                   }}
                   className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 text-[10px] font-bold text-[#8a5d0c]"
                 >
