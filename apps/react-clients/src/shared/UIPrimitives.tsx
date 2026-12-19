@@ -131,10 +131,16 @@ export function NoticeBanner({
   children,
   tone = 'info',
   durationMs = 6000,
+  inline = false,
 }: {
   children: React.ReactNode;
   tone?: 'info' | 'warn' | 'error' | 'success';
   durationMs?: number;
+  // Persistent in-place information (instructions, metric boxes, load
+  // errors with a retry button) is not a transient notification: it stays
+  // where it is rendered, with no overlay, timer or close cross. Only
+  // transient notices float above open windows.
+  inline?: boolean;
 }) {
   const [visible, setVisible] = React.useState(true);
   // A new notice often replaces the previous one in the same spot without
@@ -146,10 +152,11 @@ export function NoticeBanner({
   // React key per occurrence.
   const textKey = typeof children === 'string' || typeof children === 'number' ? String(children) : null;
   React.useEffect(() => {
+    if (inline) return;
     setVisible(true);
     const timer = setTimeout(() => setVisible(false), durationMs);
     return () => clearTimeout(timer);
-  }, [textKey, tone, durationMs]);
+  }, [textKey, tone, durationMs, inline]);
   if (!visible) return null;
   const styles: Record<string, string> = {
     info: 'bg-[#eff8f5] text-[#315f54] border-[#c8e1d7]',
@@ -157,6 +164,13 @@ export function NoticeBanner({
     error: 'bg-[#fbe8e8] text-[#b43b3b] border-[#f0c2c2]',
     success: 'bg-[#e2f5ec] text-[#148057] border-[#b7e2ce]',
   };
+  if (inline) {
+    return (
+      <div className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-[12px] leading-6 ${styles[tone]}`} dir="rtl">
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
+    );
+  }
   // Fixed overlay above every modal (z-120) so a warning raised while a
   // window is open is seen on top of it, never hidden behind it.
   const noticeNode = (

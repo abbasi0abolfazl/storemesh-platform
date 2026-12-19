@@ -102,17 +102,17 @@ export function GradeSplitRowsCard({
         </ActionButton>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, margin: '12px 0' }}>
-        <NoticeBanner>
+        <NoticeBanner inline>
           وزن ورودی
           <br />
           <b>{inputWeightKg.toFixed(3)} kg</b>
         </NoticeBanner>
-        <NoticeBanner>
+        <NoticeBanner inline>
           خروج تفکیک‌شده
           <br />
           <b>{totalGradedKg.toFixed(3)} kg</b>
         </NoticeBanner>
-        <NoticeBanner>
+        <NoticeBanner inline>
           افت فرآیند
           <br />
           <b>{processLossKg.toFixed(3)} kg</b>
@@ -130,7 +130,7 @@ export function PackageWeightMetricsRow({
   return (
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cards.length}, 1fr)`, gap: 8, margin: '12px 0' }}>
       {cards.map((c) => (
-        <NoticeBanner key={c.label}>
+        <NoticeBanner key={c.label} inline>
           {c.label}
           <br />
           <b>{c.value}</b>

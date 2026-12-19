@@ -134,7 +134,7 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
       {error && <NoticeBanner tone="error">{error}</NoticeBanner>}
 
       {criticalShortages.length > 0 && (
-        <NoticeBanner tone="warn">
+        <NoticeBanner tone="warn" inline>
           <b>هشدار افت بحرانی وزن ({faKg(criticalShortages.length)} مورد):</b>{' '}
           {criticalShortages.slice(0, 3).map((x) => x.note || x.entityId).join(' | ')}
         </NoticeBanner>

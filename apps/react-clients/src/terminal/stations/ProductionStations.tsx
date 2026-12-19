@@ -130,7 +130,7 @@ export function SortingEntryStation() {
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
         <h3 className="text-[16px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی سورتینگ</h3>
-        <NoticeBanner>
+        <NoticeBanner inline>
           سبدهای سردخانه یا دریافت را اسکن کنید. در صورت نیاز با کلیک روی وضعیت وزن هر سبد، وزن جدید باسکول ({faKg(weightKg)} kg) را ثبت کنید.
         </NoticeBanner>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -435,7 +435,7 @@ export function WashEntryStation() {
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
         <h3 className="text-[16px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی شست‌وشو</h3>
-        <NoticeBanner>
+        <NoticeBanner inline>
           مواد داخل واحد شست‌وشو با هم مخلوط می‌شوند؛ بنابراین محصول، گرید و مقصد نهایی تمام ورودی‌های یک نشست باید یکسان باشد.
         </NoticeBanner>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -625,7 +625,7 @@ export function SliceStation() {
     <div className="mx-auto grid max-w-[1220px] gap-4 p-4 lg:grid-cols-[1.1fr_.9fr]" dir="rtl">
       <Card className="space-y-3 p-5">
         <h2 className="text-[16px] font-extrabold text-[#18302a]">ثبت ورود سبدها به اسلایس</h2>
-        <NoticeBanner>
+        <NoticeBanner inline>
           سبدهای هم‌محصول، هم‌گرید و هم‌مقصد را انتخاب کنید. سینی‌ها شناسه و QR جداگانه ندارند؛ فقط تعداد و وزن هر سینی ثبت می‌شود.
         </NoticeBanner>
         <label className="block text-[12px] font-bold text-[#425b52]">
@@ -712,7 +712,7 @@ export function SliceStation() {
             </div>
           </div>
 
-          <NoticeBanner>
+          <NoticeBanner inline>
             وزن ورودی: <b>{inputTotal.toFixed(3)} kg</b> · سینی‌ها: <b>{trayTotal.toFixed(3)} kg</b> · اختلاف: <b>{delta.toFixed(3)} kg</b>
           </NoticeBanner>
           {Math.abs(delta) > 0.001 && (
@@ -878,7 +878,7 @@ function CycleAndPackagingStation({
         {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
         <Card className="space-y-4 p-5">
           <h2 className="text-[17px] font-extrabold text-[#18302a]">{title}</h2>
-          <NoticeBanner>
+          <NoticeBanner inline>
             فقط سینی‌های محصولی که ابتدا منجمد شده و مقصد نهایی آن فریزدرای است وارد دستگاه می‌شوند.
           </NoticeBanner>
           <form onSubmit={handleCreateEntryCycle} className="space-y-3">
@@ -911,7 +911,7 @@ function CycleAndPackagingStation({
                 ))
               )}
             </div>
-            <NoticeBanner>
+            <NoticeBanner inline>
               بچ‌های انتخابی: <b>{selectedEntryIds.length}</b> · وزن کل محاسبه‌شده: <b>{selectedTotal.toFixed(3)} kg</b>
             </NoticeBanner>
             <ActionButton type="submit" disabled={busy || !selectedEntryIds.length} fullWidth>

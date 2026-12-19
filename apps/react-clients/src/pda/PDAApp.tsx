@@ -441,7 +441,7 @@ function PDAContent() {
             </div>
           )}
           {loadError && (
-            <NoticeBanner tone="error">
+            <NoticeBanner tone="error" inline>
               <div className="flex items-center justify-between gap-2">
                 <span>خطا در بارگذاری داده از سرور: {loadError}</span>
                 <button type="button" onClick={() => void loadAll()} className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#a43838]">
@@ -451,7 +451,7 @@ function PDAContent() {
             </NoticeBanner>
           )}
           {restrictedSections[screen] && (
-            <NoticeBanner tone="warn">دسترسی این نقش به بخش «{pdaScreenHeader[screen].title}» محدود شده است (403).</NoticeBanner>
+            <NoticeBanner tone="warn" inline>دسترسی این نقش به بخش «{pdaScreenHeader[screen].title}» محدود شده است (403).</NoticeBanner>
           )}
           {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
 

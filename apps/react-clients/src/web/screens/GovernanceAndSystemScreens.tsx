@@ -685,7 +685,7 @@ export function WebUsersScreen() {
       >
         {editingUser && (
           <div className="space-y-4 text-[12px]">
-            <NoticeBanner tone="info">
+            <NoticeBanner tone="info" inline>
               ویرایش مشخصات هویتی (نام/تلفن/غیرفعالسازی) در این مرحله غیرفعال است (B01–B03 / TD-UI-01). مدیریت نقش‌ها، کارت ورود، PIN و بازنشانی رمز عبور به API واقعی متصل است.
             </NoticeBanner>
 

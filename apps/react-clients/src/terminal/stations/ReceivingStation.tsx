@@ -1198,8 +1198,6 @@ export function ReceivingStation({
                 </label>
               </div>
 
-              {terminalMode && notice && <NoticeBanner key={notice.id} tone={notice.tone}>{notice.text}</NoticeBanner>}
-
               <div className="terminal-receiving-capture-actions flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
