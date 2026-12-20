@@ -256,3 +256,13 @@ body {
 .border-r { border-right-width: 3px !important; }
 .border-x { border-left-width: 3px !important; border-right-width: 3px !important; }
 .border-y { border-top-width: 3px !important; border-bottom-width: 3px !important; }
+
+/* Scale bar keeps its original 1px stroke; other light borders get darker. */
+.terminal-shared-scale.border-b { border-bottom-width: 1px !important; }
+.terminal-shared-scale .border { border-width: 1px !important; }
+[class*="border-[#cbd9d3]"], [class*="border-[#d8e4df]"], [class*="border-[#dce6e1]"],
+[class*="border-[#edf2ef]"], [class*="border-[#cbd8d2]"], [class*="border-[#d9e3de]"],
+[class*="border-[#e3ece8]"], [class*="border-[#c8e1d7]"], [class*="border-[#b9ddce]"],
+[class*="border-[#dce5e0]"], [class*="border-[#e3ece7]"], [class*="border-[#d5e2dc]"] {
+  border-color: #7e9a8d !important;
+}

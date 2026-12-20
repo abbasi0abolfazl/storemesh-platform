@@ -755,3 +755,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Fonts +2 and button heights +4px applied across all remaining terminal, web and PDA pages.
 - All borders/strokes are 3px across terminal, web and PDA.
 - Login tagline spelling corrected to ULTRUFFLE WAREHOUSE.
+- Scale bar stroke back to 1px; other light borders darkened.
