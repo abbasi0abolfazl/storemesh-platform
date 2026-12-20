@@ -266,3 +266,13 @@ body {
 [class*="border-[#dce5e0]"], [class*="border-[#e3ece7]"], [class*="border-[#d5e2dc]"] {
   border-color: #7e9a8d !important;
 }
+
+/* Login page keeps its original 1px stroke. */
+.raspberry-login-card.border, .raspberry-login-card .border { border-width: 1px !important; }
+.raspberry-login-card .border-t { border-top-width: 1px !important; }
+.raspberry-login-card .border-b { border-bottom-width: 1px !important; }
+.raspberry-login-card .border-l { border-left-width: 1px !important; }
+.raspberry-login-card .border-r { border-right-width: 1px !important; }
+
+/* Station selector keeps its original 1px stroke. */
+.raspberry-station-selector .border { border-width: 1px !important; }

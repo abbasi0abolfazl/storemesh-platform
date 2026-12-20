@@ -756,3 +756,5 @@ Append new dated entries; do not rewrite historical evidence.
 - All borders/strokes are 3px across terminal, web and PDA.
 - Login tagline spelling corrected to ULTRUFFLE WAREHOUSE.
 - Scale bar stroke back to 1px; other light borders darkened.
+- Login page stroke back to 1px.
+- Station selector stroke back to 1px.
