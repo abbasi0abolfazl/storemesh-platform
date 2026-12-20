@@ -745,3 +745,4 @@ Append new dated entries; do not rewrite historical evidence.
 - New receiving after finishing one starts with a clean form (supplier reset, one blank expected-grade row, default container count) instead of keeping the previous delivery data.
 - Same clean-form reset applied to sorting outputs and QC inspect/release forms after submit.
 - Recent deliveries show the last 5 on terminal and web.
+- Recent deliveries panel is more compact on terminal.
