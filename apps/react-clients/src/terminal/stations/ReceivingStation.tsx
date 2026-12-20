@@ -57,7 +57,6 @@ export function ReceivingStation({
   const [stage, setStage] = useState<'setup' | 'capture' | 'review' | 'dispatch' | 'done'>('setup');
   const [shortageSeen, setShortageSeen] = useState(false);
   const [supplierCode, setSupplierCode] = useState('');
-  const [expectedContainerCount, setExpectedContainerCount] = useState(10);
   const [expectedRows, setExpectedRows] = useState<ExpectedRow[]>([{ id: 1, grade: '', expectedKg: '' }]);
   const [weightNumpad, setWeightNumpad] = useState<{ rowId: number; value: string } | null>(null);
   const [activeDeliveryId, setActiveDeliveryId] = useState<string>('');
@@ -345,6 +344,8 @@ export function ReceivingStation({
     () => expectedRows.reduce((acc, row) => acc + (Number(row.expectedKg) > 0 ? Number(row.expectedKg) : 0), 0),
     [expectedRows],
   );
+  // Expected containers derive from expected weight: about 21 kg per basket.
+  const expectedContainerCount = expectedTotalKg > 0 ? Math.max(1, Math.ceil(expectedTotalKg / 21)) : 0;
 
   const openExpectedTotalKg = useMemo(
     () => openExpectedRows.reduce((acc, row) => acc + (Number(row.expectedKg) > 0 ? Number(row.expectedKg) : 0), 0),
@@ -631,7 +632,6 @@ export function ReceivingStation({
     // supplier back to first, one blank expected-grade row, count default.
     setSupplierCode(suppliers[0]?.code || '');
     setExpectedRows([{ id: 1, grade: grades[0]?.code || '', expectedKg: '' }]);
-    setExpectedContainerCount(10);
     setShortageSeen(false);
     setProduct(products[0]?.code || '');
     setGrade(grades[0]?.code || '');
@@ -1018,7 +1018,7 @@ export function ReceivingStation({
             <h2 className="text-[14px] font-extrabold text-[#18302a]">مشخصات محموله</h2>
             {!terminalMode && (
               <p className="mt-1 text-[12px] text-[#718079]">
-                تأمین‌کننده و تعداد ظرف مورد انتظار را ثبت کنید؛ سپس ظروف را یکی‌یکی اسکن و توزین کنید.
+                تأمین‌کننده و وزن مورد انتظار را ثبت کنید؛ سپس ظروف را یکی‌یکی اسکن و توزین کنید.
               </p>
             )}
 
@@ -1039,35 +1039,13 @@ export function ReceivingStation({
                     ))}
                   </select>
                 </label>
-                <label className="text-[11px] font-bold text-[#435a52]">
-                  تعداد ظرف مورد انتظار
-                  <div className="mt-1 grid h-11 grid-cols-[48px_1fr_48px] overflow-hidden rounded-lg border border-[#d9e3de] bg-white">
-                    <button
-                      type="button"
-                      aria-label="کاهش تعداد ظرف"
-                      onClick={() => setExpectedContainerCount((v) => Math.max(1, v - 1))}
-                      className="border-l border-[#d9e3de] text-[24px] font-bold text-[#176b50]"
-                    >
-                      −
-                    </button>
-                    <b className="grid place-items-center text-[16px] text-[#18302a]">{faKg(expectedContainerCount)}</b>
-                    <button
-                      type="button"
-                      aria-label="افزایش تعداد ظرف"
-                      onClick={() => setExpectedContainerCount((v) => v + 1)}
-                      className="border-r border-[#d9e3de] text-[22px] font-bold text-[#176b50]"
-                    >
-                      ＋
-                    </button>
-                  </div>
-                </label>
               </div>
 
               <div className="terminal-receiving-expected-box rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <b className="text-[11px] font-bold text-[#435a52]">وزن و گرید مورد انتظار (اختیاری)</b>
                   <span className="text-[11px] text-[#718079]">
-                    مجموع: <b className="font-mono text-[#18302a]">{faKg(expectedTotalKg)}</b> kg
+                    مجموع: <b className="font-mono text-[#18302a]">{faKg(expectedTotalKg)}</b> kg{expectedContainerCount > 0 ? ` · حدود ${faKg(expectedContainerCount)} ظرف` : ''}
                   </span>
                 </div>
                 <div className="space-y-2">
