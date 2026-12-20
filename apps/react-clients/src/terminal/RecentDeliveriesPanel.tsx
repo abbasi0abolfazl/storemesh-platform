@@ -71,11 +71,11 @@ export function RecentDeliveriesPanel({ onEdit }: { onEdit?: (deliveryId: string
                 className="grid grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr_.9fr] items-center gap-3 border-t border-[#e8efeb] px-4 py-1.5 text-[11px]"
               >
                 <div>
-                  <b className="block font-mono text-[#17342d]">{row.code}</b>
+                  <b className="block truncate font-mono text-[#17342d]">{row.code}</b>
                   <small className="text-[10px] text-[#718079]">{dtTehran(row.startedAt)}</small>
                 </div>
-                <b className="font-mono text-[#365c4f]">{row.batchCode || row.rootBatchCode || '—'}</b>
-                <span>{row.supplierName || row.supplierCode || '—'}</span>
+                <b className="truncate font-mono text-[#365c4f]">{row.batchCode || row.rootBatchCode || '—'}</b>
+                <span className="truncate">{row.supplierName || row.supplierCode || '—'}</span>
                 <b className="font-mono">{faKg((row.baskets || []).length)}</b>
                 <b className="font-mono">{faKg(row.receivedTotalKg ?? 0)} kg</b>
                 <div>

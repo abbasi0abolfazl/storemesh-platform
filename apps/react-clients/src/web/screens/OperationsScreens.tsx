@@ -70,10 +70,10 @@ export function WebReceivingScreen() {
       )}
 
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf2ef] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf2ef] px-4 py-2">
           <div className="flex items-center gap-2">
             <span className="grid h-6 w-6 place-items-center rounded-full bg-[#e1f2eb] text-[#176b50]">↟</span>
-            <h3 className="text-[16px] font-bold text-[#18302a]">تحویل‌های اخیر ({faKg(filtered.length)})</h3>
+            <h3 className="text-[14px] font-bold text-[#18302a]">تحویل‌های اخیر ({faKg(filtered.length)})</h3>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {(['ALL', 'OPEN', 'COMPLETED', 'CANCELLED'] as const).map((f) => (
@@ -96,7 +96,7 @@ export function WebReceivingScreen() {
           </div>
         ) : (
           <div>
-            <div className="grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] gap-3 bg-[#fbfdfc] px-5 py-3 text-[10px] font-bold text-[#718079]">
+            <div className="grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] gap-3 bg-[#fbfdfc] px-4 py-1.5 text-[10px] font-bold text-[#718079]">
               <span>کد</span>
               <span>بچ تجمیعی</span>
               <span>تأمین‌کننده</span>
@@ -108,7 +108,7 @@ export function WebReceivingScreen() {
             {filtered.map((d) => (
               <div
                 key={d.id}
-                className="grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] items-center gap-3 border-t border-[#e8efeb] px-5 py-3.5 text-[12px]"
+                className="grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] items-center gap-3 border-t border-[#e8efeb] px-4 py-1.5 text-[11px]"
               >
                 <div>
                   <b className="block font-mono text-[#17342d]">{d.code}</b>

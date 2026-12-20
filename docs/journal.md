@@ -747,3 +747,5 @@ Append new dated entries; do not rewrite historical evidence.
 - Recent deliveries show the last 5 on terminal and web.
 - Recent deliveries panel is more compact on terminal.
 - Recent deliveries show the last 7 at the compact size.
+- Web recent deliveries panel compacted to match terminal; the completed-deliveries list inside web receiving also shows the last 7, and long names in the terminal panel truncate so all 7 rows keep the same height on 800x480.
+- Expected weight in receiving opens a touch numpad with confirm/cancel instead of typing.

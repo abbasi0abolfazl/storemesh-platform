@@ -59,6 +59,7 @@ export function ReceivingStation({
   const [supplierCode, setSupplierCode] = useState('');
   const [expectedContainerCount, setExpectedContainerCount] = useState(10);
   const [expectedRows, setExpectedRows] = useState<ExpectedRow[]>([{ id: 1, grade: '', expectedKg: '' }]);
+  const [weightNumpad, setWeightNumpad] = useState<{ rowId: number; value: string } | null>(null);
   const [activeDeliveryId, setActiveDeliveryId] = useState<string>('');
   const [completedDeliveryId, setCompletedDeliveryId] = useState<string>('');
   const [fulfillment, setFulfillment] = useState<any>(null);
@@ -1105,16 +1106,15 @@ export function ReceivingStation({
                           >
                             −
                           </button>
-                          <input
-                            type="number"
-                            min="0.001"
-                            step="0.001"
-                            placeholder="0"
-                            value={row.expectedKg}
-                            onChange={(e) => updateExpectedRow(row.id, 'expectedKg', e.target.value)}
-                            className="h-full w-full px-2 text-center font-mono text-[14px] font-bold text-[#18302a] outline-none"
+                          <button
+                            type="button"
+                            aria-label={`وارد کردن وزن مورد انتظار ${idx + 1}`}
+                            onClick={() => setWeightNumpad({ rowId: row.id, value: row.expectedKg || '' })}
+                            className="h-full w-full px-2 text-center font-mono text-[14px] font-bold text-[#18302a]"
                             dir="ltr"
-                          />
+                          >
+                            {row.expectedKg || '0'}
+                          </button>
                           <button
                             type="button"
                             aria-label={`افزایش وزن مورد انتظار ${idx + 1}`}
@@ -1170,7 +1170,7 @@ export function ReceivingStation({
             <Card className="p-4">
               <h3 className="text-[14px] font-extrabold text-[#17342d]">تحویل‌های تکمیل‌شده اخیر</h3>
               <div className="mt-2.5 space-y-2">
-                {completedDeliveries.slice(0, 5).map((d) => (
+                {completedDeliveries.slice(0, 7).map((d) => (
                   <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-2.5 text-[12px]">
                     <div>
                       <b className="font-mono text-[#17342d]">{d.code}</b>
@@ -1475,6 +1475,60 @@ export function ReceivingStation({
             ثبت اصلاح پس از تأیید
           </ActionButton>
         </form>
+      </ModalDialog>
+
+      <ModalDialog
+        open={Boolean(weightNumpad)}
+        title="وزن مورد انتظار (kg)"
+        onClose={() => setWeightNumpad(null)}
+      >
+        <div className="space-y-3" dir="ltr">
+          <div className="rounded-xl border border-[#d9e3de] bg-[#fbfdfc] px-4 py-3 text-center font-mono text-[28px] font-extrabold text-[#17342d]">
+            {weightNumpad?.value || '0'}
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() =>
+                  setWeightNumpad((prev) => {
+                    if (!prev) return prev;
+                    if (key === '⌫') return { ...prev, value: prev.value.slice(0, -1) };
+                    if (key === '.' && prev.value.includes('.')) return prev;
+                    const next = (prev.value === '0' && key !== '.' ? '' : prev.value) + key;
+                    return { ...prev, value: next.slice(0, 10) };
+                  })
+                }
+                className="h-14 rounded-xl border border-[#d9e3de] bg-white font-mono text-[22px] font-bold text-[#17342d] active:bg-[#e1f2eb]"
+              >
+                {key}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2" dir="rtl">
+            <button
+              type="button"
+              onClick={() => setWeightNumpad(null)}
+              className="h-12 rounded-xl border border-[#cbd9d3] bg-white text-[14px] font-bold text-[#425b52]"
+            >
+              انصراف
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (weightNumpad) {
+                  const value = weightNumpad.value.replace(/\.$/, '');
+                  updateExpectedRow(weightNumpad.rowId, 'expectedKg', Number(value) > 0 ? value : '');
+                }
+                setWeightNumpad(null);
+              }}
+              className="h-12 rounded-xl bg-[#176b50] text-[14px] font-bold text-white"
+            >
+              تأیید
+            </button>
+          </div>
+        </div>
       </ModalDialog>
 
       <ModalDialog
