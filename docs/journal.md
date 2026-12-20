@@ -764,3 +764,4 @@ Append new dated entries; do not rewrite historical evidence.
 - All stroke changes reverted to the original 1px borders everywhere.
 - Expected-container counter falls back to the open delivery's expected weight after refresh/reopen instead of showing 0; recent-deliveries rows tightened so all 7 fit 800x480 after the font/button increase.
 - Sorting entry station unlocked for testing alongside receiving and recent deliveries.
+- Web production section (sorting) unlocked for testing alongside receiving and settings.
