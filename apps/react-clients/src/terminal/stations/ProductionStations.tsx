@@ -129,7 +129,7 @@ export function SortingEntryStation() {
     <div className="mx-auto max-w-[1180px] space-y-4 p-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
-        <h3 className="text-[16px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی سورتینگ</h3>
+        <h3 className="text-[18px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی سورتینگ</h3>
         <NoticeBanner inline>
           سبدهای سردخانه یا دریافت را اسکن کنید. در صورت نیاز با کلیک روی وضعیت وزن هر سبد، وزن جدید باسکول ({faKg(weightKg)} kg) را ثبت کنید.
         </NoticeBanner>
@@ -176,7 +176,7 @@ export function SortingEntryStation() {
           )}
         </div>
 
-        <div className="mt-4 flex items-center justify-between rounded-xl bg-[#eaf6f0] p-3 text-[12px]">
+        <div className="mt-4 flex items-center justify-between rounded-xl bg-[#eaf6f0] p-3 text-[14px]">
           <span>{stagedItems.length} سبد آماده ورود به سورتینگ</span>
           <b>مجموع {totalInputKg.toFixed(3)} kg</b>
         </div>
@@ -263,20 +263,20 @@ export function SortingExitStation() {
     <div className="mx-auto max-w-[1180px] space-y-4 p-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
-        <h3 className="text-[16px] font-extrabold text-[#18302a]">ثبت خروج از سورتینگ و تعیین مقصد</h3>
-        <div className="terminal-sorting-balance my-3 grid grid-cols-3 gap-2 rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-2.5 text-[12px]">
+        <h3 className="text-[18px] font-extrabold text-[#18302a]">ثبت خروج از سورتینگ و تعیین مقصد</h3>
+        <div className="terminal-sorting-balance my-3 grid grid-cols-3 gap-2 rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-2.5 text-[14px]">
           <span>ورودی: <b>{inputWeightKg.toFixed(3)} kg</b></span>
           <span>خروجی ثبت‌شده: <b className="text-[#176b50]">{outputTotalKg.toFixed(3)} kg</b></span>
           <span>افت: <b className="text-[#bc6c16]">{lossKg.toFixed(3)} kg</b></span>
         </div>
 
         <form onSubmit={submitSort} className="space-y-4">
-          <label className="block text-[12px] font-bold text-[#425b52]">
+          <label className="block text-[14px] font-bold text-[#425b52]">
             بچ ورودی سورتینگ
             <select
               value={selectedBatchId}
               onChange={(e) => setSelectedBatchId(e.target.value)}
-              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
+              className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[15px]"
             >
               {inventory.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -293,7 +293,7 @@ export function SortingExitStation() {
                   aria-label={`گرید خروجی ${i + 1}`}
                   value={row.grade}
                   onChange={(e) => setOutputs((prev) => prev.map((r) => (r.id === row.id ? { ...r, grade: e.target.value } : r)))}
-                  className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
+                  className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
                 >
                   {grades.map((g) => <option key={g.code} value={g.code}>{g.name || g.code}</option>)}
                 </select>
@@ -301,7 +301,7 @@ export function SortingExitStation() {
                   aria-label={`اندازه خروجی ${i + 1}`}
                   value={row.size}
                   onChange={(e) => setOutputs((prev) => prev.map((r) => (r.id === row.id ? { ...r, size: e.target.value } : r)))}
-                  className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
+                  className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
                 >
                   {sizes.map((s) => <option key={s.code} value={s.code}>{s.name || s.code}</option>)}
                 </select>
@@ -312,14 +312,14 @@ export function SortingExitStation() {
                   placeholder="وزن (kg)"
                   value={row.weightKg}
                   onChange={(e) => setOutputs((prev) => prev.map((r) => (r.id === row.id ? { ...r, weightKg: e.target.value } : r)))}
-                  className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
+                  className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
                   dir="ltr"
                 />
                 <select
                   aria-label={`مقصد خروجی ${i + 1}`}
                   value={row.destination}
                   onChange={(e) => setOutputs((prev) => prev.map((r) => (r.id === row.id ? { ...r, destination: e.target.value } : r)))}
-                  className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
+                  className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
                 >
                   <option value="WASHING">شست‌وشو</option>
                   <option value="FRESH_EXPORT">صادرات تازه</option>
@@ -333,7 +333,7 @@ export function SortingExitStation() {
                   type="button"
                   disabled={outputs.length === 1}
                   onClick={() => setOutputs((prev) => prev.filter((r) => r.id !== row.id))}
-                  className="h-10 rounded-lg border border-[#efc4c4] bg-white text-[12px] font-bold text-[#b84242] disabled:opacity-40"
+                  className="h-11 rounded-lg border border-[#efc4c4] bg-white text-[14px] font-bold text-[#b84242] disabled:opacity-40"
                 >
                   <TrashIcon />
                 </button>
@@ -348,13 +348,13 @@ export function SortingExitStation() {
           </div>
 
           {lossKg > 0.001 && (
-            <label className="block text-[12px] font-bold text-[#425b52]">
+            <label className="block text-[14px] font-bold text-[#425b52]">
               علت افت سورتینگ (اختیاری)
               <input
                 value={lossReason}
                 onChange={(e) => setLossReason(e.target.value)}
                 placeholder="مثال: ضایعات برگ و رطوبت"
-                className="mt-1 h-10 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[12px]"
+                className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[14px]"
               />
             </label>
           )}
@@ -436,7 +436,7 @@ export function WashEntryStation() {
     <div className="mx-auto max-w-[1180px] space-y-4 p-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
-        <h3 className="text-[16px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی شست‌وشو</h3>
+        <h3 className="text-[18px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی شست‌وشو</h3>
         <NoticeBanner inline>
           مواد داخل واحد شست‌وشو با هم مخلوط می‌شوند؛ بنابراین محصول، گرید و مقصد نهایی تمام ورودی‌های یک نشست باید یکسان باشد.
         </NoticeBanner>
@@ -471,7 +471,7 @@ export function WashEntryStation() {
           )}
         </div>
 
-        <div className="mt-4 flex items-center justify-between rounded-xl bg-[#eaf6f0] p-3 text-[12px]">
+        <div className="mt-4 flex items-center justify-between rounded-xl bg-[#eaf6f0] p-3 text-[14px]">
           <span>{stagedItems.length} سبد آماده شست‌وشو (وزن باسکول: {faKg(weightKg)} kg)</span>
           <b>مجموع {totalKg.toFixed(3)} kg</b>
         </div>
@@ -530,14 +530,14 @@ export function WashExitStation() {
     <div className="mx-auto max-w-[1000px] space-y-4 p-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
-        <h3 className="text-[16px] font-extrabold text-[#18302a]">ثبت خروج از شست‌وشو</h3>
+        <h3 className="text-[18px] font-extrabold text-[#18302a]">ثبت خروج از شست‌وشو</h3>
         <form onSubmit={submitWashExit} className="mt-4 space-y-4">
-          <label className="block text-[12px] font-bold text-[#425b52]">
+          <label className="block text-[14px] font-bold text-[#425b52]">
             بچ در مرحله شست‌وشو
             <select
               value={batchId}
               onChange={(e) => setBatchId(e.target.value)}
-              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
+              className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[15px]"
             >
               {inventory.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -626,16 +626,16 @@ export function SliceStation() {
   return (
     <div className="mx-auto grid max-w-[1220px] gap-4 p-4 lg:grid-cols-[1.1fr_.9fr]" dir="rtl">
       <Card className="space-y-3 p-5">
-        <h2 className="text-[16px] font-extrabold text-[#18302a]">ثبت ورود سبدها به اسلایس</h2>
+        <h2 className="text-[18px] font-extrabold text-[#18302a]">ثبت ورود سبدها به اسلایس</h2>
         <NoticeBanner inline>
           سبدهای هم‌محصول، هم‌گرید و هم‌مقصد را انتخاب کنید. سینی‌ها شناسه و QR جداگانه ندارند؛ فقط تعداد و وزن هر سینی ثبت می‌شود.
         </NoticeBanner>
-        <label className="block text-[12px] font-bold text-[#425b52]">
+        <label className="block text-[14px] font-bold text-[#425b52]">
           بچ ورودی اسلایس
           <select
             value={batchId}
             onChange={(e) => setBatchId(e.target.value)}
-            className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
+            className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[15px]"
           >
             {inventory.map((b) => (
               <option key={b.id} value={b.id}>
@@ -649,9 +649,9 @@ export function SliceStation() {
 
       <Card className="p-5">
         <form onSubmit={completeSlicing} className="space-y-3">
-          <h2 className="text-[16px] font-extrabold text-[#18302a]">ثبت گروه‌های سینی</h2>
+          <h2 className="text-[18px] font-extrabold text-[#18302a]">ثبت گروه‌های سینی</h2>
           <div className="overflow-hidden rounded-xl border border-[#d8e4df]">
-            <div className="grid grid-cols-[.4fr_1fr_1fr_1fr_.4fr] gap-2 bg-[#eef4f1] p-2.5 text-[11px] font-extrabold">
+            <div className="grid grid-cols-[.4fr_1fr_1fr_1fr_.4fr] gap-2 bg-[#eef4f1] p-2.5 text-[13px] font-extrabold">
               <span>#</span>
               <span>تعداد سینی</span>
               <span>وزن هر سینی</span>
@@ -659,7 +659,7 @@ export function SliceStation() {
               <span />
             </div>
             {trayGroups.map((row, idx) => (
-              <div key={row.id} className="grid grid-cols-[.4fr_1fr_1fr_1fr_.4fr] items-center gap-2 border-t border-[#e1eae6] p-2 text-[12px]">
+              <div key={row.id} className="grid grid-cols-[.4fr_1fr_1fr_1fr_.4fr] items-center gap-2 border-t border-[#e1eae6] p-2 text-[14px]">
                 <b>{idx + 1}</b>
                 <input
                   type="number"
@@ -667,7 +667,7 @@ export function SliceStation() {
                   step="1"
                   value={row.count}
                   onChange={(e) => setTrayGroups((p) => p.map((r) => (r.id === row.id ? { ...r, count: e.target.value } : r)))}
-                  className="h-9 rounded-lg border border-[#cbd9d3] px-2"
+                  className="h-10 rounded-lg border border-[#cbd9d3] px-2"
                   dir="ltr"
                 />
                 <input
@@ -677,7 +677,7 @@ export function SliceStation() {
                   placeholder="kg"
                   value={row.unitWeightKg}
                   onChange={(e) => setTrayGroups((p) => p.map((r) => (r.id === row.id ? { ...r, unitWeightKg: e.target.value } : r)))}
-                  className="h-9 rounded-lg border border-[#cbd9d3] px-2"
+                  className="h-10 rounded-lg border border-[#cbd9d3] px-2"
                   dir="ltr"
                 />
                 <b>{((Number(row.count) || 0) * (Number(row.unitWeightKg) || 0)).toFixed(3)} kg</b>
@@ -697,15 +697,15 @@ export function SliceStation() {
           </ActionButton>
 
           <div className="rounded-xl border border-[#d8e4df] bg-[#fafcfb] p-3">
-            <h4 className="text-[13px] font-bold text-[#18302a]">مانده‌بار برگشتی به سردخانه (اختیاری)</h4>
+            <h4 className="text-[15px] font-bold text-[#18302a]">مانده‌بار برگشتی به سردخانه (اختیاری)</h4>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <ScannerInput label="QR سبد مانده اسلایس" scanner={remainderScanner} placeholder="CTR-..." />
-              <label className="text-[11px] font-bold text-[#425b52]">
+              <label className="text-[13px] font-bold text-[#425b52]">
                 سردخانه مقصد
                 <select
                   value={remainderZone}
                   onChange={(e) => setRemainderZone(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px]"
+                  className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
                 >
                   <option value="COLD_ROOM_CLEAN">سردخانه مثبت تمیز</option>
                   <option value="COLD_ROOM_DIRTY">سردخانه مثبت کثیف</option>
@@ -722,7 +722,7 @@ export function SliceStation() {
               value={diffReason}
               onChange={(e) => setDiffReason(e.target.value)}
               placeholder="علت اختلاف وزن"
-              className="h-10 w-full rounded-lg border border-[#cbd9d3] px-3 text-[12px]"
+              className="h-11 w-full rounded-lg border border-[#cbd9d3] px-3 text-[14px]"
             />
           )}
           <ActionButton type="submit" disabled={busy || !batchId} fullWidth>
@@ -879,18 +879,18 @@ function CycleAndPackagingStation({
       <div className="mx-auto max-w-[1100px] space-y-4 p-4" dir="rtl">
         {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
         <Card className="space-y-4 p-5">
-          <h2 className="text-[17px] font-extrabold text-[#18302a]">{title}</h2>
+          <h2 className="text-[19px] font-extrabold text-[#18302a]">{title}</h2>
           <NoticeBanner inline>
             فقط سینی‌های محصولی که ابتدا منجمد شده و مقصد نهایی آن فریزدرای است وارد دستگاه می‌شوند.
           </NoticeBanner>
           <form onSubmit={handleCreateEntryCycle} className="space-y-3">
-            <label className="block text-[12px] font-bold text-[#425b52]">
+            <label className="block text-[14px] font-bold text-[#425b52]">
               تجهیز
               <input
                 value={machineId}
                 onChange={(e) => setMachineId(e.target.value)}
                 dir="ltr"
-                className="mt-1 h-10 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 font-mono text-[13px]"
+                className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 font-mono text-[15px]"
               />
             </label>
             <div className="max-h-60 overflow-auto rounded-xl border border-[#d8e4df] bg-white">
@@ -898,7 +898,7 @@ function CycleAndPackagingStation({
                 <EmptyState>بچ آماده برای ورود به دستگاه فریزدرای وجود ندارد.</EmptyState>
               ) : (
                 inventory.map((b) => (
-                  <label key={b.id} className="flex items-center gap-3 border-b border-[#e2eae7] p-3 text-[12px]">
+                  <label key={b.id} className="flex items-center gap-3 border-b border-[#e2eae7] p-3 text-[14px]">
                     <input
                       type="checkbox"
                       checked={selectedEntryIds.includes(b.id)}
@@ -929,7 +929,7 @@ function CycleAndPackagingStation({
     <div className="mx-auto max-w-[1260px] space-y-4 p-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
-        <h2 className="text-[17px] font-extrabold text-[#18302a]">{title}</h2>
+        <h2 className="text-[19px] font-extrabold text-[#18302a]">{title}</h2>
         <ProductionScaleBanner
           title={`باسکول مشترک · ${title}`}
           mode="EXIT"
@@ -944,13 +944,13 @@ function CycleAndPackagingStation({
 
         <div className="grid gap-4 lg:grid-cols-2">
           <section className="space-y-3 rounded-2xl border border-[#d8e4df] bg-white p-4">
-            <h3 className="text-[15px] font-extrabold text-[#18302a]">۱. تفکیک و پایان چرخه</h3>
-            <label className="block text-[12px] font-bold text-[#425b52]">
+            <h3 className="text-[17px] font-extrabold text-[#18302a]">۱. تفکیک و پایان چرخه</h3>
+            <label className="block text-[14px] font-bold text-[#425b52]">
               بچ خروجی
               <select
                 value={selectedBatchId}
                 onChange={(e) => setSelectedBatchId(e.target.value)}
-                className="mt-1 h-10 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[12px]"
+                className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[14px]"
               >
                 {inventory.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -974,9 +974,9 @@ function CycleAndPackagingStation({
 
             {cycles.length > 0 && (
               <div className="space-y-2 border-t border-[#edf2ef] pt-3">
-                <b className="text-[12px]">چرخه‌های فعال دستگاه ({cycles.length})</b>
+                <b className="text-[14px]">چرخه‌های فعال دستگاه ({cycles.length})</b>
                 {cycles.slice(0, 4).map((cy) => (
-                  <div key={cy.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] p-2.5 text-[12px]">
+                  <div key={cy.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] p-2.5 text-[14px]">
                     <span><b className="font-mono">{cy.code || cy.id}</b> · {statusLabel(cy.status)}</span>
                     <div className="flex gap-1.5">
                       {cy.status === 'CREATED' && (
@@ -993,8 +993,8 @@ function CycleAndPackagingStation({
           </section>
 
           <section className="space-y-3 rounded-2xl border border-[#d8e4df] bg-white p-4">
-            <h3 className="text-[15px] font-extrabold text-[#18302a]">۲. توزین و بسته‌بندی تک‌به‌تک</h3>
-            <label className="block text-[12px] font-bold text-[#425b52]">
+            <h3 className="text-[17px] font-extrabold text-[#18302a]">۲. توزین و بسته‌بندی تک‌به‌تک</h3>
+            <label className="block text-[14px] font-bold text-[#425b52]">
               وزن بسته (kg)
               <input
                 type="number"
@@ -1003,7 +1003,7 @@ function CycleAndPackagingStation({
                 value={pkgWeightKg}
                 onChange={(e) => setPkgWeightKg(e.target.value)}
                 dir="ltr"
-                className="mt-1 h-10 w-full rounded-xl border border-[#cbd9d3] px-3 font-mono text-[13px]"
+                className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] px-3 font-mono text-[15px]"
               />
             </label>
             <PackageWeightMetricsRow

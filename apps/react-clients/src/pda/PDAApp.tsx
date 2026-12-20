@@ -56,8 +56,8 @@ function PDALogin() {
           <TsMark className="h-full w-full" />
         </div>
         <div className="text-center">
-          <p className="mb-1 text-[12px] tracking-widest text-[#adc8bf]">TSTOCK PDA</p>
-          <h2 className="text-[22px] font-bold text-white">ورود اپراتور</h2>
+          <p className="mb-1 text-[14px] tracking-widest text-[#adc8bf]">TSTOCK PDA</p>
+          <h2 className="text-[24px] font-bold text-white">ورود اپراتور</h2>
         </div>
 
         <Card variant="pda" className="w-full p-5">
@@ -65,20 +65,20 @@ function PDALogin() {
             <button
               type="button"
               onClick={() => setTab('password')}
-              className={`rounded-xl py-2 text-[12px] font-bold ${tab === 'password' ? 'bg-[#176b50] text-white' : 'bg-[#eef4f1] text-[#425b52]'}`}
+              className={`rounded-xl py-2 text-[14px] font-bold ${tab === 'password' ? 'bg-[#176b50] text-white' : 'bg-[#eef4f1] text-[#425b52]'}`}
             >
               رمز عبور
             </button>
             <button
               type="button"
               onClick={() => setTab('badge')}
-              className={`rounded-xl py-2 text-[12px] font-bold ${tab === 'badge' ? 'bg-[#176b50] text-white' : 'bg-[#eef4f1] text-[#425b52]'}`}
+              className={`rounded-xl py-2 text-[14px] font-bold ${tab === 'badge' ? 'bg-[#176b50] text-white' : 'bg-[#eef4f1] text-[#425b52]'}`}
             >
               کارت پرسنلی
             </button>
           </div>
 
-          <div className="mb-3 flex items-center justify-between rounded-xl border border-[#d8e4df] bg-[#f7faf8] px-3 py-1.5 text-[11px]">
+          <div className="mb-3 flex items-center justify-between rounded-xl border border-[#d8e4df] bg-[#f7faf8] px-3 py-1.5 text-[13px]">
             <span className="text-[#425b52]">
               دستگاه: <b className="font-mono text-[#17342d]" dir="ltr">{deviceId || 'تنظیم‌نشده'}</b>
             </span>
@@ -92,7 +92,7 @@ function PDALogin() {
           </div>
 
           {showDeviceInput && (
-            <label className="mb-3 block text-[11px] font-bold text-[#425b52]">
+            <label className="mb-3 block text-[13px] font-bold text-[#425b52]">
               کد دستگاه ثبت‌شده
               <input
                 value={deviceId}
@@ -100,7 +100,7 @@ function PDALogin() {
                 required
                 placeholder="مثال: LOCAL-PDA-01"
                 dir="ltr"
-                className="mt-1 h-10 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 font-mono text-[12px]"
+                className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 font-mono text-[14px]"
               />
             </label>
           )}
@@ -109,20 +109,20 @@ function PDALogin() {
 
           {tab === 'password' ? (
             <form onSubmit={submitPassword} className="space-y-3">
-              <input value={username} onChange={(e) => setUsername(e.target.value)} required placeholder="شناسه کاربری" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-4 text-[13px]" />
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="رمز عبور" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-4 text-[13px]" />
+              <input value={username} onChange={(e) => setUsername(e.target.value)} required placeholder="شناسه کاربری" dir="ltr" className="h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-4 text-[15px]" />
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="رمز عبور" dir="ltr" className="h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-4 text-[15px]" />
               <ActionButton type="submit" disabled={busy} fullWidth>{busy ? 'در حال ورود...' : 'ورود به سیستم'}</ActionButton>
-              {showLocalHint && <p className="text-center text-[11px] text-[#718079]">حساب توسعه: operator / operator-demo</p>}
+              {showLocalHint && <p className="text-center text-[13px] text-[#718079]">حساب توسعه: operator / operator-demo</p>}
             </form>
           ) : (
             <form onSubmit={submitBadge} className="space-y-3">
               <ScannerInput label="اسکن کارت پرسنلی" scanner={badgeScanner} required />
-              <input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} required placeholder="PIN شش‌رقمی" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-4 text-[13px]" />
+              <input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} required placeholder="PIN شش‌رقمی" dir="ltr" className="h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-4 text-[15px]" />
               <ActionButton type="submit" disabled={busy} fullWidth>{busy ? 'در حال بررسی...' : 'ورود با کارت و PIN'}</ActionButton>
             </form>
           )}
         </Card>
-        <p className="text-[11px] text-[#5c8d7d]">TStock · نسخه ۳.۲.۱</p>
+        <p className="text-[13px] text-[#5c8d7d]">TStock · نسخه ۳.۲.۱</p>
       </div>
     </div>
   );
@@ -299,12 +299,12 @@ function PDAContent() {
       <div className="flex min-h-[100dvh] items-center justify-center bg-[#f4f7f5] sm:bg-[#0d2b24] sm:p-4" dir="rtl">
         <div className="flex min-h-[100dvh] w-full flex-col overflow-hidden bg-[#f4f7f5] sm:min-h-0 sm:h-[750px] sm:max-w-sm sm:rounded-3xl sm:border sm:border-[#1d4f40] sm:shadow-2xl">
           <div className="shrink-0 bg-[#0f382f] px-5 py-4 text-white">
-            <div className="text-[11px] text-[#adc8bf]">TSTOCK PDA</div>
-            <h1 className="text-[18px] font-extrabold">انتخاب نقش</h1>
+            <div className="text-[13px] text-[#adc8bf]">TSTOCK PDA</div>
+            <h1 className="text-[20px] font-extrabold">انتخاب نقش</h1>
           </div>
           <div className="flex-1 space-y-3 overflow-auto p-4">
             {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
-            <p className="text-[12px] text-[#718079]">نقش خود را برای این شیفت انتخاب کنید:</p>
+            <p className="text-[14px] text-[#718079]">نقش خود را برای این شیفت انتخاب کنید:</p>
             {roles.map((r) => (
               <button
                 key={r}
@@ -320,11 +320,11 @@ function PDAContent() {
                 }}
                 className="w-full rounded-2xl border border-[#dce6e1] bg-white p-4 text-right transition hover:border-[#35a17b]"
               >
-                <div className="text-[14px] font-extrabold text-[#17342d]">{roleLabel(r)}</div>
-                <div className="mt-0.5 font-mono text-[11px] text-[#718079]">{r}</div>
+                <div className="text-[16px] font-extrabold text-[#17342d]">{roleLabel(r)}</div>
+                <div className="mt-0.5 font-mono text-[13px] text-[#718079]">{r}</div>
               </button>
             ))}
-            <button type="button" onClick={logout} className="w-full rounded-xl border border-[#efc4c4] bg-white py-2.5 text-[12px] font-bold text-[#b84242]">
+            <button type="button" onClick={logout} className="w-full rounded-xl border border-[#efc4c4] bg-white py-2.5 text-[14px] font-bold text-[#b84242]">
               خروج
             </button>
           </div>
@@ -421,22 +421,22 @@ function PDAContent() {
         <header className="shrink-0 bg-[#0f382f] px-5 py-4 text-white">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h2 className="text-[18px] font-bold">{pdaScreenHeader[screen].title}</h2>
-              <p className="text-[12px] text-[#adc8bf]">{pdaScreenHeader[screen].subtitle}</p>
+              <h2 className="text-[20px] font-bold">{pdaScreenHeader[screen].title}</h2>
+              <p className="text-[14px] text-[#adc8bf]">{pdaScreenHeader[screen].subtitle}</p>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${online ? 'bg-[#176b50] text-[#c9f7e4]' : 'bg-[#6b2020] text-[#ffdada]'}`}>
+              <span className={`rounded-full px-2 py-0.5 text-[12px] font-bold ${online ? 'bg-[#176b50] text-[#c9f7e4]' : 'bg-[#6b2020] text-[#ffdada]'}`}>
                 {online ? '● آنلاین' : '○ آفلاین'}
               </span>
-              <button type="button" onClick={() => setShowPwdModal(true)} className="rounded-lg bg-[#194f41] px-2 py-1 text-[10px]">رمز</button>
-              <button type="button" onClick={logout} className="rounded-lg bg-[#5b2323] px-2 py-1 text-[10px]">خروج</button>
+              <button type="button" onClick={() => setShowPwdModal(true)} className="rounded-lg bg-[#194f41] px-2 py-1 text-[12px]">رمز</button>
+              <button type="button" onClick={logout} className="rounded-lg bg-[#5b2323] px-2 py-1 text-[12px]">خروج</button>
             </div>
           </div>
         </header>
 
         <main className="flex-1 space-y-3 overflow-auto p-4">
           {loadingData && (
-            <div className="rounded-xl border border-[#d8e4df] bg-white px-3 py-2 text-center text-[11px] font-bold text-[#176b50]">
+            <div className="rounded-xl border border-[#d8e4df] bg-white px-3 py-2 text-center text-[13px] font-bold text-[#176b50]">
               در حال دریافت داده زنده از سرور...
             </div>
           )}
@@ -444,7 +444,7 @@ function PDAContent() {
             <NoticeBanner tone="error" inline>
               <div className="flex items-center justify-between gap-2">
                 <span>خطا در بارگذاری داده از سرور: {loadError}</span>
-                <button type="button" onClick={() => void loadAll()} className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#a43838]">
+                <button type="button" onClick={() => void loadAll()} className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-[13px] font-bold text-[#a43838]">
                   تلاش مجدد
                 </button>
               </div>
@@ -464,13 +464,13 @@ function PDAContent() {
                   <div className="absolute right-2 top-2 h-6 w-6 rounded-tr-lg border-r-4 border-t-4 border-[#176b50]" />
                   <div className="absolute bottom-2 left-2 h-6 w-6 rounded-bl-lg border-b-4 border-l-4 border-[#176b50]" />
                   <div className="absolute bottom-2 right-2 h-6 w-6 rounded-br-lg border-b-4 border-r-4 border-[#176b50]" />
-                  <span className="text-[13px] text-[#adc8bf]">دوربین فعال</span>
+                  <span className="text-[15px] text-[#adc8bf]">دوربین فعال</span>
                 </div>
-                <p className="text-center text-[13px] text-[#718079]">کد QR را جلوی دوربین قرار دهید</p>
+                <p className="text-center text-[15px] text-[#718079]">کد QR را جلوی دوربین قرار دهید</p>
               </Card>
 
               <Card variant="pda" className="p-4">
-                <h4 className="mb-3 text-[14px] font-bold text-[#18302a]">ورود دستی</h4>
+                <h4 className="mb-3 text-[16px] font-bold text-[#18302a]">ورود دستی</h4>
                 <form onSubmit={handleScanLookup} className="space-y-3">
                   <ScannerInput label="شناسه ظرف یا محموله" scanner={scanField} placeholder="مثال: CTR-001" required devSuggestedCode={containers[0]?.code} />
                   <ActionButton type="submit" disabled={busy} fullWidth>تأیید</ActionButton>
@@ -478,14 +478,14 @@ function PDAContent() {
               </Card>
 
               {traceMatch && (
-                <Card variant="pda" className="p-4 text-[12px]">
+                <Card variant="pda" className="p-4 text-[14px]">
                   <div className="flex justify-between">
                     <b>{traceMatch.matchedObject?.code || traceMatch.matchedObject?.id}</b>
                     <StatusBadge text={traceMatch.matchedObject?.type || 'OBJECT'} tone="good" />
                   </div>
                   {traceMatch.matchedObject?.type === 'CONTAINER' && (
                     <div className="mt-3 space-y-2 border-t border-[#edf2ef] pt-2">
-                      <select value={quickMoveZone} onChange={(e) => setQuickMoveZone(e.target.value)} className="h-10 w-full rounded-xl border border-[#cbd9d3] px-2.5 text-[12px]">
+                      <select value={quickMoveZone} onChange={(e) => setQuickMoveZone(e.target.value)} className="h-11 w-full rounded-xl border border-[#cbd9d3] px-2.5 text-[14px]">
                         {zones.map((z) => <option key={z.code} value={z.code}>{z.name || z.code}</option>)}
                       </select>
                       <ActionButton
@@ -511,16 +511,16 @@ function PDAContent() {
 
               {recentScans.length > 0 && (
                 <Card variant="pda" className="p-4">
-                  <h4 className="mb-3 text-[13px] font-bold text-[#18302a]">اسکن‌های اخیر</h4>
+                  <h4 className="mb-3 text-[15px] font-bold text-[#18302a]">اسکن‌های اخیر</h4>
                   <div className="space-y-2">
                     {recentScans.map((item, i) => (
-                      <div key={i} className="flex items-center justify-between border-b border-[#edf2ef] py-2 text-[12px]">
+                      <div key={i} className="flex items-center justify-between border-b border-[#edf2ef] py-2 text-[14px]">
                         <div>
                           <span className="font-mono font-bold text-[#18302a]">{item.id}</span>
-                          <span className="mr-2 text-[11px] text-[#718079]">{item.type}</span>
+                          <span className="mr-2 text-[13px] text-[#718079]">{item.type}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] text-[#718079]">{item.time}</span>
+                          <span className="text-[13px] text-[#718079]">{item.time}</span>
                           <StatusBadge text="OK" tone="good" />
                         </div>
                       </div>
@@ -544,7 +544,7 @@ function PDAContent() {
                     key={id}
                     type="button"
                     onClick={() => setTaskFilter(id)}
-                    className={`rounded-full px-3 py-1.5 text-[11px] ${
+                    className={`rounded-full px-3 py-1.5 text-[13px] ${
                       taskFilter === id ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#718079]'
                     }`}
                   >
@@ -553,13 +553,13 @@ function PDAContent() {
                 ))}
               </div>
               {filteredTasks.length === 0 ? <EmptyState>کاری برای این فیلتر یافت نشد.</EmptyState> : filteredTasks.map((t) => (
-                <Card variant="pda" key={t.id} className="p-4 text-[12px]">
+                <Card variant="pda" key={t.id} className="p-4 text-[14px]">
                   <div className="mb-2 flex items-start justify-between">
-                    <span className="font-mono text-[11px] text-[#718079]">{t.code || t.id}</span>
+                    <span className="font-mono text-[13px] text-[#718079]">{t.code || t.id}</span>
                     <StatusBadge text={statusLabel(t.status)} tone={t.status === 'IN_PROGRESS' ? 'good' : 'warn'} />
                   </div>
-                  <h4 className="mb-1 text-[14px] font-bold text-[#18302a]">{t.title}</h4>
-                  <p className="mb-3 text-[12px] text-[#718079]">زون: {t.zone} · اولویت: {t.priority}</p>
+                  <h4 className="mb-1 text-[16px] font-bold text-[#18302a]">{t.title}</h4>
+                  <p className="mb-3 text-[14px] text-[#718079]">زون: {t.zone} · اولویت: {t.priority}</p>
                   {t.status === 'OPEN' && (
                     <ActionButton fullWidth onClick={async () => { const s = await ensureSession(selectedRole); await mutateOrQueue('شروع کار', 'POST', `/api/tasks/${encodeURIComponent(t.id)}/claim`, { sessionId: s }, 'کار تخصیص یافت.'); }}>
                       شروع کار
@@ -578,17 +578,17 @@ function PDAContent() {
           {screen === 'inventory' && (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
-                <Card className="p-3"><div className="text-[11px] text-[#718079]">کل موجودی</div><b className="font-mono text-[18px] text-[#176b50]">{faKg(totalInvKg)} kg</b></Card>
-                <Card className="p-3"><div className="text-[11px] text-[#718079]">تعداد بچ</div><b className="font-mono text-[18px] text-[#17342d]">{faKg(inventory.length)}</b></Card>
+                <Card className="p-3"><div className="text-[13px] text-[#718079]">کل موجودی</div><b className="font-mono text-[20px] text-[#176b50]">{faKg(totalInvKg)} kg</b></Card>
+                <Card className="p-3"><div className="text-[13px] text-[#718079]">تعداد بچ</div><b className="font-mono text-[20px] text-[#17342d]">{faKg(inventory.length)}</b></Card>
               </div>
-              <input value={invSearch} onChange={(e) => setInvSearch(e.target.value)} placeholder="جستجو در موجودی..." className="h-10 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 text-[12px]" />
+              <input value={invSearch} onChange={(e) => setInvSearch(e.target.value)} placeholder="جستجو در موجودی..." className="h-11 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 text-[14px]" />
               {filteredInv.slice(0, 30).map((b) => (
-                <Card key={b.id} className="p-3 text-[12px]">
+                <Card key={b.id} className="p-3 text-[14px]">
                   <div className="flex justify-between">
                     <b className="font-mono">{b.code}</b>
                     <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
                   </div>
-                  <div className="mt-1 text-[11px] text-[#718079]">{b.product} · گرید {b.grade} · {b.zone}</div>
+                  <div className="mt-1 text-[13px] text-[#718079]">{b.product} · گرید {b.grade} · {b.zone}</div>
                 </Card>
               ))}
             </div>
@@ -597,8 +597,8 @@ function PDAContent() {
           {screen === 'shipping' && (
             <div className="space-y-3">
               <Card className="p-4">
-                <h2 className="mb-2 text-[14px] font-extrabold">اسکن کارتن برای بارگیری</h2>
-                <select value={selectedShipId} onChange={(e) => setSelectedShipId(e.target.value)} className="mb-2 h-10 w-full rounded-xl border border-[#cbd9d3] px-2.5 text-[12px]">
+                <h2 className="mb-2 text-[16px] font-extrabold">اسکن کارتن برای بارگیری</h2>
+                <select value={selectedShipId} onChange={(e) => setSelectedShipId(e.target.value)} className="mb-2 h-11 w-full rounded-xl border border-[#cbd9d3] px-2.5 text-[14px]">
                   {shipments.map((s) => <option key={s.id} value={s.id}>{s.code} ({statusLabel(s.status)})</option>)}
                 </select>
                 <ScannerInput label="QR کارتن / بسته" scanner={cartonScanner} required />
@@ -623,7 +623,7 @@ function PDAContent() {
                 </div>
               </Card>
               {shipments.map((s) => (
-                <Card key={s.id} className="p-3 text-[12px]">
+                <Card key={s.id} className="p-3 text-[14px]">
                   <div className="flex justify-between">
                     <b className="font-mono">{s.code}</b>
                     <StatusBadge text={statusLabel(s.status)} tone="neutral" />
@@ -636,7 +636,7 @@ function PDAContent() {
           {screen === 'consumables' && (
             <div className="space-y-3">
               <Card className="p-4">
-                <h2 className="mb-2 text-[14px] font-extrabold">ثبت ورود قلم مصرفی</h2>
+                <h2 className="mb-2 text-[16px] font-extrabold">ثبت ورود قلم مصرفی</h2>
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();
@@ -652,16 +652,16 @@ function PDAContent() {
                   }}
                   className="space-y-2.5"
                 >
-                  <select value={consId} onChange={(e) => setConsId(e.target.value)} className="h-10 w-full rounded-xl border border-[#cbd9d3] px-2.5 text-[12px]">
+                  <select value={consId} onChange={(e) => setConsId(e.target.value)} className="h-11 w-full rounded-xl border border-[#cbd9d3] px-2.5 text-[14px]">
                     {consumables.map((c) => <option key={c.id} value={c.id}>{c.name} ({faKg(c.quantity ?? 0)})</option>)}
                   </select>
-                  <input type="number" min="1" required value={consQty} onChange={(e) => setConsQty(e.target.value)} placeholder="تعداد" dir="ltr" className="h-10 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
-                  <input value={consSource} onChange={(e) => setConsSource(e.target.value)} required placeholder="منبع تحویل" className="h-10 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
+                  <input type="number" min="1" required value={consQty} onChange={(e) => setConsQty(e.target.value)} placeholder="تعداد" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
+                  <input value={consSource} onChange={(e) => setConsSource(e.target.value)} required placeholder="منبع تحویل" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
                   <ActionButton type="submit" disabled={busy} fullWidth>ثبت رسید</ActionButton>
                 </form>
               </Card>
               {consumables.map((c) => (
-                <Card key={c.id} className="flex items-center justify-between p-3 text-[12px]">
+                <Card key={c.id} className="flex items-center justify-between p-3 text-[14px]">
                   <b>{c.name}</b>
                   <span className="font-mono text-[#176b50]">{faKg(c.quantity ?? 0)} {c.unit}</span>
                 </Card>
@@ -672,7 +672,7 @@ function PDAContent() {
           {screen === 'transfer' && (
             <div className="space-y-3">
               <Card className="p-4">
-                <h2 className="mb-2 text-[14px] font-extrabold">انتقال ظرف بین زون‌ها</h2>
+                <h2 className="mb-2 text-[16px] font-extrabold">انتقال ظرف بین زون‌ها</h2>
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();
@@ -695,15 +695,15 @@ function PDAContent() {
                   className="space-y-2.5"
                 >
                   <ScannerInput label="اسکن QR ظرف" scanner={transferScanner} required devSuggestedCode={containers[0]?.code} />
-                  <select value={transferZone} onChange={(e) => setTransferZone(e.target.value)} className="h-10 w-full rounded-xl border border-[#cbd9d3] px-2.5 text-[12px]">
+                  <select value={transferZone} onChange={(e) => setTransferZone(e.target.value)} className="h-11 w-full rounded-xl border border-[#cbd9d3] px-2.5 text-[14px]">
                     {zones.map((z) => <option key={z.code} value={z.code}>{z.name || z.code}</option>)}
                   </select>
-                  <input value={transferReason} onChange={(e) => setTransferReason(e.target.value)} placeholder="علت انتقال (اختیاری)" className="h-10 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
+                  <input value={transferReason} onChange={(e) => setTransferReason(e.target.value)} placeholder="علت انتقال (اختیاری)" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
                   <ActionButton type="submit" disabled={busy} fullWidth>ثبت انتقال</ActionButton>
                 </form>
               </Card>
               {transfers.slice(0, 5).map((tr) => (
-                <Card key={tr.id} className="p-3 text-[12px]">
+                <Card key={tr.id} className="p-3 text-[14px]">
                   <b className="font-mono">{tr.code || tr.id}</b> · {tr.status}
                 </Card>
               ))}
@@ -712,16 +712,16 @@ function PDAContent() {
 
           {screen === 'queue' && (
             <div className="space-y-3">
-              <Card variant="pda" className="flex items-center justify-between p-3.5 text-[12px]">
+              <Card variant="pda" className="flex items-center justify-between p-3.5 text-[14px]">
                 <div>
-                  <div className="text-[11px] text-[#718079]">وضعیت اتصال</div>
-                  <b className={`text-[14px] ${online ? 'text-[#16825b]' : 'text-[#c64545]'}`}>
+                  <div className="text-[13px] text-[#718079]">وضعیت اتصال</div>
+                  <b className={`text-[16px] ${online ? 'text-[#16825b]' : 'text-[#c64545]'}`}>
                     {online ? 'آنلاین' : 'آفلاین'}
                   </b>
                 </div>
                 <div className="text-center">
-                  <div className="text-[11px] text-[#718079]">رکوردهای در انتظار</div>
-                  <b className="font-mono text-[20px] text-[#18302a]">{faKg(queue.length)}</b>
+                  <div className="text-[13px] text-[#718079]">رکوردهای در انتظار</div>
+                  <b className="font-mono text-[22px] text-[#18302a]">{faKg(queue.length)}</b>
                 </div>
                 <ActionButton
                   disabled={busy || queue.length === 0}
@@ -742,7 +742,7 @@ function PDAContent() {
                 </ActionButton>
               </Card>
               {queue.length === 0 ? <EmptyState>صف آفلاین خالی است.</EmptyState> : queue.map((q) => (
-                <Card variant="pda" key={q.id} className="p-3 text-[12px]">
+                <Card variant="pda" key={q.id} className="p-3 text-[14px]">
                   <div className="flex items-center justify-between gap-2">
                     <b>{q.label}</b>
                     <button
@@ -756,8 +756,8 @@ function PDAContent() {
                       <TrashIcon size={15} />
                     </button>
                   </div>
-                  <div className="mt-1 text-[11px] text-[#718079]">{dtTehran(q.createdAt)}</div>
-                  {q.lastError && <div className="mt-1 text-[11px] text-[#b84242]">{q.lastError}</div>}
+                  <div className="mt-1 text-[13px] text-[#718079]">{dtTehran(q.createdAt)}</div>
+                  {q.lastError && <div className="mt-1 text-[13px] text-[#b84242]">{q.lastError}</div>}
                 </Card>
               ))}
             </div>
@@ -772,8 +772,8 @@ function PDAContent() {
               onClick={() => setScreen(t.id)}
               className={`flex flex-1 flex-col items-center gap-0.5 py-3 transition-colors ${screen === t.id ? 'text-[#176b50]' : 'text-[#718079]'}`}
             >
-              <span className="text-[18px] leading-none">{t.icon}</span>
-              <span className="text-[10px]">{t.label}</span>
+              <span className="text-[20px] leading-none">{t.icon}</span>
+              <span className="text-[12px]">{t.label}</span>
               {screen === t.id && <div className="mt-0.5 h-1 w-1 rounded-full bg-[#176b50]" />}
             </button>
           ))}
@@ -782,12 +782,12 @@ function PDAContent() {
             onClick={() => setScreen('queue')}
             className={`relative flex flex-1 flex-col items-center gap-0.5 py-3 transition-colors ${screen === 'queue' ? 'text-[#176b50]' : 'text-[#718079]'}`}
           >
-            <span className="text-[18px] leading-none">⋯</span>
-            <span className="text-[10px]">صف</span>
+            <span className="text-[20px] leading-none">⋯</span>
+            <span className="text-[12px]">صف</span>
             {screen === 'queue' && <div className="mt-0.5 h-1 w-1 rounded-full bg-[#176b50]" />}
             {queue.length > 0 && (
               <div className="absolute right-3 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#c64545]">
-                <span className="text-[8px] font-extrabold text-white">{queue.length}</span>
+                <span className="text-[10px] font-extrabold text-white">{queue.length}</span>
               </div>
             )}
           </button>
@@ -805,8 +805,8 @@ function PDAContent() {
           }}
           className="space-y-3"
         >
-          <input type="password" value={curPwd} onChange={(e) => setCurPwd(e.target.value)} required placeholder="رمز فعلی" dir="ltr" className="h-10 w-full rounded-xl border border-[#cbd9d3] px-3" />
-          <input type="password" minLength={8} value={newPwd} onChange={(e) => setNewPwd(e.target.value)} required placeholder="رمز جدید" dir="ltr" className="h-10 w-full rounded-xl border border-[#cbd9d3] px-3" />
+          <input type="password" value={curPwd} onChange={(e) => setCurPwd(e.target.value)} required placeholder="رمز فعلی" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3" />
+          <input type="password" minLength={8} value={newPwd} onChange={(e) => setNewPwd(e.target.value)} required placeholder="رمز جدید" dir="ltr" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3" />
           <ActionButton type="submit" fullWidth>تغییر رمز</ActionButton>
         </form>
       </ModalDialog>

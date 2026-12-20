@@ -48,8 +48,8 @@ export function WebReceivingScreen() {
     <div className="space-y-4" dir="rtl">
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-[22px] font-bold text-[#18302a]">دریافت</h2>
-          <p className="text-[13px] text-[#718079]">تعریف محموله ورودی، ثبت و توزین ظروف و تحویل به سردخانه</p>
+          <h2 className="text-[24px] font-bold text-[#18302a]">دریافت</h2>
+          <p className="text-[15px] text-[#718079]">تعریف محموله ورودی، ثبت و توزین ظروف و تحویل به سردخانه</p>
         </div>
         <div className="flex items-center gap-2">
           <StatusBadge text="سایت ایران" tone="good" />
@@ -73,7 +73,7 @@ export function WebReceivingScreen() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf2ef] px-4 py-2">
           <div className="flex items-center gap-2">
             <span className="grid h-6 w-6 place-items-center rounded-full bg-[#e1f2eb] text-[#176b50]">↟</span>
-            <h3 className="text-[14px] font-bold text-[#18302a]">تحویل‌های اخیر ({faKg(filtered.length)})</h3>
+            <h3 className="text-[16px] font-bold text-[#18302a]">تحویل‌های اخیر ({faKg(filtered.length)})</h3>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {(['ALL', 'OPEN', 'COMPLETED', 'CANCELLED'] as const).map((f) => (
@@ -81,7 +81,7 @@ export function WebReceivingScreen() {
                 key={f}
                 type="button"
                 onClick={() => setFilter(f)}
-                className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                className={`rounded-full px-3 py-1 text-[13px] font-bold ${
                   filter === f ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#425b52]'
                 }`}
               >
@@ -96,7 +96,7 @@ export function WebReceivingScreen() {
           </div>
         ) : (
           <div>
-            <div className="grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] gap-3 bg-[#fbfdfc] px-4 py-1.5 text-[10px] font-bold text-[#718079]">
+            <div className="grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] gap-3 bg-[#fbfdfc] px-4 py-1.5 text-[12px] font-bold text-[#718079]">
               <span>کد</span>
               <span>بچ تجمیعی</span>
               <span>تأمین‌کننده</span>
@@ -108,11 +108,11 @@ export function WebReceivingScreen() {
             {filtered.map((d) => (
               <div
                 key={d.id}
-                className="grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] items-center gap-3 border-t border-[#e8efeb] px-4 py-1.5 text-[11px]"
+                className="grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] items-center gap-3 border-t border-[#e8efeb] px-4 py-1.5 text-[13px]"
               >
                 <div>
                   <b className="block font-mono text-[#17342d]">{d.code}</b>
-                  <small className="text-[10px] text-[#718079]">{dtTehran(d.startedAt)}</small>
+                  <small className="text-[12px] text-[#718079]">{dtTehran(d.startedAt)}</small>
                 </div>
                 <b className="font-mono text-[#365c4f]">{d.batchCode || d.rootBatchCode || '—'}</b>
                 <span>{d.supplierName || d.supplierCode || '—'}</span>
@@ -129,7 +129,7 @@ export function WebReceivingScreen() {
                     <button
                       type="button"
                       onClick={() => { setEditDeliveryId(d.id); setShowStation(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                      className="rounded-lg bg-[#176b50] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#14573f]"
+                      className="rounded-lg bg-[#176b50] px-2.5 py-1.5 text-[13px] font-bold text-white hover:bg-[#14573f]"
                     >
                       اصلاح محموله
                     </button>
@@ -137,7 +137,7 @@ export function WebReceivingScreen() {
                   <button
                     type="button"
                     onClick={async () => setScorecard(await api.deliveryFulfillment(d.id).catch(() => null))}
-                    className="rounded-lg border border-[#cbd8d2] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#174237] hover:bg-[#eff8f5]"
+                    className="rounded-lg border border-[#cbd8d2] bg-white px-2.5 py-1.5 text-[13px] font-bold text-[#174237] hover:bg-[#eff8f5]"
                   >
                     کارنامه تطابق
                   </button>
@@ -150,7 +150,7 @@ export function WebReceivingScreen() {
 
       <ModalDialog open={Boolean(scorecard)} title="کارنامه تطابق تحویل" onClose={() => setScorecard(null)}>
         {scorecard && (
-          <div className="space-y-2 text-[13px]">
+          <div className="space-y-2 text-[15px]">
             <div>دریافت‌شده: <b className="font-mono">{faKg(scorecard.receivedTotalKg)} kg</b></div>
             {scorecard.expectedTotalKg != null && (
               <div>مورد انتظار: <b className="font-mono">{faKg(scorecard.expectedTotalKg)} kg</b> ({scorecard.receivingFulfillmentPercent ?? '—'}%)</div>
@@ -268,8 +268,8 @@ export function WebInventoryScreen() {
     <div className="space-y-4" dir="rtl">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-[22px] font-bold text-[#18302a]">موجودی و رهگیری</h2>
-          <p className="text-[13px] text-[#718079]">نمای سلسله‌مراتبی بچ، ظروف و وضعیت نگهداری در سردخانه</p>
+          <h2 className="text-[24px] font-bold text-[#18302a]">موجودی و رهگیری</h2>
+          <p className="text-[15px] text-[#718079]">نمای سلسله‌مراتبی بچ، ظروف و وضعیت نگهداری در سردخانه</p>
         </div>
         <StatusBadge text="داده زنده سرور" tone="good" />
       </div>
@@ -288,7 +288,7 @@ export function WebInventoryScreen() {
             <button
               type="button"
               onClick={() => setViewMode('batches')}
-              className={`h-9 rounded-lg px-4 text-[12px] font-bold ${
+              className={`h-10 rounded-lg px-4 text-[14px] font-bold ${
                 viewMode === 'batches' ? 'bg-[#176b50] text-white' : 'bg-[#edf2ef] text-[#425b52]'
               }`}
             >
@@ -297,7 +297,7 @@ export function WebInventoryScreen() {
             <button
               type="button"
               onClick={() => setViewMode('containers')}
-              className={`h-9 rounded-lg px-4 text-[12px] font-bold ${
+              className={`h-10 rounded-lg px-4 text-[14px] font-bold ${
                 viewMode === 'containers' ? 'bg-[#176b50] text-white' : 'bg-[#edf2ef] text-[#425b52]'
               }`}
             >
@@ -309,12 +309,12 @@ export function WebInventoryScreen() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="جستجوی بچ، QR، محصول یا گرید..."
-              className="h-10 rounded-xl border border-[#cbd9d3] px-3 text-[12px]"
+              className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]"
             />
             <select
               value={zoneFilter}
               onChange={(e) => setZoneFilter(e.target.value)}
-              className="h-10 rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[12px]"
+              className="h-11 rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[14px]"
             >
               <option value="">همه زون‌ها</option>
               {zones.map((z) => <option key={z.code} value={z.code}>{z.name || z.code}</option>)}
@@ -334,7 +334,7 @@ export function WebInventoryScreen() {
                 key={key}
                 type="button"
                 onClick={() => setQuickFilter(key)}
-                className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                className={`rounded-full px-3 py-1 text-[13px] font-bold ${
                   quickFilter === key ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#425b52]'
                 }`}
               >
@@ -362,7 +362,7 @@ export function WebInventoryScreen() {
           <EmptyState>ظرفی با این شرایط یافت نشد.</EmptyState>
         ) : (
           <div className="max-h-[420px] overflow-auto">
-            <div className="grid grid-cols-[1fr_1fr_.8fr_.8fr_1fr_.8fr] gap-2 bg-[#f7faf8] px-3 py-2 text-[11px] font-bold text-[#718079]">
+            <div className="grid grid-cols-[1fr_1fr_.8fr_.8fr_1fr_.8fr] gap-2 bg-[#f7faf8] px-3 py-2 text-[13px] font-bold text-[#718079]">
               <span>کد ظرف</span>
               <span>نوع</span>
               <span>وزن خالی</span>
@@ -371,7 +371,7 @@ export function WebInventoryScreen() {
               <span>وضعیت</span>
             </div>
             {filteredContainers.map((c) => (
-              <div key={c.id || c.code} className="grid grid-cols-[1fr_1fr_.8fr_.8fr_1fr_.8fr] items-center gap-2 border-t border-[#edf2ef] px-3 py-2.5 text-[12px]">
+              <div key={c.id || c.code} className="grid grid-cols-[1fr_1fr_.8fr_.8fr_1fr_.8fr] items-center gap-2 border-t border-[#edf2ef] px-3 py-2.5 text-[14px]">
                 <b className="font-mono text-[#17342d]">{c.code}</b>
                 <span>{c.type || 'سبد'}</span>
                 <span className="font-mono">{c.tareKg != null ? `${faKg(c.tareKg)} kg` : '—'}</span>
@@ -389,13 +389,13 @@ export function WebInventoryScreen() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
-          <h3 className="mb-3 text-[15px] font-extrabold text-[#17342d]">درخواست تعدیل موجودی</h3>
+          <h3 className="mb-3 text-[17px] font-extrabold text-[#17342d]">درخواست تعدیل موجودی</h3>
           <form onSubmit={handleRequestAdj} className="space-y-3">
             <select
               value={adjBatchId}
               onChange={(e) => setAdjBatchId(e.target.value)}
               required
-              className="h-10 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[12px]"
+              className="h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[14px]"
             >
               <option value="">انتخاب بچ...</option>
               {inventory.map((b) => (
@@ -403,7 +403,7 @@ export function WebInventoryScreen() {
               ))}
             </select>
             <div className="grid grid-cols-2 gap-2">
-              <select value={adjType} onChange={(e) => setAdjType(e.target.value)} className="h-10 rounded-xl border border-[#cbd9d3] px-3 text-[12px]">
+              <select value={adjType} onChange={(e) => setAdjType(e.target.value)} className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
                 <option value="COUNT_CORRECTION">اصلاح شمارش</option>
                 <option value="SPOILAGE">ضایعات</option>
                 <option value="LOCATION_CORRECTION">اصلاح مکان</option>
@@ -415,7 +415,7 @@ export function WebInventoryScreen() {
                 onChange={(e) => setAdjDelta(e.target.value)}
                 placeholder="تغییر وزن (kg)"
                 dir="ltr"
-                className="h-10 rounded-xl border border-[#cbd9d3] px-3 text-[12px]"
+                className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]"
               />
             </div>
             <input
@@ -423,25 +423,25 @@ export function WebInventoryScreen() {
               onChange={(e) => setAdjReason(e.target.value)}
               required
               placeholder="دلیل تعدیل"
-              className="h-10 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]"
+              className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[14px]"
             />
             <ActionButton type="submit" disabled={busy} fullWidth>ثبت درخواست تعدیل</ActionButton>
           </form>
         </Card>
 
         <Card className="p-5">
-          <h3 className="mb-3 text-[15px] font-extrabold text-[#17342d]">درخواست‌های تعدیل ({faKg(adjustments.length)})</h3>
+          <h3 className="mb-3 text-[17px] font-extrabold text-[#17342d]">درخواست‌های تعدیل ({faKg(adjustments.length)})</h3>
           {adjustments.length === 0 ? (
             <EmptyState>درخواستی ثبت نشده است.</EmptyState>
           ) : (
             <div className="max-h-[260px] space-y-2 overflow-auto">
               {adjustments.map((a) => (
-                <div key={a.id} className="rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3 text-[12px]">
+                <div key={a.id} className="rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3 text-[14px]">
                   <div className="flex items-center justify-between">
                     <b>{a.adjustmentType} · <span className="font-mono">{faKg(a.deltaKg)} kg</span></b>
                     <StatusBadge text={statusLabel(a.status)} tone={a.status === 'APPROVED' ? 'good' : a.status === 'REJECTED' ? 'bad' : 'warn'} />
                   </div>
-                  <p className="mt-1 text-[11px] text-[#5c726b]">{a.reason}</p>
+                  <p className="mt-1 text-[13px] text-[#5c726b]">{a.reason}</p>
                   {a.status === 'PENDING' && (
                     <div className="mt-2 flex gap-2">
                       <ActionButton onClick={async () => { await api.approveInventoryAdjustment(a.id); await load(); }}>تأیید</ActionButton>
@@ -533,29 +533,29 @@ export function WebInventoryMovementScreen() {
     <div className="grid gap-4 lg:grid-cols-2" dir="rtl">
       {notice && <div className="lg:col-span-2"><NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner></div>}
       <Card className="p-5">
-        <h2 className="mb-3 text-[16px] font-extrabold text-[#17342d]">انتقال ظرف بین زون‌ها</h2>
+        <h2 className="mb-3 text-[18px] font-extrabold text-[#17342d]">انتقال ظرف بین زون‌ها</h2>
         <form onSubmit={handleMove} className="space-y-3">
-          <select value={containerId} onChange={(e) => setContainerId(e.target.value)} className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]">
+          <select value={containerId} onChange={(e) => setContainerId(e.target.value)} className="h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
             {containers.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.zone} ({statusLabel(c.status)})</option>)}
           </select>
-          <select value={targetZone} onChange={(e) => setTargetZone(e.target.value)} className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]">
+          <select value={targetZone} onChange={(e) => setTargetZone(e.target.value)} className="h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
             {zones.map((z) => <option key={z.code} value={z.code}>{z.name || z.code}</option>)}
           </select>
-          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="علت انتقال" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
+          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="علت انتقال" className="h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
           <ActionButton type="submit" disabled={busy} fullWidth>ثبت انتقال ظرف</ActionButton>
         </form>
       </Card>
 
       <Card className="p-5">
-        <h2 className="mb-3 text-[16px] font-extrabold text-[#b84242]">جابجایی استثنایی / اضطراری</h2>
+        <h2 className="mb-3 text-[18px] font-extrabold text-[#b84242]">جابجایی استثنایی / اضطراری</h2>
         <form onSubmit={handleEmergency} className="space-y-3">
-          <select value={emEntityId} onChange={(e) => setEmEntityId(e.target.value)} className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]">
+          <select value={emEntityId} onChange={(e) => setEmEntityId(e.target.value)} className="h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
             {inventory.map((b) => <option key={b.id} value={b.id}>{b.code} · {b.zone} · {faKg(b.weightKg)} kg</option>)}
           </select>
-          <select value={emZone} onChange={(e) => setEmZone(e.target.value)} className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]">
+          <select value={emZone} onChange={(e) => setEmZone(e.target.value)} className="h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
             {zones.map((z) => <option key={z.code} value={z.code}>{z.name || z.code}</option>)}
           </select>
-          <input value={emReason} onChange={(e) => setEmReason(e.target.value)} required placeholder="دلیل الزامی جابجایی اضطراری" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
+          <input value={emReason} onChange={(e) => setEmReason(e.target.value)} required placeholder="دلیل الزامی جابجایی اضطراری" className="h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
           <ActionButton danger type="submit" disabled={busy} fullWidth>اجرای جابجایی اضطراری</ActionButton>
         </form>
       </Card>
@@ -610,8 +610,8 @@ export function WebProductionScreen() {
     <div className="space-y-4" dir="rtl">
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-[22px] font-bold text-[#18302a]">تولید</h2>
-          <p className="text-[13px] text-[#718079]">عملیات خط تولید، شست‌وشو، اسلایس و چرخه‌های دستگاه</p>
+          <h2 className="text-[24px] font-bold text-[#18302a]">تولید</h2>
+          <p className="text-[15px] text-[#718079]">عملیات خط تولید، شست‌وشو، اسلایس و چرخه‌های دستگاه</p>
         </div>
         <StatusBadge text="سایت ایران" tone="good" />
       </div>
@@ -622,7 +622,7 @@ export function WebProductionScreen() {
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-colors ${
+            className={`rounded-full px-3.5 py-1.5 text-[14px] font-bold transition-colors ${
               tab === id ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#718079] hover:bg-[#d0e0da]'
             }`}
           >
@@ -643,9 +643,9 @@ export function WebProductionScreen() {
           ].map((group) => (
             <section key={group.title}>
               <div className="mb-2.5 flex items-center gap-3">
-                <b className="whitespace-nowrap text-[13px] text-[#18302a]">● {group.title}</b>
+                <b className="whitespace-nowrap text-[15px] text-[#18302a]">● {group.title}</b>
                 <span className="h-px flex-1 bg-[#d8e4df]" />
-                <small className="text-[11px] text-[#718079]">{group.hint}</small>
+                <small className="text-[13px] text-[#718079]">{group.hint}</small>
               </div>
               <div className={`grid gap-4 ${group.items.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
                 {group.items.map(([id, label, icon]) => (
@@ -656,7 +656,7 @@ export function WebProductionScreen() {
                     className="cursor-pointer rounded-2xl border border-[#d8e4df] bg-white p-4 shadow-sm transition hover:border-[#176b50]"
                   >
                     <span
-                      className={`block rounded-xl px-4 py-3 text-[14px] font-extrabold text-white ${
+                      className={`block rounded-xl px-4 py-3 text-[16px] font-extrabold text-white ${
                         id === 'overview' ? 'bg-[#17332d]' : 'bg-[#115d49]'
                       }`}
                     >
@@ -679,10 +679,10 @@ export function WebProductionScreen() {
       {tab === 'results' && (
         <Card className="overflow-hidden">
           <div className="border-b border-[#edf2ef] p-4">
-            <h3 className="text-[15px] font-bold text-[#18302a]">وضعیت زنده بچ‌های خط تولید ({faKg(liveBatches.length)})</h3>
+            <h3 className="text-[17px] font-bold text-[#18302a]">وضعیت زنده بچ‌های خط تولید ({faKg(liveBatches.length)})</h3>
           </div>
           {liveBatches.length === 0 ? (
-            <div className="p-6 text-center text-[12px] text-[#718079]">بچی در خط تولید ثبت نشده است.</div>
+            <div className="p-6 text-center text-[14px] text-[#718079]">بچی در خط تولید ثبت نشده است.</div>
           ) : (
             <div>
               <TableHeader cols={['وضعیت', 'زون', 'وزن', 'محصول / گرید', 'کد بچ']} />
@@ -804,20 +804,20 @@ export function WebShipmentsScreen() {
       <ShippingStation />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
-          <h3 className="mb-3 text-[15px] font-extrabold text-[#18302a]">ثبت مشتری جدید ({faKg(customers.length)})</h3>
+          <h3 className="mb-3 text-[17px] font-extrabold text-[#18302a]">ثبت مشتری جدید ({faKg(customers.length)})</h3>
           <form onSubmit={handleCreateCustomer} className="flex flex-wrap gap-2">
-            <input value={custCode} onChange={(e) => setCustCode(e.target.value)} required placeholder="کد مشتری" dir="ltr" className="h-10 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
-            <input value={custName} onChange={(e) => setCustName(e.target.value)} required placeholder="نام مشتری" className="h-10 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
+            <input value={custCode} onChange={(e) => setCustCode(e.target.value)} required placeholder="کد مشتری" dir="ltr" className="h-11 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
+            <input value={custName} onChange={(e) => setCustName(e.target.value)} required placeholder="نام مشتری" className="h-11 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
             <ActionButton type="submit" disabled={busy}>ثبت مشتری</ActionButton>
           </form>
         </Card>
         <Card className="p-5">
-          <h3 className="mb-3 text-[15px] font-extrabold text-[#18302a]">ثبت سفارش فروش ({faKg(salesOrders.length)})</h3>
+          <h3 className="mb-3 text-[17px] font-extrabold text-[#18302a]">ثبت سفارش فروش ({faKg(salesOrders.length)})</h3>
           <form onSubmit={handleCreateOrder} className="flex flex-wrap gap-2">
-            <select value={orderCustId} onChange={(e) => setOrderCustId(e.target.value)} className="h-10 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[12px]">
+            <select value={orderCustId} onChange={(e) => setOrderCustId(e.target.value)} className="h-11 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
               {customers.map((c) => <option key={c.id} value={c.id}>{c.name || c.code}</option>)}
             </select>
-            <input value={orderRef} onChange={(e) => setOrderRef(e.target.value)} placeholder="شماره مرجع (اختیاری)" className="h-10 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
+            <input value={orderRef} onChange={(e) => setOrderRef(e.target.value)} placeholder="شماره مرجع (اختیاری)" className="h-11 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
             <ActionButton type="submit" disabled={busy}>ثبت سفارش</ActionButton>
           </form>
         </Card>

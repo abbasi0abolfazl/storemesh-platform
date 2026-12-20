@@ -794,7 +794,7 @@ export function ReceivingStation({
   };
 
   if (loading) {
-    return <div className="p-8 text-center text-[13px] text-[#718079]">در حال بارگذاری داده‌های دریافت از سرور...</div>;
+    return <div className="p-8 text-center text-[15px] text-[#718079]">در حال بارگذاری داده‌های دریافت از سرور...</div>;
   }
 
   return (
@@ -811,15 +811,15 @@ export function ReceivingStation({
       {completedDelivery && (stage === 'done' || completedDelivery.coldStorageMovedAt) ? (
         <Card className={terminalMode ? 'p-3' : 'p-6'}>
           <div className={terminalMode ? 'flex items-center justify-center gap-3' : 'text-center'}>
-            <div className={`${terminalMode ? 'h-11 w-11 text-[22px]' : 'mx-auto mb-3 h-14 w-14 text-[28px]'} flex shrink-0 items-center justify-center rounded-full bg-[#176b50] text-white`}>
+            <div className={`${terminalMode ? 'h-12 w-11 text-[24px]' : 'mx-auto mb-3 h-[60px] w-14 text-[30px]'} flex shrink-0 items-center justify-center rounded-full bg-[#176b50] text-white`}>
               ✓
             </div>
             <div className={terminalMode ? 'text-right' : 'text-center'}>
-              <h2 className={`font-extrabold text-[#18302a] ${terminalMode ? 'text-[18px]' : 'text-[22px]'}`}>
+              <h2 className={`font-extrabold text-[#18302a] ${terminalMode ? 'text-[20px]' : 'text-[24px]'}`}>
                 دریافت و انتقال کامل شد
               </h2>
               {!terminalMode && (
-                <p className="mt-1 text-[12px] text-[#718079]">
+                <p className="mt-1 text-[14px] text-[#718079]">
                   محموله {completedDelivery.code} به مقصد «{zones.find((z) => z.code === (completedDelivery.coldStorageZone || coldDestination))?.name || completedDelivery.coldStorageZone || coldDestination}» تحویل و در سیستم ثبت شد.
                 </p>
               )}
@@ -828,22 +828,22 @@ export function ReceivingStation({
 
           <div className={`grid grid-cols-3 gap-2 ${terminalMode ? 'my-3' : 'my-5'}`}>
             <div className="rounded-xl bg-[#f1f6f3] p-2.5 text-center">
-              <small className="block text-[10px] text-[#718079]">تعداد ظروف</small>
-              <b className="text-[13px] text-[#18302a]">{faKg(deliveryBaskets.length)}</b>
+              <small className="block text-[12px] text-[#718079]">تعداد ظروف</small>
+              <b className="text-[15px] text-[#18302a]">{faKg(deliveryBaskets.length)}</b>
             </div>
             <div className="rounded-xl bg-[#f1f6f3] p-2.5 text-center">
-              <small className="block text-[10px] text-[#718079]">روش انتقال</small>
-              <b className="text-[13px] text-[#18302a]">کل بچ یکجا</b>
+              <small className="block text-[12px] text-[#718079]">روش انتقال</small>
+              <b className="text-[15px] text-[#18302a]">کل بچ یکجا</b>
             </div>
             <div className="rounded-xl bg-[#f1f6f3] p-2.5 text-center">
-              <small className="block text-[10px] text-[#718079]">موقعیت فعلی</small>
-              <b className="text-[13px] text-[#176b50]">
+              <small className="block text-[12px] text-[#718079]">موقعیت فعلی</small>
+              <b className="text-[15px] text-[#176b50]">
                 {zones.find((z) => z.code === (completedDelivery.coldStorageZone || coldDestination))?.name || completedDelivery.coldStorageZone || coldDestination}
               </b>
             </div>
           </div>
 
-          <div className="mb-4 grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-xl border border-[#e2eae6] bg-white p-3 text-right text-[12px]">
+          <div className="mb-4 grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-xl border border-[#e2eae6] bg-white p-3 text-right text-[14px]">
             <div><small className="text-[#718079]">تأمین‌کننده: </small><b>{completedDelivery.supplierName || completedDelivery.supplierCode}</b></div>
             <div><small className="text-[#718079]">کد تحویل: </small><b className="font-mono">{completedDelivery.code}</b></div>
             <div><small className="text-[#718079]">دریافت نهایی: </small><b className="font-mono text-[#176b50]">{faKg(completedDelivery.receivedTotalKg)} kg</b></div>
@@ -852,11 +852,11 @@ export function ReceivingStation({
 
           {deliveryBaskets.length > 0 && (
             <div className="mb-4 flex flex-wrap items-center gap-1.5 text-right">
-              <span className="py-1 text-[11px] font-bold text-[#718079]">سبدها:</span>
+              <span className="py-1 text-[13px] font-bold text-[#718079]">سبدها:</span>
               {deliveryBaskets.map((b) => {
                 const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || b.code;
                 return (
-                  <span key={b.id} className="rounded-full bg-[#eef5f1] px-2.5 py-1 text-[10px]">
+                  <span key={b.id} className="rounded-full bg-[#eef5f1] px-2.5 py-1 text-[12px]">
                     <b className="font-mono">{containerCode}</b> · {faKg(b.weightKg)} kg
                   </span>
                 );
@@ -891,20 +891,20 @@ export function ReceivingStation({
         <Card className={terminalMode ? 'p-4' : 'p-5'}>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h3 className="text-[16px] font-extrabold text-[#18302a]">۴. محل فیزیکی و تحویل محموله</h3>
-              <p className="mt-0.5 text-[11px] text-[#718079]">
+              <h3 className="text-[18px] font-extrabold text-[#18302a]">۴. محل فیزیکی و تحویل محموله</h3>
+              <p className="mt-0.5 text-[13px] text-[#718079]">
                 {(completedDelivery || activeDelivery)?.code} · {(completedDelivery || activeDelivery)?.supplierName || (completedDelivery || activeDelivery)?.supplierCode}
               </p>
             </div>
             <StatusBadge text={`${faKg(deliveryBaskets.length)} ظرف آماده تحویل`} tone="good" />
           </div>
 
-          <label className="mt-4 block text-[11px] font-bold text-[#3a554c]">
+          <label className="mt-4 block text-[13px] font-bold text-[#3a554c]">
             محل فیزیکی نگهداری
             <select
               value={coldDestination}
               onChange={(e) => setColdDestination(e.target.value)}
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#d9e3de] bg-white px-3 text-[12px] text-[#18302a] outline-none focus:border-[#176b50]"
+              className="mt-1.5 h-12 w-full rounded-xl border border-[#d9e3de] bg-white px-3 text-[14px] text-[#18302a] outline-none focus:border-[#176b50]"
             >
               {zones.filter((z) => z.code !== 'RECEIVING').map((z) => (
                 <option key={z.code} value={z.code}>{z.name || z.code}</option>
@@ -919,8 +919,8 @@ export function ReceivingStation({
               onClick={() => setMoveMode('batch')}
               className={`rounded-xl border-2 p-3.5 text-right ${moveMode === 'batch' ? 'border-[#176b50] bg-[#eaf6f0]' : 'border-[#d8e4df] bg-white'}`}
             >
-              <b className="block text-[12px] text-[#18302a]">انتقال کل بچ یکجا</b>
-              <small className="text-[10px] text-[#5c726b]">ثبت قطعی در سردخانه مقصد</small>
+              <b className="block text-[14px] text-[#18302a]">انتقال کل بچ یکجا</b>
+              <small className="text-[12px] text-[#5c726b]">ثبت قطعی در سردخانه مقصد</small>
             </button>
             <button
               type="button"
@@ -928,14 +928,14 @@ export function ReceivingStation({
               title="انتقال تک‌تک سبدها هنوز به API سردخانه متصل نشده است (TD-UI-01)"
               className="cursor-not-allowed rounded-xl border-2 border-[#e3ece8] bg-[#f8fbf9] p-3.5 text-right opacity-60"
             >
-              <b className="block text-[12px] text-[#5c726b]">اسکن تک‌تک در همین صفحه</b>
-              <small className="text-[10px] text-[#87968f]">هنوز آماده نیست (خارج از API فعلی)</small>
+              <b className="block text-[14px] text-[#5c726b]">اسکن تک‌تک در همین صفحه</b>
+              <small className="text-[12px] text-[#87968f]">هنوز آماده نیست (خارج از API فعلی)</small>
             </button>
           </div>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
             <label
-              className={`flex h-11 cursor-pointer items-center gap-2 rounded-lg border-2 px-4 text-[12px] ${
+              className={`flex h-12 cursor-pointer items-center gap-2 rounded-lg border-2 px-4 text-[14px] ${
                 coldRoomOn ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-[#f8fbfa] text-[#5c726b]'
               }`}
             >
@@ -957,7 +957,7 @@ export function ReceivingStation({
                     setStage('done');
                   }
                 }}
-                className="h-11 rounded-lg border border-[#d8e4df] bg-white px-4 text-[11px] font-bold text-[#425b52]"
+                className="h-12 rounded-lg border border-[#d8e4df] bg-white px-4 text-[13px] font-bold text-[#425b52]"
               >
                 بازگشت
               </button>
@@ -969,11 +969,11 @@ export function ReceivingStation({
 
           {completedDelivery && deliveryBaskets.length > 0 && (
             <div className="mt-4 space-y-2 border-t border-[#edf2ef] pt-3">
-              <h4 className="text-[12px] font-extrabold text-[#17342d]">سبدهای این تحویل ({faKg(deliveryBaskets.length)})</h4>
+              <h4 className="text-[14px] font-extrabold text-[#17342d]">سبدهای این تحویل ({faKg(deliveryBaskets.length)})</h4>
               {deliveryBaskets.map((b) => {
                 const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || '—';
                 return (
-                  <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] px-3 py-2 text-[11px]">
+                  <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] px-3 py-2 text-[13px]">
                     <div>
                       <b className="font-mono text-[#17342d]">{b.rootBatchCode || b.code}</b>
                       <span className="mx-2 text-[#718079]">ظرف: {containerCode}</span>
@@ -991,7 +991,7 @@ export function ReceivingStation({
                             setSize(b.size || size);
                             setPostConfirmManualKg(String(b.weightKg || ''));
                           }}
-                          className="rounded border border-[#cbd8d2] bg-white px-2 py-0.5 text-[10px] font-bold text-[#176b50]"
+                          className="rounded border border-[#cbd8d2] bg-white px-2 py-0.5 text-[12px] font-bold text-[#176b50]"
                         >
                           اصلاح
                         </button>
@@ -1000,7 +1000,7 @@ export function ReceivingStation({
                         <button
                           type="button"
                           onClick={() => { setOverrideDest('WASHING'); setOverrideBasket(b); }}
-                          className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-0.5 text-[10px] font-bold text-[#8a5d0c]"
+                          className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-0.5 text-[12px] font-bold text-[#8a5d0c]"
                         >
                           تصمیم استثنایی
                         </button>
@@ -1146,20 +1146,20 @@ export function ReceivingStation({
 
           {!terminalMode && completedDeliveries.length > 0 && (
             <Card className="p-4">
-              <h3 className="text-[14px] font-extrabold text-[#17342d]">تحویل‌های تکمیل‌شده اخیر</h3>
+              <h3 className="text-[16px] font-extrabold text-[#17342d]">تحویل‌های تکمیل‌شده اخیر</h3>
               <div className="mt-2.5 space-y-2">
                 {completedDeliveries.slice(0, 7).map((d) => (
-                  <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-2.5 text-[12px]">
+                  <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-2.5 text-[14px]">
                     <div>
                       <b className="font-mono text-[#17342d]">{d.code}</b>
                       <span className="mx-2 text-[#5c726b]">{d.supplierName || d.supplierCode}</span>
                       <span className="font-mono text-[#176b50]">{faKg(d.receivedTotalKg)} kg</span>
-                      {d.coldStorageMovedAt && <span className="mr-2 text-[11px] text-[#148057]">✓ سردخانه</span>}
+                      {d.coldStorageMovedAt && <span className="mr-2 text-[13px] text-[#148057]">✓ سردخانه</span>}
                     </div>
                     <button
                       type="button"
                       onClick={() => handleInspectCompleted(d)}
-                      className="rounded-lg border border-[#cbd8d2] bg-white px-2.5 py-1 text-[11px] font-bold text-[#174237] hover:bg-[#f4f8f6]"
+                      className="rounded-lg border border-[#cbd8d2] bg-white px-2.5 py-1 text-[13px] font-bold text-[#174237] hover:bg-[#f4f8f6]"
                     >
                       مشاهده / اصلاح پس از تأیید / انتقال سردخانه
                     </button>
@@ -1175,45 +1175,45 @@ export function ReceivingStation({
           <Card className={terminalMode ? 'p-3' : 'p-5'}>
             <form onSubmit={handleReceiveOrUpdateBasket} className="mt-4 space-y-3">
               <div className="relative flex items-center justify-center">
-                <span className="absolute left-0 rounded-full bg-[#dff3e9] px-2.5 py-1 text-[11px] font-bold text-[#176b50]">
+                <span className="absolute left-0 rounded-full bg-[#dff3e9] px-2.5 py-1 text-[13px] font-bold text-[#176b50]">
                   {faKg(deliveryBaskets.length + 1)} / {faKg(expectedContainerCount)}
                 </span>
-                <span className="rounded-xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] px-6 py-2.5 text-[13px] font-extrabold text-[#18302a]">
+                <span className="rounded-xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] px-6 py-2.5 text-[15px] font-extrabold text-[#18302a]">
                   با اسکنر سخت‌افزاری سبد را اسکن کنید
                 </span>
               </div>
 
               <div className="grid grid-cols-3 gap-2">
-                <label className="text-[11px] font-bold text-[#425b52]">
+                <label className="text-[13px] font-bold text-[#425b52]">
                   محصول
                   <select
                     value={product}
                     onChange={(e) => setProduct(e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[12px]"
+                    className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
                   >
                     {products.map((p) => (
                       <option key={p.code} value={p.code}>{p.name || p.code}</option>
                     ))}
                   </select>
                 </label>
-                <label className="text-[11px] font-bold text-[#425b52]">
+                <label className="text-[13px] font-bold text-[#425b52]">
                   گرید
                   <select
                     value={grade}
                     onChange={(e) => setGrade(e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[12px]"
+                    className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
                   >
                     {grades.map((g) => (
                       <option key={g.code} value={g.code}>{g.name || g.code}</option>
                     ))}
                   </select>
                 </label>
-                <label className="text-[11px] font-bold text-[#425b52]">
+                <label className="text-[13px] font-bold text-[#425b52]">
                   اندازه
                   <select
                     value={size}
                     onChange={(e) => setSize(e.target.value)}
-                    className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[12px]"
+                    className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
                   >
                     {sizes.map((s) => (
                       <option key={s.code} value={s.code}>{s.name || s.code}</option>
@@ -1236,7 +1236,7 @@ export function ReceivingStation({
                       setSingleUseType((prev) => (names.includes(prev) ? prev : names[0]));
                     }
                   }}
-                  className="h-11 rounded-xl border border-[#176b50] bg-white px-4 text-[12px] font-bold text-[#176b50] hover:bg-[#eff8f5]"
+                  className="h-12 rounded-xl border border-[#176b50] bg-white px-4 text-[14px] font-bold text-[#176b50] hover:bg-[#eff8f5]"
                 >
                   ظرف یک‌بارمصرف
                 </button>
@@ -1247,7 +1247,7 @@ export function ReceivingStation({
                     setViewingDeliveryStep(true);
                     setStage('setup');
                   }}
-                  className="h-11 rounded-xl border border-[#dce5e0] bg-white px-4 text-[12px] font-bold text-[#425b52]"
+                  className="h-12 rounded-xl border border-[#dce5e0] bg-white px-4 text-[14px] font-bold text-[#425b52]"
                 >
                   بازگشت
                 </button>
@@ -1259,7 +1259,7 @@ export function ReceivingStation({
                       setBasketPage(0);
                       setShowBasketList(true);
                     }}
-                    className="h-11 rounded-xl border border-[#176b50] bg-white px-4 text-[12px] font-bold text-[#176b50] disabled:opacity-40"
+                    className="h-12 rounded-xl border border-[#176b50] bg-white px-4 text-[14px] font-bold text-[#176b50] disabled:opacity-40"
                   >
                     مشاهده لیست و اصلاح ({faKg(deliveryBaskets.length)})
                   </button>
@@ -1291,8 +1291,8 @@ export function ReceivingStation({
           {!terminalMode && stage === 'review' && (
             <div className="col-span-full flex flex-wrap items-center gap-3 rounded-xl border border-[#ead995] bg-[#fff8e3] p-4">
               <div className="ml-auto">
-                <h4 className="text-[13px] font-bold text-[#18302a]">کنترل نهایی</h4>
-                <p className="text-[11px] text-[#6e654a]">
+                <h4 className="text-[15px] font-bold text-[#18302a]">کنترل نهایی</h4>
+                <p className="text-[13px] text-[#6e654a]">
                   {deliveryBaskets.length < expectedContainerCount
                     ? `تعداد ثبت‌شده (${faKg(deliveryBaskets.length)}) کمتر از انتظار (${faKg(expectedContainerCount)}) است؛ برای ادامه می‌توانید برگردید یا اختلاف را آگاهانه ثبت کنید.`
                     : 'تعداد ظروف با انتظار محموله مطابقت دارد.'}
@@ -1301,14 +1301,14 @@ export function ReceivingStation({
               <button
                 type="button"
                 onClick={() => setStage('capture')}
-                className="h-10 rounded-lg border border-[#d8e4df] bg-white px-4 text-[11px] font-bold text-[#425b52]"
+                className="h-11 rounded-lg border border-[#d8e4df] bg-white px-4 text-[13px] font-bold text-[#425b52]"
               >
                 افزودن/اصلاح ظروف
               </button>
               <button
                 type="button"
                 onClick={() => setStage('dispatch')}
-                className="h-10 rounded-lg bg-[#176b50] px-5 text-[11px] font-bold text-white"
+                className="h-11 rounded-lg bg-[#176b50] px-5 text-[13px] font-bold text-white"
               >
                 تأیید دریافت و انتخاب مقصد ←
               </button>
@@ -1318,7 +1318,7 @@ export function ReceivingStation({
           {!terminalMode && (
           <Card className="p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-[15px] font-extrabold text-[#17342d]">
+              <h3 className="text-[17px] font-extrabold text-[#17342d]">
                 سبدهای ثبت‌شده ({faKg(deliveryBaskets.length)})
               </h3>
               <button
@@ -1327,7 +1327,7 @@ export function ReceivingStation({
                   const score = await api.deliveryFulfillment(activeDelivery.id).catch(() => null);
                   setFulfillment(score);
                 }}
-                className="rounded-lg border border-[#cbd8d2] px-3 py-1 text-[11px] font-bold text-[#174237] hover:bg-[#f4f8f6]"
+                className="rounded-lg border border-[#cbd8d2] px-3 py-1 text-[13px] font-bold text-[#174237] hover:bg-[#f4f8f6]"
               >
                 کارنامه تطابق فروشنده
               </button>
@@ -1343,13 +1343,13 @@ export function ReceivingStation({
                     <div key={b.id} className="rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <b className="font-mono text-[13px] text-[#17342d]">{b.rootBatchCode || b.code}</b>
-                          <span className="mx-2 text-[11px] text-[#718079]">ظرف: {containerCode}</span>
+                          <b className="font-mono text-[15px] text-[#17342d]">{b.rootBatchCode || b.code}</b>
+                          <span className="mx-2 text-[13px] text-[#718079]">ظرف: {containerCode}</span>
                           <StatusBadge text={statusLabel(b.status)} tone={b.status === 'CANCELLED' ? 'bad' : 'good'} />
                         </div>
-                        <b className="font-mono text-[14px] text-[#176b50]">{faKg(b.weightKg)} kg</b>
+                        <b className="font-mono text-[16px] text-[#176b50]">{faKg(b.weightKg)} kg</b>
                       </div>
-                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5c726b]">
+                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#5c726b]">
                         <span>{b.product} · گرید {b.grade} · {b.size} · {dtTehran(b.createdAt)}</span>
                         <div className="flex flex-wrap gap-1.5">
                           <button
@@ -1360,7 +1360,7 @@ export function ReceivingStation({
                               setGrade(b.grade || grade);
                               setSize(b.size || size);
                             }}
-                            className="rounded border border-[#cbd8d2] bg-white px-2 py-1 text-[11px] font-bold text-[#174237]"
+                            className="rounded border border-[#cbd8d2] bg-white px-2 py-1 text-[13px] font-bold text-[#174237]"
                           >
                             ویرایش
                           </button>
@@ -1374,7 +1374,7 @@ export function ReceivingStation({
                                 setSize(b.size || size);
                                 setPostConfirmManualKg(String(b.weightKg || ''));
                               }}
-                              className="rounded border border-[#cbd8d2] bg-white px-2 py-1 text-[11px] font-bold text-[#176b50]"
+                              className="rounded border border-[#cbd8d2] bg-white px-2 py-1 text-[13px] font-bold text-[#176b50]"
                             >
                               ویرایش پس از تأیید
                             </button>
@@ -1382,14 +1382,14 @@ export function ReceivingStation({
                           <button
                             type="button"
                             onClick={() => { setOverrideDest('WASHING'); setOverrideBasket(b); }}
-                            className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-1 text-[11px] font-bold text-[#8a5d0c]"
+                            className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-1 text-[13px] font-bold text-[#8a5d0c]"
                           >
                             تصمیم استثنایی
                           </button>
                           <button
                             type="button"
                             onClick={() => handleCancelBasket(b.id)}
-                            className="rounded border border-[#efc4c4] bg-white px-2 py-1 text-[11px] font-bold text-[#b84242]"
+                            className="rounded border border-[#efc4c4] bg-white px-2 py-1 text-[13px] font-bold text-[#b84242]"
                           >
                             لغو
                           </button>
@@ -1402,7 +1402,7 @@ export function ReceivingStation({
             )}
 
             {fulfillment && (
-              <div className="mt-4 rounded-xl border border-[#c8e1d7] bg-[#eff8f5] p-3 text-[12px]">
+              <div className="mt-4 rounded-xl border border-[#c8e1d7] bg-[#eff8f5] p-3 text-[14px]">
                 <b>کارنامه تطابق:</b> دریافت {faKg(fulfillment.receivedTotalKg)} kg
                 {fulfillment.expectedTotalKg != null && ` از ${faKg(fulfillment.expectedTotalKg)} kg (${fulfillment.receivingFulfillmentPercent ?? '—'}%)`}
               </div>
@@ -1418,7 +1418,7 @@ export function ReceivingStation({
         onClose={() => setPostConfirmBasket(null)}
       >
         <form onSubmit={handlePostConfirmSubmit} className="space-y-3">
-          <label className="flex items-center gap-2 text-[12px] font-bold text-[#17342d]">
+          <label className="flex items-center gap-2 text-[14px] font-bold text-[#17342d]">
             <input
               type="checkbox"
               checked={postConfirmReweigh}
@@ -1427,7 +1427,7 @@ export function ReceivingStation({
             توزین مجدد از باسکول آنلاین ({faKg(weightKg)} kg)
           </label>
           {!postConfirmReweigh && (
-            <label className="block text-[12px] font-bold text-[#425b52]">
+            <label className="block text-[14px] font-bold text-[#425b52]">
               وزن اصلاحی (kg)
               <input
                 type="number"
@@ -1435,18 +1435,18 @@ export function ReceivingStation({
                 min="0.001"
                 value={postConfirmManualKg}
                 onChange={(e) => setPostConfirmManualKg(e.target.value)}
-                className="mt-1 h-10 w-full rounded-lg border border-[#cbd9d3] px-3"
+                className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] px-3"
                 dir="ltr"
               />
             </label>
           )}
-          <label className="block text-[12px] font-bold text-[#425b52]">
+          <label className="block text-[14px] font-bold text-[#425b52]">
             دلیل اصلاح ({receivingPolicy.requireReason ? 'الزامی' : 'اختیاری'})
             <input
               value={postConfirmReason}
               onChange={(e) => setPostConfirmReason(e.target.value)}
               required={receivingPolicy.requireReason}
-              className="mt-1 h-10 w-full rounded-lg border border-[#cbd9d3] px-3"
+              className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] px-3"
             />
           </label>
           <ActionButton type="submit" disabled={busy} fullWidth>
@@ -1461,7 +1461,7 @@ export function ReceivingStation({
         onClose={() => setWeightNumpad(null)}
       >
         <div className="space-y-3" dir="ltr">
-          <div className="rounded-xl border border-[#d9e3de] bg-[#fbfdfc] px-4 py-3 text-center font-mono text-[28px] font-extrabold text-[#17342d]">
+          <div className="rounded-xl border border-[#d9e3de] bg-[#fbfdfc] px-4 py-3 text-center font-mono text-[30px] font-extrabold text-[#17342d]">
             {weightNumpad?.value || '0'}
           </div>
           <div className="grid grid-cols-3 gap-2">
@@ -1478,7 +1478,7 @@ export function ReceivingStation({
                     return { ...prev, value: next.slice(0, 10) };
                   })
                 }
-                className="h-14 rounded-xl border border-[#d9e3de] bg-white font-mono text-[22px] font-bold text-[#17342d] active:bg-[#e1f2eb]"
+                className="h-[60px] rounded-xl border border-[#d9e3de] bg-white font-mono text-[24px] font-bold text-[#17342d] active:bg-[#e1f2eb]"
               >
                 {key}
               </button>
@@ -1488,7 +1488,7 @@ export function ReceivingStation({
             <button
               type="button"
               onClick={() => setWeightNumpad(null)}
-              className="h-12 rounded-xl border border-[#cbd9d3] bg-white text-[14px] font-bold text-[#425b52]"
+              className="h-[52px] rounded-xl border border-[#cbd9d3] bg-white text-[16px] font-bold text-[#425b52]"
             >
               انصراف
             </button>
@@ -1501,7 +1501,7 @@ export function ReceivingStation({
                 }
                 setWeightNumpad(null);
               }}
-              className="h-12 rounded-xl bg-[#176b50] text-[14px] font-bold text-white"
+              className="h-[52px] rounded-xl bg-[#176b50] text-[16px] font-bold text-white"
             >
               تأیید
             </button>
@@ -1516,14 +1516,14 @@ export function ReceivingStation({
       >
         <form onSubmit={handleExceptionalOverride} className="space-y-4">
           <div>
-            <b className="mb-2 block text-[12px] text-[#425b52]">این سبد کجا برود؟</b>
+            <b className="mb-2 block text-[14px] text-[#425b52]">این سبد کجا برود؟</b>
             <div className="flex flex-wrap gap-2">
               {exceptionDestinations.map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => setOverrideDest(value)}
-                  className={`h-11 rounded-xl border px-4 text-[13px] font-bold ${overrideDest === value ? 'border-[#176b50] bg-[#176b50] text-white' : 'border-[#cbd9d3] bg-white text-[#425b52]'}`}
+                  className={`h-12 rounded-xl border px-4 text-[15px] font-bold ${overrideDest === value ? 'border-[#176b50] bg-[#176b50] text-white' : 'border-[#cbd9d3] bg-white text-[#425b52]'}`}
                 >
                   {label}
                 </button>
@@ -1553,7 +1553,7 @@ export function ReceivingStation({
           return (
             <div
               key={b.id}
-              className="grid items-center border-t border-[#edf2ef] px-4 py-2 text-[11px]"
+              className="grid items-center border-t border-[#edf2ef] px-4 py-2 text-[13px]"
               style={{ gridTemplateColumns: '.35fr 1.1fr 1.2fr .8fr 1.55fr' }}
             >
               <span>{basketPage * 4 + idx + 1}</span>
@@ -1571,7 +1571,7 @@ export function ReceivingStation({
                     setSize(b.size || size);
                     setShowBasketList(false);
                   }}
-                  className="rounded border border-[#cbd8d2] bg-white px-2 text-[10px] font-bold text-[#174237]"
+                  className="rounded border border-[#cbd8d2] bg-white px-2 text-[12px] font-bold text-[#174237]"
                 >
                   ویرایش
                 </button>
@@ -1587,7 +1587,7 @@ export function ReceivingStation({
                       setPostConfirmManualKg(String(b.weightKg || ''));
                       setShowBasketList(false);
                     }}
-                    className="rounded border border-[#cbd8d2] bg-white px-2 text-[10px] font-bold text-[#176b50]"
+                    className="rounded border border-[#cbd8d2] bg-white px-2 text-[12px] font-bold text-[#176b50]"
                   >
                     اصلاح
                   </button>
@@ -1599,14 +1599,14 @@ export function ReceivingStation({
                     setOverrideBasket(b);
                     setShowBasketList(false);
                   }}
-                  className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 text-[10px] font-bold text-[#8a5d0c]"
+                  className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 text-[12px] font-bold text-[#8a5d0c]"
                 >
                   استثناء
                 </button>
                 <button
                   type="button"
                   onClick={() => handleCancelBasket(b.id)}
-                  className="rounded border border-[#efc4c4] bg-white px-2 text-[10px] font-bold text-[#b84242]"
+                  className="rounded border border-[#efc4c4] bg-white px-2 text-[12px] font-bold text-[#b84242]"
                 >
                   لغو
                 </button>
@@ -1627,41 +1627,41 @@ export function ReceivingStation({
       >
         {!createdSingleUse ? (
           <div className="space-y-3">
-            <label className="block text-[12px] font-bold text-[#425b52]">
+            <label className="block text-[14px] font-bold text-[#425b52]">
               نوع ظرف یک‌بارمصرف
               <select
                 value={singleUseType}
                 onChange={(e) => setSingleUseType(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-lg border border-[#d9e3de] bg-white px-3 text-[12px]"
+                className="mt-1.5 h-12 w-full rounded-lg border border-[#d9e3de] bg-white px-3 text-[14px]"
               >
                 {singleUseTypeOptions.map((t) => (
                   <option key={t} value={t}>{t}</option>
                 ))}
               </select>
             </label>
-            <label className="block text-[12px] font-bold text-[#425b52]">
+            <label className="block text-[14px] font-bold text-[#425b52]">
               ظرفیت مجاز ظرف یک‌بارمصرف (kg)
-              <div className="mt-1.5 grid h-11 grid-cols-[48px_1fr_48px] overflow-hidden rounded-lg border border-[#d9e3de] bg-white">
+              <div className="mt-1.5 grid h-12 grid-cols-[48px_1fr_48px] overflow-hidden rounded-lg border border-[#d9e3de] bg-white">
                 <button
                   type="button"
                   aria-label="کاهش ظرفیت ظرف یک‌بارمصرف"
                   onClick={() => setSingleUseCapacityKg((v) => Math.max(5, v - 5))}
-                  className="border-l border-[#d9e3de] text-[22px] font-bold text-[#176b50]"
+                  className="border-l border-[#d9e3de] text-[24px] font-bold text-[#176b50]"
                 >
                   −
                 </button>
-                <b className="grid place-items-center font-mono text-[16px] text-[#18302a]">{singleUseCapacityKg}</b>
+                <b className="grid place-items-center font-mono text-[18px] text-[#18302a]">{singleUseCapacityKg}</b>
                 <button
                   type="button"
                   aria-label="افزایش ظرفیت ظرف یک‌بارمصرف"
                   onClick={() => setSingleUseCapacityKg((v) => v + 5)}
-                  className="border-r border-[#d9e3de] text-[20px] font-bold text-[#176b50]"
+                  className="border-r border-[#d9e3de] text-[22px] font-bold text-[#176b50]"
                 >
                   ＋
                 </button>
               </div>
             </label>
-            <div className="rounded-lg bg-[#fff8e3] p-2.5 text-[11px] text-[#765b15]">
+            <div className="rounded-lg bg-[#fff8e3] p-2.5 text-[13px] text-[#765b15]">
               برای ظرف یک‌بارمصرف در سرور شناسه یکتا ساخته می‌شود و QR آن برای چاپ و اسکن آماده می‌گردد.
             </div>
             <ActionButton fullWidth disabled={busy} onClick={handleCreateSingleUse}>
@@ -1677,11 +1677,11 @@ export function ReceivingStation({
             </div>
             <div className="flex flex-col justify-between gap-3">
               <div className="rounded-xl border border-[#b9ddce] bg-[#edf8f3] p-3 text-center sm:text-right">
-                <small className="block text-[11px] text-[#4d6b60]">شناسه ظرف در سرور ثبت شد</small>
-                <b className="my-1 block font-mono text-[20px] text-[#133a31]" dir="ltr">
+                <small className="block text-[13px] text-[#4d6b60]">شناسه ظرف در سرور ثبت شد</small>
+                <b className="my-1 block font-mono text-[22px] text-[#133a31]" dir="ltr">
                   {createdSingleUse.code}
                 </b>
-                <span className="mt-1 inline-block rounded-full bg-[#d9f3e7] px-3 py-1 text-[10px] font-bold text-[#176b50]">
+                <span className="mt-1 inline-block rounded-full bg-[#d9f3e7] px-3 py-1 text-[12px] font-bold text-[#176b50]">
                   ✓ QR آماده چاپ و اسکن
                 </span>
               </div>
@@ -1689,7 +1689,7 @@ export function ReceivingStation({
                 <button
                   type="button"
                   onClick={() => printQrLabel(createdSingleUse.code, createdSingleUse.typeName || '')}
-                  className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[11px] font-bold text-[#174237]"
+                  className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[13px] font-bold text-[#174237]"
                 >
                   چاپ کد
                 </button>
@@ -1697,7 +1697,7 @@ export function ReceivingStation({
                   type="button"
                   disabled={busy}
                   onClick={handleCreateSingleUse}
-                  className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[11px] font-bold text-[#174237] disabled:opacity-50"
+                  className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[13px] font-bold text-[#174237] disabled:opacity-50"
                 >
                   ساخت مجدد
                 </button>
@@ -1709,7 +1709,7 @@ export function ReceivingStation({
                     setSingleUseOpen(false);
                     setCreatedSingleUse(null);
                   }}
-                  className="flex-[1.5] rounded-lg bg-[#176b50] py-2 text-[12px] font-bold text-white disabled:opacity-50"
+                  className="flex-[1.5] rounded-lg bg-[#176b50] py-2 text-[14px] font-bold text-white disabled:opacity-50"
                 >
                   استفاده
                 </button>

@@ -87,23 +87,23 @@ export function TerminalLogin() {
           />
           <div className="relative mt-auto pt-4">
             <div dir="ltr" className="flex items-center justify-center gap-3">
-              <span className="block h-12 w-12 shrink-0 drop-shadow-lg">
+              <span className="block h-[52px] w-12 shrink-0 drop-shadow-lg">
                 <TsMark className="h-full w-full" />
               </span>
               <span className="text-left">
-                <b className="block text-[24px] font-extrabold leading-6 text-white">TStock</b>
-                <span className="mt-1 block text-[9px] font-bold tracking-[.22em] text-[#c6a45c]">
+                <b className="block text-[26px] font-extrabold leading-6 text-white">TStock</b>
+                <span className="mt-1 block text-[11px] font-bold tracking-[.22em] text-[#c6a45c]">
                   ULTRAFLE WAREHOUSE
                 </span>
               </span>
             </div>
-            <h1 className="mt-4 text-center text-[26px] font-extrabold">ورود اپراتور</h1>
+            <h1 className="mt-4 text-center text-[28px] font-extrabold">ورود اپراتور</h1>
           </div>
         </section>
 
         <section className="p-8">
           {!deviceId.trim() && (
-            <label className="mb-4 block text-[12px] font-bold text-[#425b52]">
+            <label className="mb-4 block text-[14px] font-bold text-[#425b52]">
               کد دستگاه ثبت‌شده
               <input
                 value={deviceId}
@@ -111,7 +111,7 @@ export function TerminalLogin() {
                 required
                 dir="ltr"
                 placeholder="مثال: LOCAL-RECEIVING-TERMINAL"
-                className="mt-1.5 h-10 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-left font-mono text-[12px] outline-none focus:border-[#176b50]"
+                className="mt-1.5 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-left font-mono text-[14px] outline-none focus:border-[#176b50]"
               />
             </label>
           )}
@@ -119,7 +119,7 @@ export function TerminalLogin() {
           {error && (
             <p
               role="alert"
-              className="mb-4 rounded-xl border border-[#efc4c4] bg-[#fbe6e6] p-3 text-[12px] font-bold text-[#a43838]"
+              className="mb-4 rounded-xl border border-[#efc4c4] bg-[#fbe6e6] p-3 text-[14px] font-bold text-[#a43838]"
             >
               {error}
             </p>
@@ -129,9 +129,9 @@ export function TerminalLogin() {
             <div className="space-y-3.5">
               <div className="grid min-h-[168px] place-items-center rounded-2xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] p-5 text-center">
                 <div>
-                  <div className="text-[46px] leading-none text-[#176b50]">⌗</div>
-                  <p className="mt-3 text-[15px] font-extrabold text-[#18302a]">کارت یا QR اپراتور را اسکن کنید</p>
-                  <p className="mt-1 text-[11px] leading-5 text-[#718079]">
+                  <div className="text-[48px] leading-none text-[#176b50]">⌗</div>
+                  <p className="mt-3 text-[17px] font-extrabold text-[#18302a]">کارت یا QR اپراتور را اسکن کنید</p>
+                  <p className="mt-1 text-[13px] leading-5 text-[#718079]">
                     به‌محض اسکن، ورود به‌صورت خودکار انجام می‌شود؛ نیازی به وارد کردن چیزی نیست.
                   </p>
                 </div>
@@ -143,7 +143,7 @@ export function TerminalLogin() {
                     setMode('PASSWORD');
                     setError('');
                   }}
-                  className="h-12 w-full rounded-xl bg-[#176b50] text-[13px] font-bold text-white transition hover:bg-[#125941]"
+                  className="h-[52px] w-full rounded-xl bg-[#176b50] text-[15px] font-bold text-white transition hover:bg-[#125941]"
                 >
                   حساب کاربری
                 </button>
@@ -152,8 +152,8 @@ export function TerminalLogin() {
           ) : (
             <div className="space-y-3.5">
               <div>
-                <h2 className="text-[16px] font-extrabold text-[#18302a]">حساب‌های کاربری</h2>
-                <p className="mt-0.5 text-[11px] text-[#718079]">برای ورود، روی حساب کاربری خود بزنید.</p>
+                <h2 className="text-[18px] font-extrabold text-[#18302a]">حساب‌های کاربری</h2>
+                <p className="mt-0.5 text-[13px] text-[#718079]">برای ورود، روی حساب کاربری خود بزنید.</p>
               </div>
               {accounts.length > 0 ? (
                 <div className="space-y-2.5">
@@ -165,15 +165,15 @@ export function TerminalLogin() {
                       className="flex w-full items-center justify-between rounded-2xl border border-[#d8e4df] bg-white px-4 py-3.5 text-right transition hover:border-[#176b50]"
                     >
                       <span>
-                        <b className="block text-[14px] text-[#18302a]">{account.name}</b>
-                        <small className="text-[11px] text-[#718079]">{account.role}</small>
+                        <b className="block text-[16px] text-[#18302a]">{account.name}</b>
+                        <small className="text-[13px] text-[#718079]">{account.role}</small>
                       </span>
-                      <span className="font-mono text-[12px] text-[#718079]" dir="ltr">{account.username}</span>
+                      <span className="font-mono text-[14px] text-[#718079]" dir="ltr">{account.username}</span>
                     </button>
                   ))}
                 </div>
               ) : (
-                <p className="py-6 text-center text-[12px] text-[#718079]">حسابی روی این دستگاه ثبت نشده است؛ با کارت یا QR وارد شوید.</p>
+                <p className="py-6 text-center text-[14px] text-[#718079]">حسابی روی این دستگاه ثبت نشده است؛ با کارت یا QR وارد شوید.</p>
               )}
               <button
                 type="button"
@@ -181,7 +181,7 @@ export function TerminalLogin() {
                   setMode('QR');
                   setError('');
                 }}
-                className="w-full py-1 text-center text-[12px] font-bold text-[#718079] hover:text-[#176b50]"
+                className="w-full py-1 text-center text-[14px] font-bold text-[#718079] hover:text-[#176b50]"
               >
                 بازگشت به اسکن
               </button>

@@ -99,26 +99,26 @@ export function QualityStation() {
     <div className="mx-auto max-w-[1000px] space-y-4 p-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
-        <h2 className="text-[18px] font-extrabold text-[#17342d]">کنترل کیفیت ترمینال (QC)</h2>
+        <h2 className="text-[20px] font-extrabold text-[#17342d]">کنترل کیفیت ترمینال (QC)</h2>
         <form onSubmit={handleInspect} className="mt-4 space-y-3">
           <ScannerInput label="اسکن سخت‌افزاری Batch یا Container" scanner={scanField} required />
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-[12px] font-bold text-[#425b52]">
+            <label className="text-[14px] font-bold text-[#425b52]">
               چک‌لیست بازرسی
               <select
                 value={selectedChecklistId}
                 onChange={(e) => setSelectedChecklistId(e.target.value)}
-                className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
+                className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[15px]"
               >
                 {checklists.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.stage}</option>)}
               </select>
             </label>
-            <label className="text-[12px] font-bold text-[#425b52]">
+            <label className="text-[14px] font-bold text-[#425b52]">
               نتیجه بازرسی
               <select
                 value={result}
                 onChange={(e) => setResult(e.target.value as any)}
-                className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
+                className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[15px]"
               >
                 <option value="APPROVED">APPROVED (تأیید)</option>
                 <option value="REJECTED">REJECTED (رد)</option>
@@ -130,12 +130,12 @@ export function QualityStation() {
           {(checklist?.items || []).length > 0 && (
             <div className="space-y-2 rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3">
               {checklist.items.map((item: any) => (
-                <div key={item.code} className="flex items-center justify-between gap-2 text-[12px]">
+                <div key={item.code} className="flex items-center justify-between gap-2 text-[14px]">
                   <span>{item.prompt}</span>
                   <select
                     value={answers[item.code] || 'PASS'}
                     onChange={(e) => setAnswers((prev) => ({ ...prev, [item.code]: e.target.value }))}
-                    className="h-9 rounded-lg border border-[#cbd9d3] bg-white px-2"
+                    className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2"
                   >
                     <option value="PASS">PASS</option>
                     <option value="FAIL">FAIL</option>
@@ -151,18 +151,18 @@ export function QualityStation() {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="یادداشت بازرسی"
-              className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[13px]"
+              className="h-12 rounded-xl border border-[#cbd9d3] px-3 text-[15px]"
             />
             <select
               value={signingRole}
               onChange={(e) => setSigningRole(e.target.value)}
-              className="h-11 rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
+              className="h-12 rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[15px]"
             >
               {(claims.roles || ['QUALITY_OPERATOR']).map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
           </div>
 
-          <label className="flex items-center gap-2 text-[12px] font-bold text-[#17342d]">
+          <label className="flex items-center gap-2 text-[14px] font-bold text-[#17342d]">
             <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
             نتیجه را با نقش احرازشده امضا و تأیید می‌کنم
           </label>
@@ -173,14 +173,14 @@ export function QualityStation() {
               value={releaseReason}
               onChange={(e) => setReleaseReason(e.target.value)}
               placeholder="علت آزادسازی قرنطینه"
-              className="h-10 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[12px]"
+              className="h-11 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]"
             />
             <input
               value={destinationZone}
               onChange={(e) => setDestinationZone(e.target.value)}
               placeholder="زون مقصد (اختیاری)"
               dir="ltr"
-              className="h-10 w-44 rounded-xl border border-[#cbd9d3] px-3 text-[12px]"
+              className="h-11 w-44 rounded-xl border border-[#cbd9d3] px-3 text-[14px]"
             />
             <ActionButton secondary disabled={busy} onClick={handleRelease}>آزادسازی قرنطینه</ActionButton>
           </div>
@@ -240,15 +240,15 @@ export function TransferStation() {
     <div className="mx-auto max-w-[920px] space-y-4 p-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
-        <h2 className="text-[18px] font-extrabold text-[#17342d]">جابجایی ظرف بین زون‌ها</h2>
+        <h2 className="text-[20px] font-extrabold text-[#17342d]">جابجایی ظرف بین زون‌ها</h2>
         <form onSubmit={handleMove} className="mt-4 space-y-3">
           <ScannerInput label="اسکن QR ظرف" scanner={containerScanner} required devSuggestedCode={containers[0]?.code} />
-          <label className="block text-[12px] font-bold text-[#425b52]">
+          <label className="block text-[14px] font-bold text-[#425b52]">
             زون مقصد
             <select
               value={targetZone}
               onChange={(e) => setTargetZone(e.target.value)}
-              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
+              className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[15px]"
             >
               {zones.map((z) => <option key={z.code} value={z.code}>{z.name || z.code}</option>)}
             </select>
@@ -257,7 +257,7 @@ export function TransferStation() {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="توضیحات جابجایی (اختیاری)"
-            className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[13px]"
+            className="h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-[15px]"
           />
           <ActionButton type="submit" disabled={busy} fullWidth>ثبت جابجایی</ActionButton>
         </form>
@@ -307,7 +307,7 @@ export function ConsumablesStation() {
     <div className="mx-auto max-w-[960px] space-y-4 p-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
-        <h2 className="text-[18px] font-extrabold text-[#17342d]">دریافت اقلام مصرفی</h2>
+        <h2 className="text-[20px] font-extrabold text-[#17342d]">دریافت اقلام مصرفی</h2>
         {items.length === 0 ? (
           <EmptyState>قلم مصرفی فعالی ثبت نشده است.</EmptyState>
         ) : (
@@ -315,7 +315,7 @@ export function ConsumablesStation() {
             <select
               value={selectedId}
               onChange={(e) => setSelectedId(e.target.value)}
-              className="h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px]"
+              className="h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[15px]"
             >
               {items.map((x) => (
                 <option key={x.id} value={x.id}>
@@ -333,13 +333,13 @@ export function ConsumablesStation() {
                 value={qty}
                 onChange={(e) => setQty(e.target.value)}
                 dir="ltr"
-                className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[13px]"
+                className="h-12 rounded-xl border border-[#cbd9d3] px-3 text-[15px]"
               />
               <input
                 placeholder="یادداشت (اختیاری)"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[13px]"
+                className="h-12 rounded-xl border border-[#cbd9d3] px-3 text-[15px]"
               />
             </div>
             <ActionButton type="submit" disabled={busy} fullWidth>ثبت ورود قلم مصرفی</ActionButton>

@@ -99,7 +99,7 @@ export function ActionButton({
       type={type}
       disabled={disabled}
       onClick={onClick}
-      className={`${tone} rounded-lg px-4 py-2.5 text-[13px] font-bold transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed ${fullWidth ? 'w-full' : ''} ${className}`}
+      className={`${tone} rounded-lg px-4 py-2.5 text-[15px] font-bold transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed ${fullWidth ? 'w-full' : ''} ${className}`}
       dir="rtl"
     >
       {children}
@@ -121,7 +121,7 @@ export function StatusBadge({
     neutral: 'bg-[#edf1ef] text-[#54655f]',
   };
   return (
-    <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${palette[tone] || palette.neutral}`}>
+    <span className={`inline-block rounded-full px-2.5 py-0.5 text-[13px] font-extrabold ${palette[tone] || palette.neutral}`}>
       {text}
     </span>
   );
@@ -166,7 +166,7 @@ export function NoticeBanner({
   };
   if (inline) {
     return (
-      <div className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-[12px] leading-6 ${styles[tone]}`} dir="rtl">
+      <div className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-[14px] leading-6 ${styles[tone]}`} dir="rtl">
         <div className="min-w-0 flex-1">{children}</div>
       </div>
     );
@@ -175,9 +175,9 @@ export function NoticeBanner({
   // window is open is seen on top of it, never hidden behind it.
   const noticeNode = (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-[200] flex justify-center px-3" dir="rtl">
-      <div className={`pointer-events-auto flex w-full max-w-[560px] items-start gap-2 rounded-xl border px-3.5 py-2.5 text-[13px] font-bold leading-6 shadow-lg ${styles[tone]}`}>
+      <div className={`pointer-events-auto flex w-full max-w-[560px] items-start gap-2 rounded-xl border px-3.5 py-2.5 text-[15px] font-bold leading-6 shadow-lg ${styles[tone]}`}>
         <div className="min-w-0 flex-1">{children}</div>
-        <button type="button" aria-label="بستن اعلان" onClick={() => setVisible(false)} className="shrink-0 px-1 text-[14px] font-bold leading-6 opacity-70 hover:opacity-100">✕</button>
+        <button type="button" aria-label="بستن اعلان" onClick={() => setVisible(false)} className="shrink-0 px-1 text-[16px] font-bold leading-6 opacity-70 hover:opacity-100">✕</button>
       </div>
     </div>
   );
@@ -190,7 +190,7 @@ export function NoticeBanner({
 
 export function EmptyState({ children }: { children?: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-[#cbd9d6] bg-[#f8faf9] p-6 text-center text-[13px] text-[#60746f]" dir="rtl">
+    <div className="rounded-xl border border-dashed border-[#cbd9d6] bg-[#f8faf9] p-6 text-center text-[15px] text-[#60746f]" dir="rtl">
       {children || 'هنوز موردی ثبت نشده است.'}
     </div>
   );
@@ -270,8 +270,8 @@ export function ModalDialog({
           <Card className="proto-modal-card relative w-full overflow-auto p-6">
             <div className="mb-3 flex items-start justify-between gap-3">
               <div>
-                {title && <h3 className="text-[18px] font-bold text-[#18302a]">{title}</h3>}
-                {subtitle && <p className="mt-0.5 text-[11px] text-[#718079]">{subtitle}</p>}
+                {title && <h3 className="text-[20px] font-bold text-[#18302a]">{title}</h3>}
+                {subtitle && <p className="mt-0.5 text-[13px] text-[#718079]">{subtitle}</p>}
               </div>
               <button
                 type="button"
@@ -319,11 +319,11 @@ export function StatCard({
       }`}
       dir="rtl"
     >
-      <span className="text-[11px] text-[#718079]">{label}</span>
-      <span className="text-[22px] font-bold" style={{ color: tone || '#18302a' }}>
+      <span className="text-[13px] text-[#718079]">{label}</span>
+      <span className="text-[24px] font-bold" style={{ color: tone || '#18302a' }}>
         {value}
       </span>
-      {sub && <span className="text-[10px] text-[#718079]">{sub}</span>}
+      {sub && <span className="text-[12px] text-[#718079]">{sub}</span>}
     </Tag>
   );
 }
@@ -342,7 +342,7 @@ export function TableHeader({
       dir="rtl"
     >
       {cols.map((c, idx) => (
-        <span key={`${c}-${idx}`} className="text-[11px] font-bold text-[#718079]">
+        <span key={`${c}-${idx}`} className="text-[13px] font-bold text-[#718079]">
           {c}
         </span>
       ))}
@@ -369,14 +369,14 @@ export function TableRow({
         i === 0 && badge ? (
           <span key={i} className="inline-flex">
             <span
-              className="rounded-full px-2 py-0.5 text-[10px] font-extrabold"
+              className="rounded-full px-2 py-0.5 text-[12px] font-extrabold"
               style={{ color: badge.color, background: badge.bg }}
             >
               {badge.text}
             </span>
           </span>
         ) : (
-          <span key={i} className="text-[12px] text-[#18302a]">
+          <span key={i} className="text-[14px] text-[#18302a]">
             {c}
           </span>
         ),
@@ -415,7 +415,7 @@ export function PagedModal({
     <ModalDialog open={open} title={title} subtitle={subtitle} onClose={onClose} maxWidthClass="max-w-[820px]">
       <div className="proto-paged-list overflow-hidden rounded-xl border border-[#dce5e0]">
         <div
-          className="grid bg-[#f3f6f4] px-4 py-2 text-[10px] font-bold text-[#718079]"
+          className="grid bg-[#f3f6f4] px-4 py-2 text-[12px] font-bold text-[#718079]"
           style={{ gridTemplateColumns: gridTemplate }}
         >
           {headerCols.map((c, idx) => (
@@ -429,18 +429,18 @@ export function PagedModal({
           type="button"
           disabled={page === 0}
           onClick={() => onPageChange(Math.max(0, page - 1))}
-          className="h-10 rounded-lg border border-[#176b50] px-6 font-bold text-[#176b50] disabled:opacity-30"
+          className="h-11 rounded-lg border border-[#176b50] px-6 font-bold text-[#176b50] disabled:opacity-30"
         >
           → قبلی
         </button>
-        <b className="text-[11px]">
+        <b className="text-[13px]">
           صفحه {page + 1} از {totalPages}
         </b>
         <button
           type="button"
           disabled={page >= totalPages - 1}
           onClick={() => onPageChange(Math.min(totalPages - 1, page + 1))}
-          className="h-10 rounded-lg border border-[#176b50] px-6 font-bold text-[#176b50] disabled:opacity-30"
+          className="h-11 rounded-lg border border-[#176b50] px-6 font-bold text-[#176b50] disabled:opacity-30"
         >
           بعدی ←
         </button>
@@ -471,11 +471,11 @@ export function TaskRowCard({
       dir="rtl"
     >
       <div>
-        <span className="block text-[12px] text-[#18302a]">{title}</span>
-        {subtitle && <small className="text-[10px] text-[#718079]">{subtitle}</small>}
+        <span className="block text-[14px] text-[#18302a]">{title}</span>
+        {subtitle && <small className="text-[12px] text-[#718079]">{subtitle}</small>}
       </div>
       <span
-        className="rounded-full px-2 py-0.5 text-[10px] font-extrabold"
+        className="rounded-full px-2 py-0.5 text-[12px] font-extrabold"
         style={{ color: badgeColor, background: badgeBg }}
       >
         {badgeText}
@@ -505,20 +505,20 @@ export function QrReadyCard({
         <QrCodeImage value={code} size={116} />
       </div>
       <small className="block text-[#4d6b60]">{caption}</small>
-      <b className="my-1 block font-mono text-[22px] text-[#133a31]">{code}</b>
-      <span className="mt-2 inline-block rounded-full bg-[#d9f3e7] px-3 py-1 text-[10px] font-bold text-[#176b50]">
+      <b className="my-1 block font-mono text-[24px] text-[#133a31]">{code}</b>
+      <span className="mt-2 inline-block rounded-full bg-[#d9f3e7] px-3 py-1 text-[12px] font-bold text-[#176b50]">
         ✓ {chip}
       </span>
       <div className="mt-4 flex gap-2">
         {onReset && (
-          <button type="button" onClick={onReset} className="flex-1 rounded-lg bg-[#edf2ef] py-3 text-[11px]">
+          <button type="button" onClick={onReset} className="flex-1 rounded-lg bg-[#edf2ef] py-3 text-[13px]">
             ساخت مجدد
           </button>
         )}
         <button
           type="button"
           onClick={onAccept}
-          className="flex-[2] rounded-lg bg-[#176b50] py-3 text-[12px] font-bold text-white"
+          className="flex-[2] rounded-lg bg-[#176b50] py-3 text-[14px] font-bold text-white"
         >
           {acceptLabel}
         </button>

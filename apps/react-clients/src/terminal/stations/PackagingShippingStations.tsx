@@ -76,8 +76,8 @@ export function PackagingStation({ terminalMode = false }: { terminalMode?: bool
       {!terminalMode && (
         <div className="mb-4 flex items-start justify-between">
           <div>
-            <h2 className="text-[22px] font-bold text-[#18302a]">بسته‌بندی</h2>
-            <p className="text-[13px] text-[#718079]">ساخت کارتن مادر با اسکن بسته‌ها و برچسب رهگیری</p>
+            <h2 className="text-[24px] font-bold text-[#18302a]">بسته‌بندی</h2>
+            <p className="text-[15px] text-[#718079]">ساخت کارتن مادر با اسکن بسته‌ها و برچسب رهگیری</p>
           </div>
           <StatusBadge text="سایت ایران" tone="good" />
         </div>
@@ -92,13 +92,13 @@ export function PackagingStation({ terminalMode = false }: { terminalMode?: bool
 
       {notice && <div className="mb-3"><NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner></div>}
 
-      <div className="mb-4 rounded-xl bg-[#fff8e3] p-3 text-[12px] text-[#765b15]">
+      <div className="mb-4 rounded-xl bg-[#fff8e3] p-3 text-[14px] text-[#765b15]">
         بسته‌های خشک و فریزدرای باید پیش از ارسال داخل کارتن قرار گیرند. کارتن‌کردن یونولیت محصول فریز یا صادرات تازه اختیاری است.
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="space-y-3 p-4">
-          <h4 className="text-[15px] font-bold text-[#18302a]">آماده‌سازی بچ و کارتن جاری</h4>
+          <h4 className="text-[17px] font-bold text-[#18302a]">آماده‌سازی بچ و کارتن جاری</h4>
           <ScannerInput label="اسکن Batch آماده بسته‌بندی" scanner={batchScanner} />
           <ActionButton
             secondary
@@ -115,12 +115,12 @@ export function PackagingStation({ terminalMode = false }: { terminalMode?: bool
             توزین آماده‌سازی ({faKg(weightKg)} kg)
           </ActionButton>
 
-          <label className="block text-[11px] font-bold text-[#425b52]">
+          <label className="block text-[13px] font-bold text-[#425b52]">
             نوع بسته (Package Type)
             <select
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
-              className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[12px]"
+              className="mt-1 h-12 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[14px]"
             >
               {packageTypes.map((t) => <option key={t.code} value={t.code}>{t.name || t.code}</option>)}
             </select>
@@ -161,12 +161,12 @@ export function PackagingStation({ terminalMode = false }: { terminalMode?: bool
           </div>
 
           <div className="border-t border-[#edf2ef] pt-3 space-y-2">
-            <label className="block text-[11px] font-bold text-[#425b52]">
+            <label className="block text-[13px] font-bold text-[#425b52]">
               انتخاب Carton فعال
               <select
                 value={selectedCartonId}
                 onChange={(e) => setSelectedCartonId(e.target.value)}
-                className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[12px]"
+                className="mt-1 h-12 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[14px]"
               >
                 {openCartons.map((c) => (
                   <option key={c.id} value={c.id}>{c.code} ({statusLabel(c.status)})</option>
@@ -192,11 +192,11 @@ export function PackagingStation({ terminalMode = false }: { terminalMode?: bool
 
           {failedJobs.length > 0 && (
             <div className="space-y-2 border-t border-[#edf2ef] pt-3">
-              <b className="text-[12px] text-[#b84242]">تکرار چاپ ناموفق ({failedJobs.length})</b>
+              <b className="text-[14px] text-[#b84242]">تکرار چاپ ناموفق ({failedJobs.length})</b>
               <select
                 value={selectedJobId}
                 onChange={(e) => setSelectedJobId(e.target.value)}
-                className="h-10 w-full rounded-xl border border-[#cbd9d3] px-2 text-[12px]"
+                className="h-11 w-full rounded-xl border border-[#cbd9d3] px-2 text-[14px]"
               >
                 {failedJobs.map((j) => <option key={j.id} value={j.id}>{j.label} · {j.lastError}</option>)}
               </select>
@@ -205,7 +205,7 @@ export function PackagingStation({ terminalMode = false }: { terminalMode?: bool
                 value={retryReason}
                 onChange={(e) => setRetryReason(e.target.value)}
                 placeholder="علت چاپ مجدد"
-                className="h-10 w-full rounded-xl border border-[#cbd9d3] px-3 text-[12px]"
+                className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[14px]"
               />
               <ActionButton
                 danger
@@ -230,10 +230,10 @@ export function PackagingStation({ terminalMode = false }: { terminalMode?: bool
 
         <Card>
           <div className="border-b border-[#edf2ef] p-3">
-            <h4 className="text-[13px] font-bold text-[#18302a]">کارتن‌ها و بسته‌های آماده ارسال</h4>
+            <h4 className="text-[15px] font-bold text-[#18302a]">کارتن‌ها و بسته‌های آماده ارسال</h4>
           </div>
           {packages.length === 0 ? (
-            <div className="p-6 text-center text-[12px] text-[#718079]">هنوز کارتن نهایی ساخته نشده است.</div>
+            <div className="p-6 text-center text-[14px] text-[#718079]">هنوز کارتن نهایی ساخته نشده است.</div>
           ) : (
             <div>
               <TableHeader cols={['وضعیت', 'وزن', 'سطح', 'نوع', 'کد']} />
@@ -307,8 +307,8 @@ export function FreshExportStation({ terminalMode = false }: { terminalMode?: bo
       {!terminalMode && (
         <div className="mb-4 flex items-start justify-between">
           <div>
-            <h2 className="text-[22px] font-bold text-[#18302a]">صادرات تازه</h2>
-            <p className="text-[13px] text-[#718079]">بسته‌بندی بچ‌محور با یونولیت، ژل‌پک و برچسب مستقل هر جعبه</p>
+            <h2 className="text-[24px] font-bold text-[#18302a]">صادرات تازه</h2>
+            <p className="text-[15px] text-[#718079]">بسته‌بندی بچ‌محور با یونولیت، ژل‌پک و برچسب مستقل هر جعبه</p>
           </div>
           <StatusBadge text="سایت ایران" tone="good" />
         </div>
@@ -324,13 +324,13 @@ export function FreshExportStation({ terminalMode = false }: { terminalMode?: bo
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card className="space-y-3 p-4">
-          <h3 className="text-[16px] font-bold text-[#18302a]">ساخت جعبه صادرات تازه</h3>
-          <label className="block text-[11px] font-bold text-[#425b52]">
+          <h3 className="text-[18px] font-bold text-[#18302a]">ساخت جعبه صادرات تازه</h3>
+          <label className="block text-[13px] font-bold text-[#425b52]">
             بچ آماده
             <select
               value={selectedBatchId}
               onChange={(e) => setSelectedBatchId(e.target.value)}
-              className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[12px]"
+              className="mt-1 h-12 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[14px]"
             >
               {inventory.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -346,14 +346,14 @@ export function FreshExportStation({ terminalMode = false }: { terminalMode?: bo
 
         <Card>
           <div className="border-b border-[#edf2ef] p-4">
-            <h3 className="text-[15px] font-bold text-[#18302a]">جعبه‌های آماده صادرات تازه</h3>
+            <h3 className="text-[17px] font-bold text-[#18302a]">جعبه‌های آماده صادرات تازه</h3>
           </div>
           {boxes.length === 0 ? (
-            <div className="p-6 text-center text-[12px] text-[#718079]">هنوز جعبه‌ای ساخته نشده است.</div>
+            <div className="p-6 text-center text-[14px] text-[#718079]">هنوز جعبه‌ای ساخته نشده است.</div>
           ) : (
             <div className="divide-y divide-[#edf2ef]">
               {boxes.slice(0, 10).map((box) => (
-                <div key={box.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-[12px]">
+                <div key={box.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-[14px]">
                   <div>
                     <b className="font-mono text-[#18302a]">{box.code || box.id}</b>{' '}
                     <StatusBadge text={statusLabel(box.status)} />
@@ -438,8 +438,8 @@ export function ShippingStation({ terminalMode = false }: { terminalMode?: boole
       {!terminalMode && (
         <div className="mb-4 flex items-start justify-between">
           <div>
-            <h2 className="text-[22px] font-bold text-[#18302a]">ارسال‌ها</h2>
-            <p className="text-[13px] text-[#718079]">مدیریت محموله‌های خروجی</p>
+            <h2 className="text-[24px] font-bold text-[#18302a]">ارسال‌ها</h2>
+            <p className="text-[15px] text-[#718079]">مدیریت محموله‌های خروجی</p>
           </div>
           <StatusBadge text="سایت ایران" tone="good" />
         </div>
@@ -457,16 +457,16 @@ export function ShippingStation({ terminalMode = false }: { terminalMode?: boole
       <Card className="mb-4 space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <b className="text-[13px] text-[#18302a]">اسکن خروج واقعی</b>
-            <p className="text-[11px] text-[#718079]">این بخش فقط ارسال بیرونی است؛ جابه‌جایی داخلی از مسیر عملیات انجام می‌شود.</p>
+            <b className="text-[15px] text-[#18302a]">اسکن خروج واقعی</b>
+            <p className="text-[13px] text-[#718079]">این بخش فقط ارسال بیرونی است؛ جابه‌جایی داخلی از مسیر عملیات انجام می‌شود.</p>
           </div>
         </div>
-        <label className="block text-[11px] font-bold text-[#425b52]">
+        <label className="block text-[13px] font-bold text-[#425b52]">
           انتخاب محموله خروجی
           <select
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[12px]"
+            className="mt-1 h-12 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[14px]"
           >
             {shipments.map((s) => <option key={s.id} value={s.id}>{s.code || s.id} · {statusLabel(s.status)}</option>)}
           </select>
@@ -488,10 +488,10 @@ export function ShippingStation({ terminalMode = false }: { terminalMode?: boole
 
       <Card>
         <div className="border-b border-[#edf2ef] p-3">
-          <h4 className="text-[14px] font-bold text-[#18302a]">محموله‌های خروجی ({faKg(shipments.length)})</h4>
+          <h4 className="text-[16px] font-bold text-[#18302a]">محموله‌های خروجی ({faKg(shipments.length)})</h4>
         </div>
         {shipments.length === 0 ? (
-          <div className="p-6 text-center text-[12px] text-[#718079]">محموله خروجی ثبت نشده است.</div>
+          <div className="p-6 text-center text-[14px] text-[#718079]">محموله خروجی ثبت نشده است.</div>
         ) : (
           <div>
             <TableHeader cols={['وضعیت', 'مقصد / مشتری', 'تعداد کارتن', 'کد محموله']} />

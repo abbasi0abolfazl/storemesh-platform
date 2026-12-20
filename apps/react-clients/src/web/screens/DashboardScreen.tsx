@@ -106,15 +106,15 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
     <div className="space-y-4" dir="rtl">
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-[22px] font-bold text-[#18302a]">داشبورد</h2>
-          <p className="text-[13px] text-[#718079]">نمای کلی عملیات</p>
+          <h2 className="text-[24px] font-bold text-[#18302a]">داشبورد</h2>
+          <p className="text-[15px] text-[#718079]">نمای کلی عملیات</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={load}
             disabled={loading}
-            className="rounded-lg border border-[#d8e4df] bg-white px-3 py-1 text-[11px] font-bold text-[#174237] hover:bg-[#f4f8f6]"
+            className="rounded-lg border border-[#d8e4df] bg-white px-3 py-1 text-[13px] font-bold text-[#174237] hover:bg-[#f4f8f6]"
           >
             {loading ? '...' : '↻ بروزرسانی'}
           </button>
@@ -127,8 +127,8 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
         className="rounded-xl p-4 text-white"
         style={{ background: 'linear-gradient(166deg, #173f35 6%, #24785e 94%)' }}
       >
-        <h3 className="mb-1 text-[18px] font-bold">امروز در سایت ایران</h3>
-        <p className="text-[12px] text-[#bdd4cc]">وضعیت زنده جریان مواد از دریافت تا ارسال</p>
+        <h3 className="mb-1 text-[20px] font-bold">امروز در سایت ایران</h3>
+        <p className="text-[14px] text-[#bdd4cc]">وضعیت زنده جریان مواد از دریافت تا ارسال</p>
       </div>
 
       {error && <NoticeBanner tone="error">{error}</NoticeBanner>}
@@ -154,14 +154,14 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
       {/* Exact 2-Column Distribution + Priority Tasks */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <Card className="p-4">
-          <h4 className="mb-3 text-[13px] font-bold text-[#18302a]">توزیع موجودی</h4>
+          <h4 className="mb-3 text-[15px] font-bold text-[#18302a]">توزیع موجودی</h4>
           {zoneBars.length === 0 ? (
             <EmptyState>موجودی فعالی ثبت نشده است.</EmptyState>
           ) : (
             <div className="space-y-2">
               {zoneBars.map(({ label, pct, kg }) => (
                 <div key={label} className="flex flex-col gap-1">
-                  <div className="flex justify-between text-[11px]">
+                  <div className="flex justify-between text-[13px]">
                     <span className="text-[#718079]">{label} ({faKg(kg)} kg)</span>
                     <span className="font-bold text-[#18302a]">{pct}%</span>
                   </div>
@@ -175,7 +175,7 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
         </Card>
 
         <Card className="p-4">
-          <h4 className="mb-3 text-[13px] font-bold text-[#18302a]">کارهای اولویت‌دار</h4>
+          <h4 className="mb-3 text-[15px] font-bold text-[#18302a]">کارهای اولویت‌دار</h4>
           {priorityTasks.length === 0 ? (
             <EmptyState>مورد اولویت‌دار باز وجود ندارد.</EmptyState>
           ) : (
@@ -209,7 +209,7 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
             onClick={() => onNavigate(screen)}
             className="rounded-xl border border-[#d8e4df] bg-white p-3 text-center transition-colors hover:border-[#35a17b] hover:bg-[#f4f7f5]"
           >
-            <span className="text-[13px] font-bold text-[#18302a]">{label}</span>
+            <span className="text-[15px] font-bold text-[#18302a]">{label}</span>
           </button>
         ))}
       </div>
@@ -219,10 +219,10 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {supplierRows.length > 0 && (
             <Card className="p-4">
-              <h4 className="mb-2 text-[13px] font-bold text-[#18302a]">تطابق تحویل تأمین‌کنندگان</h4>
+              <h4 className="mb-2 text-[15px] font-bold text-[#18302a]">تطابق تحویل تأمین‌کنندگان</h4>
               <div className="space-y-1.5">
                 {supplierRows.slice(0, 4).map((row: any, idx: number) => (
-                  <div key={row.supplierCode || idx} className="flex justify-between rounded-lg bg-[#f8faf9] px-3 py-1.5 text-[12px]">
+                  <div key={row.supplierCode || idx} className="flex justify-between rounded-lg bg-[#f8faf9] px-3 py-1.5 text-[14px]">
                     <span>{row.supplierName || row.supplierCode}</span>
                     <b className="font-mono text-[#176b50]">
                       {faKg(row.receivedTotalKg ?? row.totalReceivedKg ?? 0)} kg
@@ -235,8 +235,8 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
           )}
           {sortingLoss && (
             <Card className="p-4">
-              <h4 className="mb-2 text-[13px] font-bold text-[#18302a]">خلاصه افت سورتینگ</h4>
-              <div className="rounded-lg bg-[#f8faf9] p-3 text-[12px]">
+              <h4 className="mb-2 text-[15px] font-bold text-[#18302a]">خلاصه افت سورتینگ</h4>
+              <div className="rounded-lg bg-[#f8faf9] p-3 text-[14px]">
                 ورودی: <b className="font-mono">{faKg(sortingLoss.totalInputKg ?? 0)} kg</b> · خروجی:{' '}
                 <b className="font-mono">{faKg(sortingLoss.totalOutputKg ?? 0)} kg</b> · افت:{' '}
                 <b className="font-mono text-[#bc6c16]">{faKg(sortingLoss.totalLossKg ?? 0)} kg</b>

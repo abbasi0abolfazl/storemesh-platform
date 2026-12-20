@@ -58,17 +58,17 @@ function WebLogin() {
     <div className="flex min-h-screen items-center justify-center bg-[#102b23] p-4" dir="rtl">
       <Card className="w-full max-w-[420px] p-6">
         <div className="mb-5 flex items-center gap-3">
-          <div className="h-11 w-11 shrink-0">
+          <div className="h-12 w-11 shrink-0">
             <TsMark className="h-full w-full" />
           </div>
           <div>
-            <div className="text-[11px] font-bold tracking-wider text-[#176b50]">TSTOCK PLATFORM</div>
-            <h1 className="text-[18px] font-extrabold text-[#17342d]">ورود به مرکز عملیات وب</h1>
+            <div className="text-[13px] font-bold tracking-wider text-[#176b50]">TSTOCK PLATFORM</div>
+            <h1 className="text-[20px] font-extrabold text-[#17342d]">ورود به مرکز عملیات وب</h1>
           </div>
         </div>
         {error && <div className="mb-3"><NoticeBanner tone="error">{error}</NoticeBanner></div>}
         <form onSubmit={handleSubmit} className="space-y-3">
-          <label className="block text-[12px] font-bold text-[#3a554c]">
+          <label className="block text-[14px] font-bold text-[#3a554c]">
             کد دستگاه ثبت‌شده
             <input
               value={deviceId}
@@ -76,10 +76,10 @@ function WebLogin() {
               required
               placeholder="مثال: LOCAL-WEB-01"
               dir="ltr"
-              className="mt-1 h-10 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 font-mono text-[12px]"
+              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 font-mono text-[14px]"
             />
           </label>
-          <label className="block text-[12px] font-bold text-[#3a554c]">
+          <label className="block text-[14px] font-bold text-[#3a554c]">
             نام کاربری
             <input
               value={username}
@@ -87,10 +87,10 @@ function WebLogin() {
               required
               autoComplete="username"
               dir="ltr"
-              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[13px]"
+              className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-[15px]"
             />
           </label>
-          <label className="block text-[12px] font-bold text-[#3a554c]">
+          <label className="block text-[14px] font-bold text-[#3a554c]">
             رمز عبور
             <input
               type="password"
@@ -99,14 +99,14 @@ function WebLogin() {
               required
               autoComplete="current-password"
               dir="ltr"
-              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[13px]"
+              className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-[15px]"
             />
           </label>
           <ActionButton type="submit" disabled={busy} fullWidth>
             {busy ? 'در حال ورود...' : 'ورود امن'}
           </ActionButton>
           {showLocalHint && (
-            <p className="text-center text-[11px] text-[#718079]">حساب توسعه محلی: admin / storemesh-demo</p>
+            <p className="text-center text-[13px] text-[#718079]">حساب توسعه محلی: admin / storemesh-demo</p>
           )}
         </form>
       </Card>
@@ -179,7 +179,7 @@ export function WebApp() {
   return (
     <div className="web-app flex h-screen min-h-screen w-full flex-col bg-[#f4f7f5] text-[#18302a]">
       {/* Exact Figma Full-Width Dark Green TopBar */}
-      <header className="flex h-14 shrink-0 items-center justify-between bg-[#0f382f] px-5 text-white" dir="rtl">
+      <header className="flex h-[60px] shrink-0 items-center justify-between bg-[#0f382f] px-5 text-white" dir="rtl">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -193,30 +193,30 @@ export function WebApp() {
             <button
               type="button"
               onClick={goBack}
-              className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-white/20"
+              className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-[13px] font-bold text-white hover:bg-white/20"
             >
               → بازگشت
             </button>
           )}
-          <span className="text-[15px] font-bold text-white">{title}</span>
-          <span className="web-topbar-res text-[13px] text-[#adc8bf]">· {subtitle}</span>
+          <span className="text-[17px] font-bold text-white">{title}</span>
+          <span className="web-topbar-res text-[15px] text-[#adc8bf]">· {subtitle}</span>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="hidden rounded-lg bg-white/10 px-2.5 py-1 text-[11px] text-[#d8ebe4] sm:inline-block">
+          <span className="hidden rounded-lg bg-white/10 px-2.5 py-1 text-[13px] text-[#d8ebe4] sm:inline-block">
             {claims.name || claims.username || 'اپراتور'}
           </span>
           <button
             type="button"
             onClick={() => setShowPwdModal(true)}
-            className="rounded-lg border border-white/20 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-white/10"
+            className="rounded-lg border border-white/20 px-2.5 py-1 text-[13px] font-bold text-white hover:bg-white/10"
           >
             تغییر رمز
           </button>
           <button
             type="button"
             onClick={logout}
-            className="rounded-lg bg-[#c6a45c] px-3 py-1 text-[11px] font-bold text-[#17342d]"
+            className="rounded-lg bg-[#c6a45c] px-3 py-1 text-[13px] font-bold text-[#17342d]"
           >
             خروج
           </button>
@@ -235,7 +235,7 @@ export function WebApp() {
                     type="button"
                     disabled={!isScreenAllowed(s)}
                     onClick={() => navigate(s)}
-                    className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[12px] transition-colors ${
+                    className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[14px] transition-colors ${
                       s === screen
                         ? 'bg-[#176b50] text-white'
                         : 'bg-[#e8efec] text-[#718079] hover:bg-[#d0e0da]'
@@ -268,7 +268,7 @@ export function WebApp() {
           >
             بستن منو ×
           </button>
-          <div className="mb-5 h-10 w-10 self-start">
+          <div className="mb-5 h-11 w-10 self-start">
             <TsMark className="h-full w-full" />
           </div>
           {SIDEBAR_SECTIONS.map((sec) => {
@@ -279,7 +279,7 @@ export function WebApp() {
                 type="button"
                 disabled={!isSectionAllowed(sec.item)}
                 onClick={() => navigate(sec.screens[0])}
-                className={`mb-0.5 w-full rounded-lg px-3 py-2 text-right text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`mb-0.5 w-full rounded-lg px-3 py-2 text-right text-[15px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                   isActive
                     ? 'border-r-2 border-[#c6a45c] bg-[rgba(255,255,255,0.08)] text-white'
                     : 'text-[#b7cec5] hover:bg-[rgba(255,255,255,0.05)] hover:text-white'
@@ -316,7 +316,7 @@ export function WebApp() {
             onChange={(e) => setCurPwd(e.target.value)}
             placeholder="رمز فعلی"
             dir="ltr"
-            className="h-10 w-full rounded-lg border border-[#cbd9d3] px-3 text-[13px]"
+            className="h-11 w-full rounded-lg border border-[#cbd9d3] px-3 text-[15px]"
           />
           <input
             type="password"
@@ -326,7 +326,7 @@ export function WebApp() {
             onChange={(e) => setNewPwd(e.target.value)}
             placeholder="رمز جدید (حداقل ۸ کاراکتر)"
             dir="ltr"
-            className="h-10 w-full rounded-lg border border-[#cbd9d3] px-3 text-[13px]"
+            className="h-11 w-full rounded-lg border border-[#cbd9d3] px-3 text-[15px]"
           />
           <ActionButton type="submit" fullWidth>
             ثبت رمز جدید

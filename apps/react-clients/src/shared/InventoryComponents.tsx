@@ -37,7 +37,7 @@ export function InventoryKindBadge({
     <div className="flex flex-wrap items-center gap-1.5">
       {meta ? (
         <span
-          className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold"
+          className="inline-block rounded-full px-2.5 py-0.5 text-[12px] font-extrabold"
           style={{ background: meta.bg, color: meta.fg }}
         >
           {meta.label}
@@ -45,7 +45,7 @@ export function InventoryKindBadge({
       ) : null}
       <StatusBadge text={statusLabel(status || stage || 'ACTIVE')} tone={tone} />
       {agingDays >= 3 && (
-        <span className="inline-block rounded-full bg-[#fff0d9] px-2.5 py-0.5 text-[10px] font-extrabold text-[#bc6c16]">
+        <span className="inline-block rounded-full bg-[#fff0d9] px-2.5 py-0.5 text-[12px] font-extrabold text-[#bc6c16]">
           ماندگاری {faKg(agingDays)} روز
         </span>
       )}
@@ -73,36 +73,36 @@ export function InventoryBatchDetails({
   const agingDays = computeAgingDays(batch.storedAt || batch.createdAt);
 
   return (
-    <div className="grid gap-3 border-t border-[#e2ebe6] bg-[#fbfdfc] p-4 text-[12px] md:grid-cols-3">
+    <div className="grid gap-3 border-t border-[#e2ebe6] bg-[#fbfdfc] p-4 text-[14px] md:grid-cols-3">
       <div className="rounded-lg border border-[#e3ece7] bg-white p-3">
-        <small className="block text-[10px] text-[#718079]">ظروف حامل / زنجیره ظرف</small>
+        <small className="block text-[12px] text-[#718079]">ظروف حامل / زنجیره ظرف</small>
         <b className="mt-1 block font-mono text-[#17342d]">{trail}</b>
       </div>
       <div className="rounded-lg border border-[#e3ece7] bg-white p-3">
-        <small className="block text-[10px] text-[#718079]">بچ ریشه / والد</small>
+        <small className="block text-[12px] text-[#718079]">بچ ریشه / والد</small>
         <b className="mt-1 block font-mono text-[#17342d]">{parents}</b>
         {batch.stageCode && (
-          <small className="mt-1 block text-[10px] text-[#5c726b]">مرحله: {batch.stageCode}</small>
+          <small className="mt-1 block text-[12px] text-[#5c726b]">مرحله: {batch.stageCode}</small>
         )}
       </div>
       <div className="rounded-lg border border-[#e3ece7] bg-white p-3">
-        <small className="block text-[10px] text-[#718079]">مقصد / تأمین‌کننده</small>
+        <small className="block text-[12px] text-[#718079]">مقصد / تأمین‌کننده</small>
         <b className="mt-1 block text-[#17342d]">
           {batch.destination || batch.zone || '—'} · {batch.supplier || 'داخلی'}
         </b>
-        <small className="mt-1 block text-[10px] text-[#5c726b]">
+        <small className="mt-1 block text-[12px] text-[#5c726b]">
           ثبت: {dtTehran(batch.createdAt)} {agingDays > 0 ? `(${faKg(agingDays)} روز)` : ''}
         </small>
       </div>
       {onRequestAdjust && (
         <div className="flex items-center justify-between rounded-lg bg-[#edf8f3] px-3 py-2 md:col-span-3">
-          <span className="text-[11px] text-[#315f54]">
+          <span className="text-[13px] text-[#315f54]">
             وضعیت فعلی: <b>{statusLabel(batch.status)}</b> در زون <b>{batch.zone || '—'}</b>
           </span>
           <button
             type="button"
             onClick={() => onRequestAdjust(batch.id)}
-            className="rounded-lg border border-[#176b50] bg-white px-3 py-1.5 text-[11px] font-bold text-[#176b50] hover:bg-[#e4f3ed]"
+            className="rounded-lg border border-[#176b50] bg-white px-3 py-1.5 text-[13px] font-bold text-[#176b50] hover:bg-[#e4f3ed]"
           >
             درخواست تعدیل موجودی
           </button>
@@ -127,28 +127,28 @@ export function InventoryBatchRow({
       <summary className="grid cursor-pointer list-none items-center gap-3 p-3.5 hover:bg-[#fafcfb] md:grid-cols-[1.2fr_.9fr_1fr_.7fr_auto]">
         <div>
           <InventoryKindBadge stage={batch.stageCode || batch.stage} status={batch.status} agingDays={agingDays} />
-          <b className="mt-1.5 block font-mono text-[13px] text-[#183e38]">
+          <b className="mt-1.5 block font-mono text-[15px] text-[#183e38]">
             {batch.rootBatchCode || batch.code}
           </b>
           {batch.code && batch.rootBatchCode && batch.code !== batch.rootBatchCode && (
-            <small className="block font-mono text-[10px] text-[#718079]">{batch.code}</small>
+            <small className="block font-mono text-[12px] text-[#718079]">{batch.code}</small>
           )}
         </div>
         <div>
-          <small className="block text-[10px] text-[#718079]">محصول / گرید</small>
-          <b className="text-[12px] text-[#17342d]">
+          <small className="block text-[12px] text-[#718079]">محصول / گرید</small>
+          <b className="text-[14px] text-[#17342d]">
             {batch.product || '—'} · {batch.grade || '—'} {batch.size ? `(${batch.size})` : ''}
           </b>
         </div>
         <div>
-          <small className="block text-[10px] text-[#718079]">زون / ظرف</small>
-          <b className="text-[12px] text-[#17342d]">
+          <small className="block text-[12px] text-[#718079]">زون / ظرف</small>
+          <b className="text-[14px] text-[#17342d]">
             {batch.zone || '—'} {containerCode ? `· ${containerCode}` : ''}
           </b>
         </div>
         <div>
-          <small className="block text-[10px] text-[#718079]">وزن خالص</small>
-          <b className="font-mono text-[14px] text-[#176b50]">{faKg(batch.weightKg)} kg</b>
+          <small className="block text-[12px] text-[#718079]">وزن خالص</small>
+          <b className="font-mono text-[16px] text-[#176b50]">{faKg(batch.weightKg)} kg</b>
         </div>
         <div className="flex items-center justify-end gap-2">
           {onRequestAdjust && (
@@ -158,7 +158,7 @@ export function InventoryBatchRow({
                 e.preventDefault();
                 onRequestAdjust(batch.id);
               }}
-              className="rounded-lg border border-[#cbd8d2] bg-white px-2.5 py-1 text-[11px] font-bold text-[#174237] hover:bg-[#f2f6f4]"
+              className="rounded-lg border border-[#cbd8d2] bg-white px-2.5 py-1 text-[13px] font-bold text-[#174237] hover:bg-[#f2f6f4]"
             >
               تعدیل
             </button>

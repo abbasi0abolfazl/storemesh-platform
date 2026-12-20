@@ -37,7 +37,7 @@ export function RecentDeliveriesPanel({ onEdit }: { onEdit?: (deliveryId: string
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#edf2ef] px-4 py-2">
           <div className="flex items-center gap-2">
             <span className="grid h-6 w-6 place-items-center rounded-full bg-[#e1f2eb] text-[#176b50]">↟</span>
-            <h3 className="text-[14px] font-bold text-[#18302a]">تحویل‌های اخیر ({faKg(rows.length)})</h3>
+            <h3 className="text-[16px] font-bold text-[#18302a]">تحویل‌های اخیر ({faKg(rows.length)})</h3>
           </div>
         </div>
 
@@ -47,7 +47,7 @@ export function RecentDeliveriesPanel({ onEdit }: { onEdit?: (deliveryId: string
           </div>
         )}
 
-        <div className="grid shrink-0 grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr_.9fr] gap-3 bg-[#fbfdfc] px-4 py-1.5 text-[10px] font-bold text-[#718079]">
+        <div className="grid shrink-0 grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr_.9fr] gap-3 bg-[#fbfdfc] px-4 py-1.5 text-[12px] font-bold text-[#718079]">
           <span>کد</span>
           <span>بچ تجمیعی</span>
           <span>تأمین‌کننده</span>
@@ -59,7 +59,7 @@ export function RecentDeliveriesPanel({ onEdit }: { onEdit?: (deliveryId: string
 
         <div className="min-h-0 flex-1 overflow-hidden">
           {loading ? (
-            <p className="px-5 py-8 text-center text-[12px] text-[#718079]">در حال دریافت فهرست تحویل‌ها...</p>
+            <p className="px-5 py-8 text-center text-[14px] text-[#718079]">در حال دریافت فهرست تحویل‌ها...</p>
           ) : rows.length === 0 ? (
             <div className="p-4">
               <EmptyState>تحویلی ثبت نشده است.</EmptyState>
@@ -68,11 +68,11 @@ export function RecentDeliveriesPanel({ onEdit }: { onEdit?: (deliveryId: string
             rows.map((row) => (
               <div
                 key={row.id || row.code}
-                className="grid grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr_.9fr] items-center gap-3 border-t border-[#e8efeb] px-4 py-1.5 text-[11px]"
+                className="grid grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr_.9fr] items-center gap-3 border-t border-[#e8efeb] px-4 py-1.5 text-[13px]"
               >
                 <div>
                   <b className="block truncate font-mono text-[#17342d]">{row.code}</b>
-                  <small className="text-[10px] text-[#718079]">{dtTehran(row.startedAt)}</small>
+                  <small className="text-[12px] text-[#718079]">{dtTehran(row.startedAt)}</small>
                 </div>
                 <b className="truncate font-mono text-[#365c4f]">{row.batchCode || row.rootBatchCode || '—'}</b>
                 <span className="truncate">{row.supplierName || row.supplierCode || '—'}</span>
@@ -89,7 +89,7 @@ export function RecentDeliveriesPanel({ onEdit }: { onEdit?: (deliveryId: string
                     <button
                       type="button"
                       onClick={() => onEdit(row.id)}
-                      className="h-9 rounded-lg bg-[#176b50] px-2.5 text-[11px] font-bold text-white hover:bg-[#14573f]"
+                      className="h-10 rounded-lg bg-[#176b50] px-2.5 text-[13px] font-bold text-white hover:bg-[#14573f]"
                     >
                       اصلاح محموله
                     </button>

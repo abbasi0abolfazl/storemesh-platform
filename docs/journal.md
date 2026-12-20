@@ -752,3 +752,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Expected container count stepper removed; count derives from expected weight at about 21 kg per basket.
 - Receiving setup fonts +2 and buttons +4px taller.
 - Receiving setup title font 20.
+- Fonts +2 and button heights +4px applied across all remaining terminal, web and PDA pages.

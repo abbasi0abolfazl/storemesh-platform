@@ -41,14 +41,14 @@ export function TerminalSharedScaleBar({
       <div className="terminal-shared-scale-grid grid items-stretch gap-1.5">
         <div className="terminal-shared-scale-cell flex min-w-0 flex-col justify-center rounded-lg border border-[#255b49] bg-[#0b3025] px-2 py-1">
           <div className="flex items-center justify-between gap-1.5">
-            <small className="truncate text-[10px] text-[#8fb8aa]">
+            <small className="truncate text-[12px] text-[#8fb8aa]">
               باسکول{stationLabel ? ` · ${stationLabel}` : ''}
             </small>
             <select
               aria-label="انتخاب باسکول"
               value={selectedScale?.id || ''}
               onChange={(e) => setScaleId(e.target.value)}
-              className="rounded border border-[#2f6b56] bg-[#041711] px-1.5 py-0.5 text-[10px] text-[#c9f7e4] outline-none"
+              className="rounded border border-[#2f6b56] bg-[#041711] px-1.5 py-0.5 text-[12px] text-[#c9f7e4] outline-none"
             >
               {stationScales.length ? (
                 stationScales.map((s) => (
@@ -61,31 +61,31 @@ export function TerminalSharedScaleBar({
               )}
             </select>
           </div>
-          <b className="mt-0.5 truncate font-mono text-[12px] text-[#62e5ad]">
+          <b className="mt-0.5 truncate font-mono text-[14px] text-[#62e5ad]">
             {activeCode || 'در انتظار اسکن'}
           </b>
-          <small className="truncate text-[9px] text-[#8fb8aa]">
+          <small className="truncate text-[11px] text-[#8fb8aa]">
             تار: {fmt3(tareKg)} kg · {stable ? 'پایدار ±0.002 kg' : 'در حال تثبیت'}
           </small>
         </div>
 
         <div className="terminal-shared-scale-cell flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#0b3025] px-2 py-1">
-          <small className="truncate text-[9px] text-[#8fb8aa]">اتصال باسکول</small>
-          <b className="truncate text-[11px] text-[#62e5ad]">
+          <small className="truncate text-[11px] text-[#8fb8aa]">اتصال باسکول</small>
+          <b className="truncate text-[13px] text-[#62e5ad]">
             {selectedScale ? `● ${selectedScale.code} آنلاین` : '○ بدون باسکول'}
           </b>
           <div className="mt-0.5 flex items-center gap-1">
             <button
               type="button"
               onClick={zero}
-              className="rounded border border-[#2f6b56] bg-[#041711] px-1.5 py-0.5 text-[10px] font-bold text-[#c9f7e4] hover:bg-[#103c2f]"
+              className="rounded border border-[#2f6b56] bg-[#041711] px-1.5 py-0.5 text-[12px] font-bold text-[#c9f7e4] hover:bg-[#103c2f]"
             >
               ZERO
             </button>
             <button
               type="button"
               onClick={tare}
-              className="rounded border border-[#2f6b56] bg-[#041711] px-1.5 py-0.5 text-[10px] font-bold text-[#c9f7e4] hover:bg-[#103c2f]"
+              className="rounded border border-[#2f6b56] bg-[#041711] px-1.5 py-0.5 text-[12px] font-bold text-[#c9f7e4] hover:bg-[#103c2f]"
             >
               TARE
             </button>
@@ -94,7 +94,7 @@ export function TerminalSharedScaleBar({
 
         <div className="terminal-shared-scale-cell flex flex-col justify-center rounded-lg border border-[#255b49] bg-[#041711] px-2 py-1">
           <div className="flex items-center justify-between gap-1">
-            <small className="text-[9px] text-[#8fb8aa]">وزن باسکول{hardwareConnected && !scaleCalibrated ? ' · کالیبره نشده' : ''}</small>
+            <small className="text-[11px] text-[#8fb8aa]">وزن باسکول{hardwareConnected && !scaleCalibrated ? ' · کالیبره نشده' : ''}</small>
             {allowLocalTestInput && (
               <div className="flex items-center gap-1">
                 {[5, 12.5, 22.5].map((w) => (
@@ -102,7 +102,7 @@ export function TerminalSharedScaleBar({
                     key={w}
                     type="button"
                     onClick={() => setWeightKg(w)}
-                    className="rounded border border-[#245849] px-1 py-0.5 font-mono text-[9px] text-[#62e5ad] hover:bg-[#0b3025]"
+                    className="rounded border border-[#245849] px-1 py-0.5 font-mono text-[11px] text-[#62e5ad] hover:bg-[#0b3025]"
                   >
                     {w}
                   </button>
@@ -111,11 +111,11 @@ export function TerminalSharedScaleBar({
             )}
           </div>
           <div className="flex items-baseline justify-between gap-1.5" dir="ltr">
-            <b className="terminal-shared-scale-weight font-mono text-[22px] leading-none text-white">{fmt3(weightKg)}</b>
-            <span className="text-[10px] font-bold text-[#62e5ad]">kg</span>
+            <b className="terminal-shared-scale-weight font-mono text-[24px] leading-none text-white">{fmt3(weightKg)}</b>
+            <span className="text-[12px] font-bold text-[#62e5ad]">kg</span>
           </div>
           {hardwareConnected && rawReading !== null && (
-            <small className="truncate font-mono text-[9px] text-[#8fb8aa]" dir="ltr">raw: {rawReading}</small>
+            <small className="truncate font-mono text-[11px] text-[#8fb8aa]" dir="ltr">raw: {rawReading}</small>
           )}
           {hardwareConnected && !scaleCalibrated && (
             <div className="mt-1 flex items-center gap-1">
@@ -126,7 +126,7 @@ export function TerminalSharedScaleBar({
                 min="0"
                 placeholder="وزن معلوم kg"
                 aria-label="وزن معلوم برای کالیبراسیون"
-                className="w-24 rounded border border-[#2f6b56] bg-[#041711] px-1.5 py-0.5 text-center font-mono text-[10px] text-white outline-none"
+                className="w-24 rounded border border-[#2f6b56] bg-[#041711] px-1.5 py-0.5 text-center font-mono text-[12px] text-white outline-none"
                 dir="ltr"
               />
               <button
@@ -135,7 +135,7 @@ export function TerminalSharedScaleBar({
                   const input = document.getElementById('scale-calibrate-kg') as HTMLInputElement | null;
                   void calibrate(Number(input?.value) || 0);
                 }}
-                className="rounded border border-[#c6a45c] bg-[#c6a45c] px-2 py-0.5 text-[10px] font-bold text-[#17342d]"
+                className="rounded border border-[#c6a45c] bg-[#c6a45c] px-2 py-0.5 text-[12px] font-bold text-[#17342d]"
               >
                 کالیبره
               </button>
@@ -152,7 +152,7 @@ export function TerminalSharedScaleBar({
               aria-label="وزن خوانش باسکول"
               value={weightKg || ''}
               onChange={(e) => setWeightKg(Number(e.target.value) || 0)}
-              className="w-16 rounded-lg border border-[#2f6b56] bg-[#041711] px-1.5 text-center font-mono text-[12px] text-white outline-none"
+              className="w-16 rounded-lg border border-[#2f6b56] bg-[#041711] px-1.5 text-center font-mono text-[14px] text-white outline-none"
               dir="ltr"
             />
           )}
@@ -161,7 +161,7 @@ export function TerminalSharedScaleBar({
               type="button"
               disabled={capturing || !(weightKg > 0) || !selectedScale}
               onClick={onCapture}
-              className="min-w-[88px] rounded-lg border border-[#36775f] bg-[#176b50] px-2.5 text-[11px] font-extrabold text-white transition hover:bg-[#1f8362] disabled:cursor-default disabled:opacity-35"
+              className="min-w-[88px] rounded-lg border border-[#36775f] bg-[#176b50] px-2.5 text-[13px] font-extrabold text-white transition hover:bg-[#1f8362] disabled:cursor-default disabled:opacity-35"
             >
               {capturing ? 'در حال ثبت...' : '↻ ثبت وزن'}
             </button>
