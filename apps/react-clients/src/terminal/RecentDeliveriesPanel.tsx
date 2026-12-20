@@ -32,9 +32,9 @@ export function RecentDeliveriesPanel({ onEdit }: { onEdit?: (deliveryId: string
   const rows = deliveries.slice(0, 7);
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f2f6f4] p-3" dir="rtl">
+    <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f2f6f4] p-2" dir="rtl">
       <section className="mx-auto flex min-h-0 w-full max-w-[920px] flex-1 flex-col overflow-hidden rounded-2xl border border-[#d8e4df] bg-white shadow-sm">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#edf2ef] px-4 py-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#edf2ef] px-4 py-1">
           <div className="flex items-center gap-2">
             <span className="grid h-6 w-6 place-items-center rounded-full bg-[#e1f2eb] text-[#176b50]">↟</span>
             <h3 className="text-[16px] font-bold text-[#18302a]">تحویل‌های اخیر ({faKg(rows.length)})</h3>
@@ -47,7 +47,7 @@ export function RecentDeliveriesPanel({ onEdit }: { onEdit?: (deliveryId: string
           </div>
         )}
 
-        <div className="grid shrink-0 grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr_.9fr] gap-3 bg-[#fbfdfc] px-4 py-1.5 text-[12px] font-bold text-[#718079]">
+        <div className="grid shrink-0 grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr_.9fr] gap-3 bg-[#fbfdfc] px-4 py-1 text-[12px] font-bold text-[#718079]">
           <span>کد</span>
           <span>بچ تجمیعی</span>
           <span>تأمین‌کننده</span>
@@ -68,7 +68,7 @@ export function RecentDeliveriesPanel({ onEdit }: { onEdit?: (deliveryId: string
             rows.map((row) => (
               <div
                 key={row.id || row.code}
-                className="grid grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr_.9fr] items-center gap-3 border-t border-[#e8efeb] px-4 py-1.5 text-[13px]"
+                className="grid grid-cols-[1fr_1fr_1.2fr_.6fr_.7fr_.9fr_.9fr] items-center gap-3 border-t border-[#e8efeb] px-4 py-0.5 text-[13px]"
               >
                 <div>
                   <b className="block truncate font-mono text-[#17342d]">{row.code}</b>

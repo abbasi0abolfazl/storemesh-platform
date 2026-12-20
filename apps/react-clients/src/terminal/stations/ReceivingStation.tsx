@@ -345,7 +345,18 @@ export function ReceivingStation({
     [expectedRows],
   );
   // Expected containers derive from expected weight: about 21 kg per basket.
-  const expectedContainerCount = expectedTotalKg > 0 ? Math.max(1, Math.ceil(expectedTotalKg / 21)) : 0;
+  // After a refresh or «اصلاح محموله» the setup form rows are blank, so fall
+  // back to the open delivery's own expected weight instead of showing 0.
+  const activeExpectedTotalKg =
+    Number(activeDelivery?.expectedTotalKg) > 0
+      ? Number(activeDelivery.expectedTotalKg)
+      : (Array.isArray(activeDelivery?.expectedGradeWeights) ? activeDelivery.expectedGradeWeights : []).reduce(
+          (acc: number, item: any) => acc + (Number(item?.weightKg) > 0 ? Number(item.weightKg) : 0),
+          0,
+        );
+  const effectiveExpectedTotalKg = expectedTotalKg > 0 ? expectedTotalKg : activeExpectedTotalKg;
+  const expectedContainerCount =
+    effectiveExpectedTotalKg > 0 ? Math.max(1, Math.ceil(effectiveExpectedTotalKg / 21)) : 0;
 
   const openExpectedTotalKg = useMemo(
     () => openExpectedRows.reduce((acc, row) => acc + (Number(row.expectedKg) > 0 ? Number(row.expectedKg) : 0), 0),
@@ -1176,7 +1187,7 @@ export function ReceivingStation({
             <form onSubmit={handleReceiveOrUpdateBasket} className="mt-4 space-y-3">
               <div className="relative flex items-center justify-center">
                 <span className="absolute left-0 rounded-full bg-[#dff3e9] px-2.5 py-1 text-[13px] font-bold text-[#176b50]">
-                  {faKg(deliveryBaskets.length + 1)} / {faKg(expectedContainerCount)}
+                  {faKg(deliveryBaskets.length + 1)}{expectedContainerCount > 0 ? ` / ${faKg(expectedContainerCount)}` : ''}
                 </span>
                 <span className="rounded-xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] px-6 py-2.5 text-[15px] font-extrabold text-[#18302a]">
                   با اسکنر سخت‌افزاری سبد را اسکن کنید
@@ -1293,9 +1304,11 @@ export function ReceivingStation({
               <div className="ml-auto">
                 <h4 className="text-[15px] font-bold text-[#18302a]">کنترل نهایی</h4>
                 <p className="text-[13px] text-[#6e654a]">
-                  {deliveryBaskets.length < expectedContainerCount
-                    ? `تعداد ثبت‌شده (${faKg(deliveryBaskets.length)}) کمتر از انتظار (${faKg(expectedContainerCount)}) است؛ برای ادامه می‌توانید برگردید یا اختلاف را آگاهانه ثبت کنید.`
-                    : 'تعداد ظروف با انتظار محموله مطابقت دارد.'}
+                  {expectedContainerCount === 0
+                    ? 'وزن مورد انتظار برای این محموله ثبت نشده است.'
+                    : deliveryBaskets.length < expectedContainerCount
+                      ? `تعداد ثبت‌شده (${faKg(deliveryBaskets.length)}) کمتر از انتظار (${faKg(expectedContainerCount)}) است؛ برای ادامه می‌توانید برگردید یا اختلاف را آگاهانه ثبت کنید.`
+                      : 'تعداد ظروف با انتظار محموله مطابقت دارد.'}
                 </p>
               </div>
               <button
