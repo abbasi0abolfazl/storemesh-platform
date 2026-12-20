@@ -746,3 +746,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Same clean-form reset applied to sorting outputs and QC inspect/release forms after submit.
 - Recent deliveries show the last 5 on terminal and web.
 - Recent deliveries panel is more compact on terminal.
+- Recent deliveries show the last 7 at the compact size.

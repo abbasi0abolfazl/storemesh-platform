@@ -29,7 +29,7 @@ export function RecentDeliveriesPanel({ onEdit }: { onEdit?: (deliveryId: string
     load();
   }, [load]);
 
-  const rows = deliveries.slice(0, 5);
+  const rows = deliveries.slice(0, 7);
 
   return (
     <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f2f6f4] p-3" dir="rtl">
