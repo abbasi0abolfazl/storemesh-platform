@@ -761,3 +761,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Panel strokes removed; only buttons and fields keep borders.
 - Field strokes removed too; only buttons keep borders.
 - Field strokes restored (revert of borderless fields).
+- All stroke changes reverted to the original 1px borders everywhere.
