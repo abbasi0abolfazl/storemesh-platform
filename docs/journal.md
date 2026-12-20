@@ -765,3 +765,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Expected-container counter falls back to the open delivery's expected weight after refresh/reopen instead of showing 0; recent-deliveries rows tightened so all 7 fit 800x480 after the font/button increase.
 - Sorting entry station unlocked for testing alongside receiving and recent deliveries.
 - Web production section (sorting) unlocked for testing alongside receiving and settings.
+- Web dashboard unlocked for testing.
