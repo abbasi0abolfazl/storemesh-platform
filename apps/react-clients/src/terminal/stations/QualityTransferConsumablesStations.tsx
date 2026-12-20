@@ -56,6 +56,11 @@ export function QualityStation() {
         sessionId,
         attestation: { signingRole, confirmed: true },
       });
+      scanField.clear(false);
+      setAnswers({});
+      setResult('APPROVED');
+      setNotes('');
+      setConfirmed(false);
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     } finally {
@@ -79,6 +84,10 @@ export function QualityStation() {
         sessionId,
         attestation: { signingRole, confirmed: true },
       });
+      scanField.clear(false);
+      setReleaseReason('');
+      setDestinationZone('');
+      setConfirmed(false);
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     } finally {

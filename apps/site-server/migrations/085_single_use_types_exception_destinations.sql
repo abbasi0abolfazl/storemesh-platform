@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS single_use_types (id uuid PRIMARY KEY,site_id uuid NOT NULL REFERENCES sites(id),code text NOT NULL,name text NOT NULL,status text NOT NULL DEFAULT 'ACTIVE',UNIQUE(site_id,code));
+CREATE TABLE IF NOT EXISTS exception_destinations (id uuid PRIMARY KEY,site_id uuid NOT NULL REFERENCES sites(id),code text NOT NULL,name text NOT NULL,status text NOT NULL DEFAULT 'ACTIVE',UNIQUE(site_id,code));

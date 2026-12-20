@@ -70,6 +70,7 @@ export const OPERATIONAL_ERROR_MESSAGES: Record<string, string> = {
   CONTAINER_NOT_AVAILABLE: 'این سبد خالی و آزاد نیست؛ قبلاً در یک تحویل ثبت شده است. سبد خالی دیگری اسکن کنید.',
   CONTAINER_STATUS_INVALID: 'این سبد آزاد نیست (وضعیت آن «در دسترس» نیست)؛ احتمالاً قبلاً ثبت شده یا در مرحله دیگری است. سبد خالی دیگری اسکن کنید.',
   RECEIVING_CANCEL_NOT_ELIGIBLE: 'این سبد دیگر قابل لغو نیست؛ در مرحلهٔ بعدی استفاده شده است.',
+  EXCEPTION_DESTINATION_ZONE_INVALID: 'مقصد استثنا باید یکی از زون‌های موجود باشد؛ اول آن را در تب «زون‌ها» بسازید.',
   DELIVERY_HAS_BASKETS: 'این تحویل سبد ثبت‌شده دارد؛ تأمین‌کننده دیگر قابل تغییر نیست',
   INVALID_CREDENTIALS: 'نام کاربری یا رمز عبور نادرست است',
   CREDENTIALS_REQUIRED: 'اطلاعات ورود الزامی است',

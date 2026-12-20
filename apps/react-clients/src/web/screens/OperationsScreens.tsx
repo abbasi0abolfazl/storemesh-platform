@@ -40,7 +40,7 @@ export function WebReceivingScreen() {
   }, [load]);
 
   const filtered = useMemo(
-    () => (filter === 'ALL' ? deliveries : deliveries.filter((d) => d.status === filter)),
+    () => (filter === 'ALL' ? deliveries : deliveries.filter((d) => d.status === filter)).slice(0, 5),
     [deliveries, filter],
   );
 

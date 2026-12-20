@@ -288,9 +288,7 @@ export function ReceivingStation({
         return true;
       }
       if (completedDelivery) {
-        setCompletedDeliveryId('');
-        setFulfillment(null);
-        setStage('setup');
+        resetReceivingFlow();
         return true;
       }
       if (stage === 'dispatch') {
@@ -628,6 +626,16 @@ export function ReceivingStation({
     setColdRoomOn(false);
     setMoveMode('batch');
     setViewingDeliveryStep(false);
+    // A finished delivery must not leak its form into the next one:
+    // supplier back to first, one blank expected-grade row, count default.
+    setSupplierCode(suppliers[0]?.code || '');
+    setExpectedRows([{ id: 1, grade: grades[0]?.code || '', expectedKg: '' }]);
+    setExpectedContainerCount(10);
+    setShortageSeen(false);
+    setProduct(products[0]?.code || '');
+    setGrade(grades[0]?.code || '');
+    setSize(sizes[0]?.code || '');
+    setEditingBasketId('');
     setStage('setup');
   };
 

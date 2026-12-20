@@ -741,3 +741,7 @@ Append new dated entries; do not rewrite historical evidence.
 - Exception destinations are editable in web master data (داده‌های پایه > مقصدهای استثنا); receiving exception chips read that server list.
 - Exception destination now actually moves the basket: receiving sends route.targetZone (top-level targetStatus was ignored by the backend, so zone/container stayed in receiving); quarantine/packaging also set their status, and the exception dialog resets to washing on each open.
 - Fix exception submit 500 on PostgreSQL (direct-applied override resolvedBy equalled requestedBy, violating no-self-approval check) and Persian destination labels instead of English codes.
+- Exception destinations in master data can now actually be changed: rename, remove (deactivate) and reactivate from داده‌های پایه > مقصدهای استثنا; adding picks an existing zone instead of a free-typed code, and the server rejects a destination that is not an active zone (a custom code previously broke exception submit with MASTER_DATA_REFERENCE_INVALID). Exception destinations and single-use types are now persisted in PostgreSQL (migration 085); before this they lived only in memory and reset to defaults on every server restart.
+- New receiving after finishing one starts with a clean form (supplier reset, one blank expected-grade row, default container count) instead of keeping the previous delivery data.
+- Same clean-form reset applied to sorting outputs and QC inspect/release forms after submit.
+- Recent deliveries show the last 5 on terminal and web.

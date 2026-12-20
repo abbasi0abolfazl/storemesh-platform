@@ -249,6 +249,8 @@ export function SortingExitStation() {
         ...(lossReason.trim() ? { lossReason: lossReason.trim() } : {}),
       });
       setLossReason('');
+      setOutputs([{ id: 1, grade: grades[0]?.code || 'A', size: sizes[0]?.code || 'درشت', weightKg: '', destination: 'WASHING' }]);
+      setSelectedBatchId('');
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });

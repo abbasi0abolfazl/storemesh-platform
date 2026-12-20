@@ -355,12 +355,16 @@ export function WebMasterDataScreen() {
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState(`${new Date().getFullYear()}-01-01`);
   const [endDate, setEndDate] = useState(`${new Date().getFullYear()}-12-31`);
+  const [zones, setZones] = useState<any[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
   const [notice, setNotice] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
       if (tab === 'harvestPeriods') setItems(await api.harvestPeriods());
       else setItems(await api.allMasterData(tab));
+      if (tab === 'exceptionDestinations') setZones(await api.allMasterData('zones'));
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     }
@@ -386,6 +390,21 @@ export function WebMasterDataScreen() {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     }
   };
+
+  const updateDestination = async (item: any, payload: any, successText: string) => {
+    try {
+      await api.updateMasterData('exceptionDestinations', item.id, payload);
+      setEditingId(null);
+      setNotice({ tone: 'success', text: successText });
+      await load();
+    } catch (err) {
+      setNotice({ tone: 'error', text: translateOperationalError(err) });
+    }
+  };
+
+  const availableZones = zones.filter(
+    (z) => z.status === 'ACTIVE' && !items.some((x) => x.code === z.code),
+  );
 
   const tabs: Array<{ id: MasterType | 'harvestPeriods'; label: string }> = [
     { id: 'products', label: 'محصولات' },
@@ -419,7 +438,16 @@ export function WebMasterDataScreen() {
       <Card className="p-5">
         <h3 className="mb-3 text-[15px] font-extrabold text-[#17342d]">افزودن مورد جدید</h3>
         <form onSubmit={handleCreate} className="flex flex-wrap gap-2">
-          <input value={code} onChange={(e) => setCode(e.target.value)} required placeholder="کد (انگلیسی)" dir="ltr" className="h-10 rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
+          {tab === 'exceptionDestinations' ? (
+            <select value={code} onChange={(e) => setCode(e.target.value)} required className="h-10 rounded-xl border border-[#cbd9d3] bg-white px-3 text-[12px]">
+              <option value="">انتخاب زون مقصد</option>
+              {availableZones.map((z) => (
+                <option key={z.id} value={z.code}>{z.name && z.name !== z.code ? `${z.name} (${z.code})` : z.code}</option>
+              ))}
+            </select>
+          ) : (
+            <input value={code} onChange={(e) => setCode(e.target.value)} required placeholder="کد (انگلیسی)" dir="ltr" className="h-10 rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
+          )}
           <input value={name} onChange={(e) => setName(e.target.value)} required placeholder="نام / عنوان" className="h-10 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[12px]" />
           {tab === 'harvestPeriods' && (
             <>
@@ -434,11 +462,30 @@ export function WebMasterDataScreen() {
       <Card className="p-5">
         <div className="space-y-2">
           {items.map((item) => (
-            <div key={item.id} className="flex items-center justify-between rounded-xl border border-[#dce6e1] bg-[#fbfdfc] px-3 py-2 text-[12px]">
+            <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] px-3 py-2 text-[12px]">
               <div>
                 <b className="font-mono">{item.code}</b> · {item.name || item.label}
               </div>
-              <StatusBadge text={statusLabel(item.status)} tone={item.status === 'ACTIVE' ? 'good' : 'neutral'} />
+              <div className="flex items-center gap-2">
+                {tab === 'exceptionDestinations' && editingId === item.id && (
+                  <>
+                    <input value={editName} onChange={(e) => setEditName(e.target.value)} className="h-9 rounded-lg border border-[#cbd9d3] px-2 text-[12px]" />
+                    <button type="button" disabled={!editName.trim()} onClick={() => updateDestination(item, { name: editName.trim() }, 'نام مقصد استثنا تغییر کرد.')} className="h-9 rounded-lg bg-[#176b50] px-3 font-bold text-white disabled:opacity-50">ذخیره</button>
+                    <button type="button" onClick={() => setEditingId(null)} className="h-9 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">انصراف</button>
+                  </>
+                )}
+                {tab === 'exceptionDestinations' && editingId !== item.id && (
+                  <>
+                    <button type="button" onClick={() => { setEditingId(item.id); setEditName(item.name || ''); }} className="h-9 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">تغییر نام</button>
+                    {item.status === 'ACTIVE' ? (
+                      <button type="button" aria-label={`حذف مقصد ${item.name || item.code}`} title="حذف از مقصدهای استثنا" onClick={() => updateDestination(item, { status: 'INACTIVE' }, 'مقصد از استثنا حذف شد.')} className="grid h-9 w-9 place-items-center rounded-lg border border-[#e5c4c4] bg-white text-[#c0392b]"><TrashIcon size={15} /></button>
+                    ) : (
+                      <button type="button" onClick={() => updateDestination(item, { status: 'ACTIVE' }, 'مقصد استثنا دوباره فعال شد.')} className="h-9 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">فعال کن</button>
+                    )}
+                  </>
+                )}
+                <StatusBadge text={statusLabel(item.status)} tone={item.status === 'ACTIVE' ? 'good' : 'neutral'} />
+              </div>
             </div>
           ))}
         </div>
