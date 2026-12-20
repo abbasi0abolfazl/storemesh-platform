@@ -750,3 +750,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Web recent deliveries panel compacted to match terminal; the completed-deliveries list inside web receiving also shows the last 7, and long names in the terminal panel truncate so all 7 rows keep the same height on 800x480.
 - Expected weight in receiving opens a touch numpad with confirm/cancel instead of typing.
 - Expected container count stepper removed; count derives from expected weight at about 21 kg per basket.
+- Receiving setup fonts +2 and buttons +4px taller.

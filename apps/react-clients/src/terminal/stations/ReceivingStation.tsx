@@ -1015,22 +1015,22 @@ export function ReceivingStation({
       ) : stage === 'setup' || !activeDelivery || activeDelivery.status !== 'OPEN' || viewingDeliveryStep ? (
         <div className="space-y-4">
           <Card className={`terminal-receiving-setup-card ${terminalMode ? 'p-3' : 'p-5'}`}>
-            <h2 className="text-[14px] font-extrabold text-[#18302a]">مشخصات محموله</h2>
+            <h2 className="text-[16px] font-extrabold text-[#18302a]">مشخصات محموله</h2>
             {!terminalMode && (
-              <p className="mt-1 text-[12px] text-[#718079]">
+              <p className="mt-1 text-[14px] text-[#718079]">
                 تأمین‌کننده و وزن مورد انتظار را ثبت کنید؛ سپس ظروف را یکی‌یکی اسکن و توزین کنید.
               </p>
             )}
 
             <form onSubmit={handleStartDelivery} className={terminalMode ? 'mt-2 space-y-2.5' : 'mt-4 space-y-4'}>
               <div className="terminal-receiving-setup-grid grid grid-cols-2 gap-3">
-                <label className="text-[11px] font-bold text-[#435a52]">
+                <label className="text-[13px] font-bold text-[#435a52]">
                   تأمین‌کننده
                   <select
                     value={supplierCode}
                     onChange={(e) => setSupplierCode(e.target.value)}
                     required
-                    className="mt-1 h-11 w-full rounded-lg border border-[#d9e3de] bg-white px-3 text-[12px] text-[#18302a] outline-none focus:border-[#176b50]"
+                    className="mt-1 h-12 w-full rounded-lg border border-[#d9e3de] bg-white px-3 text-[14px] text-[#18302a] outline-none focus:border-[#176b50]"
                   >
                     {suppliers.map((s) => (
                       <option key={s.code} value={s.code}>
@@ -1043,21 +1043,21 @@ export function ReceivingStation({
 
               <div className="terminal-receiving-expected-box rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
                 <div className="mb-2 flex items-center justify-between">
-                  <b className="text-[11px] font-bold text-[#435a52]">وزن و گرید مورد انتظار (اختیاری)</b>
-                  <span className="text-[11px] text-[#718079]">
+                  <b className="text-[13px] font-bold text-[#435a52]">وزن و گرید مورد انتظار (اختیاری)</b>
+                  <span className="text-[13px] text-[#718079]">
                     مجموع: <b className="font-mono text-[#18302a]">{faKg(expectedTotalKg)}</b> kg{expectedContainerCount > 0 ? ` · حدود ${faKg(expectedContainerCount)} ظرف` : ''}
                   </span>
                 </div>
                 <div className="space-y-2">
                   {expectedRows.map((row, idx) => (
                     <div key={row.id} className="grid grid-cols-[1fr_1.3fr_auto] items-end gap-2">
-                      <label className="text-[11px] font-bold text-[#435a52]">
+                      <label className="text-[13px] font-bold text-[#435a52]">
                         گرید
                         <select
                           aria-label={`گرید مورد انتظار ${idx + 1}`}
                           value={row.grade}
                           onChange={(e) => updateExpectedRow(row.id, 'grade', e.target.value)}
-                          className="mt-1 h-11 w-full rounded-lg border border-[#d9e3de] bg-white px-2.5 text-[12px]"
+                          className="mt-1 h-12 w-full rounded-lg border border-[#d9e3de] bg-white px-2.5 text-[14px]"
                         >
                           <option value="">انتخاب گرید</option>
                           {grades
@@ -1067,9 +1067,9 @@ export function ReceivingStation({
                             ))}
                         </select>
                       </label>
-                      <label className="text-[11px] font-bold text-[#435a52]">
+                      <label className="text-[13px] font-bold text-[#435a52]">
                         وزن مورد انتظار (kg)
-                        <div className="mt-1 grid h-11 grid-cols-[48px_1fr_48px] overflow-hidden rounded-lg border border-[#d9e3de] bg-white">
+                        <div className="mt-1 grid h-12 grid-cols-[48px_1fr_48px] overflow-hidden rounded-lg border border-[#d9e3de] bg-white">
                           <button
                             type="button"
                             aria-label={`کاهش وزن مورد انتظار ${idx + 1}`}
@@ -1080,7 +1080,7 @@ export function ReceivingStation({
                                 String(Math.max(0, Math.round((Number(row.expectedKg || 0) - 10) * 1000) / 1000) || ''),
                               )
                             }
-                            className="border-l border-[#d9e3de] text-[24px] font-bold text-[#176b50]"
+                            className="border-l border-[#d9e3de] text-[26px] font-bold text-[#176b50]"
                           >
                             −
                           </button>
@@ -1088,7 +1088,7 @@ export function ReceivingStation({
                             type="button"
                             aria-label={`وارد کردن وزن مورد انتظار ${idx + 1}`}
                             onClick={() => setWeightNumpad({ rowId: row.id, value: row.expectedKg || '' })}
-                            className="h-full w-full px-2 text-center font-mono text-[14px] font-bold text-[#18302a]"
+                            className="h-full w-full px-2 text-center font-mono text-[16px] font-bold text-[#18302a]"
                             dir="ltr"
                           >
                             {row.expectedKg || '0'}
@@ -1103,7 +1103,7 @@ export function ReceivingStation({
                                 String(Math.round((Number(row.expectedKg || 0) + 10) * 1000) / 1000),
                               )
                             }
-                            className="border-r border-[#d9e3de] text-[22px] font-bold text-[#176b50]"
+                            className="border-r border-[#d9e3de] text-[24px] font-bold text-[#176b50]"
                           >
                             ＋
                           </button>
@@ -1115,7 +1115,7 @@ export function ReceivingStation({
                           onClick={() => removeExpectedRow(row.id)}
                           aria-label="حذف ردیف گرید مورد انتظار"
                           title="حذف"
-                          className="grid h-11 w-9 place-items-center text-[#b84242] hover:text-[#8f2d2d]"
+                          className="grid h-12 w-9 place-items-center text-[#b84242] hover:text-[#8f2d2d]"
                         >
                           <TrashIcon size={17} />
                         </button>
@@ -1129,14 +1129,14 @@ export function ReceivingStation({
                 <button
                   type="button"
                   onClick={addExpectedRow}
-                  className="h-11 rounded-lg border border-[#176b50] bg-white px-5 text-[12px] font-bold text-[#176b50]"
+                  className="h-12 rounded-lg border border-[#176b50] bg-white px-5 text-[14px] font-bold text-[#176b50]"
                 >
                   + افزودن گرید مورد انتظار
                 </button>
                 <button
                   type="submit"
                   disabled={busy || !supplierCode}
-                  className="h-11 rounded-lg bg-[#176b50] px-6 text-[12px] font-bold text-white disabled:opacity-40"
+                  className="h-12 rounded-lg bg-[#176b50] px-6 text-[14px] font-bold text-white disabled:opacity-40"
                 >
                   {busy ? 'در حال ثبت...' : 'شروع ثبت ظروف ←'}
                 </button>
