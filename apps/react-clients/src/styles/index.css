@@ -247,3 +247,12 @@ body {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+/* All strokes/borders are 3px everywhere. */
+.border { border-width: 3px !important; }
+.border-t { border-top-width: 3px !important; }
+.border-b { border-bottom-width: 3px !important; }
+.border-l { border-left-width: 3px !important; }
+.border-r { border-right-width: 3px !important; }
+.border-x { border-left-width: 3px !important; border-right-width: 3px !important; }
+.border-y { border-top-width: 3px !important; border-bottom-width: 3px !important; }

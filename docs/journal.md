@@ -753,3 +753,5 @@ Append new dated entries; do not rewrite historical evidence.
 - Receiving setup fonts +2 and buttons +4px taller.
 - Receiving setup title font 20.
 - Fonts +2 and button heights +4px applied across all remaining terminal, web and PDA pages.
+- All borders/strokes are 3px across terminal, web and PDA.
+- Login tagline spelling corrected to ULTRUFFLE WAREHOUSE.

@@ -93,7 +93,7 @@ export function TerminalLogin() {
               <span className="text-left">
                 <b className="block text-[26px] font-extrabold leading-6 text-white">TStock</b>
                 <span className="mt-1 block text-[11px] font-bold tracking-[.22em] text-[#c6a45c]">
-                  ULTRAFLE WAREHOUSE
+                  ULTRUFFLE WAREHOUSE
                 </span>
               </span>
             </div>
