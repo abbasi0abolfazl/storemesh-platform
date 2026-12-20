@@ -766,3 +766,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Sorting entry station unlocked for testing alongside receiving and recent deliveries.
 - Web production section (sorting) unlocked for testing alongside receiving and settings.
 - Web dashboard unlocked for testing.
+- Sorting exit station unlocked too; web production already open, PDA has no sorting screen.
