@@ -1015,7 +1015,7 @@ export function ReceivingStation({
       ) : stage === 'setup' || !activeDelivery || activeDelivery.status !== 'OPEN' || viewingDeliveryStep ? (
         <div className="space-y-4">
           <Card className={`terminal-receiving-setup-card ${terminalMode ? 'p-3' : 'p-5'}`}>
-            <h2 className="text-[16px] font-extrabold text-[#18302a]">مشخصات محموله</h2>
+            <h2 className="text-[20px] font-extrabold text-[#18302a]">مشخصات محموله</h2>
             {!terminalMode && (
               <p className="mt-1 text-[14px] text-[#718079]">
                 تأمین‌کننده و وزن مورد انتظار را ثبت کنید؛ سپس ظروف را یکی‌یکی اسکن و توزین کنید.
