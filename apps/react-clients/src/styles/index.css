@@ -284,11 +284,3 @@ div.border-l, div.border-r, div.border-x, div.border-y {
   border-width: 0 !important;
 }
 
-/* Fields have no stroke either; only buttons keep theirs. */
-input.border, select.border, textarea.border,
-input.border-t, input.border-b, input.border-l, input.border-r {
-  border-width: 0 !important;
-}
-
-/* Borderless fields get a soft fill so they stay visible. */
-input.border, select.border, textarea.border { background-color: #eef4f1 !important; }
