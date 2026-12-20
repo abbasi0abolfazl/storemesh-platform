@@ -276,3 +276,10 @@ body {
 
 /* Station selector keeps its original 1px stroke. */
 .raspberry-station-selector .border { border-width: 1px !important; }
+
+/* Panels have no stroke; only buttons and fields keep theirs. */
+div.border, section.border, aside.border, main.border, article.border, li.border,
+div.border-t, section.border-t, div.border-b, section.border-b,
+div.border-l, div.border-r, div.border-x, div.border-y {
+  border-width: 0 !important;
+}

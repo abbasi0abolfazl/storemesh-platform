@@ -758,3 +758,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Scale bar stroke back to 1px; other light borders darkened.
 - Login page stroke back to 1px.
 - Station selector stroke back to 1px.
+- Panel strokes removed; only buttons and fields keep borders.
