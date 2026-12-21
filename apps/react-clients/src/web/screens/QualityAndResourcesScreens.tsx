@@ -9,16 +9,19 @@ export function WebQualityScreen() {
   const { api } = useAuth();
   const [checklists, setChecklists] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
+  const [zones, setZones] = useState<any[]>([]);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [product, setProduct] = useState('');
-  const [stage, setStage] = useState('RECEIVING');
+  const [stage, setStage] = useState('');
   const [prompt, setPrompt] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const [chk, prod] = await Promise.all([api.qcChecklists(), api.masterData('products')]);
+    const [chk, prod, zn] = await Promise.all([api.qcChecklists(), api.masterData('products'), api.masterData('zones')]);
+    setZones(zn);
+    setStage((prev) => prev || zn[0]?.code || '');
     setChecklists(chk);
     setProducts(prod);
     setProduct((prev) => prev || prod[0]?.code || '');
@@ -67,7 +70,7 @@ export function WebQualityScreen() {
                 {products.map((p) => <option key={p.code} value={p.code}>{p.name || p.code}</option>)}
               </select>
               <select value={stage} onChange={(e) => setStage(e.target.value)} className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
-                {['RECEIVING', 'SORTING', 'WASHING', 'SLICING', 'FREEZING', 'DRYING', 'PACKAGING'].map((s) => <option key={s} value={s}>{s}</option>)}
+                {zones.map((z) => <option key={z.code} value={z.code}>{z.name || z.code}</option>)}
               </select>
             </div>
             <input value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="متن معیار بازرسی" className="h-11 w-full rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
@@ -125,12 +128,7 @@ export function WebContainersScreen() {
     ]);
     setSingleUseTypes(sut.filter((x: any) => x.status === 'ACTIVE' && x.name !== 'ظرف یک‌بارمصرف' && x.name !== 'ظرف یکبار مصرف'));
     setContainers(cont);
-    // Zone select always offers several options: master-data zones plus the
-    // standard operational zones when they are not registered yet.
-    const standardZones = ['RECEIVING', 'SORTING', 'WASHING', 'COLD_ROOM_DIRTY', 'COLD_ROOM_CLEAN', 'QUARANTINE', 'DRY_WAREHOUSE', 'PACKAGING', 'FREEZING', 'DRYING'];
-    const merged = [...zn];
-    for (const code of standardZones) if (!merged.some((z: any) => z.code === code)) merged.push({ code, name: code });
-    setZones(merged);
+    setZones(zn.filter((z: any) => z.status === 'ACTIVE' && !z.deleted));
   }, [api]);
 
   useEffect(() => {

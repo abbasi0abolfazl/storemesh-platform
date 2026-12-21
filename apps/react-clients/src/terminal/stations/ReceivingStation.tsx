@@ -84,7 +84,7 @@ export function ReceivingStation({
   const [overrideDest, setOverrideDest] = useState('WASHING');
   const [exceptionOpen, setExceptionOpen] = useState(false);
   const [exceptionMode, setExceptionMode] = useState<'batch' | 'single'>('batch');
-  const [exceptionDestinations, setExceptionDestinations] = useState<Array<[string, string]>>([['WASHING', 'شست‌وشو'], ['SORTING', 'سورتینگ'], ['COLD_ROOM_DIRTY', 'سردخانه'], ['QUARANTINE', 'قرنطینه'], ['DRY_WAREHOUSE', 'انبار خشک'], ['PACKAGING', 'بسته‌بندی'], ['WASTE', 'ضایعات']]);
+  const [exceptionDestinations, setExceptionDestinations] = useState<Array<[string, string]>>([]);
   const [viewingDeliveryStep, setViewingDeliveryStep] = useState(false);
 
   // Touch-friendly terminal basket paged modal & single-use container creation
@@ -190,7 +190,7 @@ export function ReceivingStation({
   }, [loadAll]);
 
   useEffect(() => {
-    if (!overrideBasket) return;
+    if (!overrideBasket && !exceptionOpen) return;
     api.masterData('exceptionDestinations').then((items: any[]) => {
       const fa: Record<string, string> = { WASHING: 'شست‌وشو', SORTING: 'سورتینگ', COLD_ROOM_DIRTY: 'سردخانه', QUARANTINE: 'قرنطینه', DRY_WAREHOUSE: 'انبار خشک', PACKAGING: 'بسته‌بندی', WASTE: 'ضایعات' };
       const options = items.filter((x: any) => x.status === 'ACTIVE').map((x: any) => [x.code, x.name === x.code && fa[x.code] ? fa[x.code] : x.name] as [string, string]);
@@ -199,7 +199,7 @@ export function ReceivingStation({
         setOverrideDest((prev) => (options.some(([code]) => code === prev) ? prev : options[0][0]));
       }
     }).catch(() => undefined);
-  }, [overrideBasket, api]);
+  }, [overrideBasket, exceptionOpen, api]);
 
 
   // Shortage notice shows once on entering receiving; leaving the setup
