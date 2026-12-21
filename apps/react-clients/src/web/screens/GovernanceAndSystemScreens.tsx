@@ -725,7 +725,7 @@ export function WebUsersScreen() {
   const [newUsername, setNewUsername] = useState('');
   const [newDisplayName, setNewDisplayName] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [newRole, setNewRole] = useState('');
+  const [newRoles, setNewRoles] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -757,7 +757,7 @@ export function WebUsersScreen() {
       const created = await api.createUser({
         username: newUsername.trim(),
         password: newPassword,
-        roles: newRole ? [newRole] : [],
+        roles: newRoles,
         displayName: newDisplayName.trim() || undefined,
       });
       setCreateOpen(false);
@@ -920,19 +920,14 @@ export function WebUsersScreen() {
               className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-left outline-none focus:border-[#176b50]"
             />
           </label>
-          <label className="block font-bold text-[#425b52]">
-            نقش
-            <select
-              value={newRole}
-              onChange={(e) => setNewRole(e.target.value)}
-              className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 outline-none focus:border-[#176b50]"
-            >
-              <option value="">بدون نقش</option>
+          <div className="font-bold text-[#425b52]">
+            دسترسی بخش‌ها (چندتایی)
+            <div className="mt-1 flex flex-wrap gap-2">
               {roles.map((r: any) => (
-                <option key={r.code} value={r.code}>{roleLabel(r.code)}</option>
+                <button key={r.code} type="button" onClick={() => setNewRoles((prev) => prev.includes(r.code) ? prev.filter((x) => x !== r.code) : [...prev, r.code])} className={`h-11 rounded-full border px-3 text-[13px] font-bold ${newRoles.includes(r.code) ? 'border-[#176b50] bg-[#176b50] text-white' : 'border-[#cbd9d3] bg-white text-[#425b52]'}`}>{roleLabel(r.code)}</button>
               ))}
-            </select>
-          </label>
+            </div>
+          </div>
           <ActionButton type="submit" disabled={busy} fullWidth>
             {busy ? 'در حال ساخت...' : 'ساخت کاربر'}
           </ActionButton>
