@@ -772,3 +772,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Removed the sender form's optional container-count field and the receiving setup manual supplier select + expected grade/weight box (terminal and web); receiving now starts only from a selected sender declaration, while continuing an open delivery keeps its supplier and expected weights.
 - Scan prompt shortened to «سبد را اسکن کنید».
 - Web master data merged into one «محصولات» tab: each product card manages its own grades, suppliers and sizes (add new or link existing, red trash unlinks and deactivates when no product remains). Suppliers gained productCodes (migration 087); sender form and receiving basket selects filter suppliers/grades/sizes by the chosen product, with empty productCodes meaning available for all products.
+- Strict per-product filtering: only grades/suppliers/sizes registered for the product are shown.

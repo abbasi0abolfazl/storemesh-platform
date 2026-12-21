@@ -5,9 +5,9 @@ import { TrashIcon } from '../shared/UIPrimitives';
 
 interface OptionItem { code: string; name: string; productCodes?: string[] }
 
-// Empty productCodes = available for every product (existing data).
+// Only items registered for the selected product are shown.
 const forProduct = (items: OptionItem[], productCode: string) =>
-  items.filter((x) => !x.productCodes?.length || x.productCodes.includes(productCode));
+  items.filter((x) => x.productCodes?.includes(productCode));
 interface Row { id: number; grade: string; weightKg: string }
 
 const inputClass =

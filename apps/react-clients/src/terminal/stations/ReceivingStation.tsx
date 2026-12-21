@@ -1133,9 +1133,9 @@ export function ReceivingStation({
                     onChange={(e) => {
                       const next = e.target.value;
                       setProduct(next);
-                      const nextGrades = grades.filter((g: any) => !g.productCodes?.length || g.productCodes.includes(next));
+                      const nextGrades = grades.filter((g: any) => g.productCodes?.includes(next));
                       if (!nextGrades.some((g: any) => g.code === grade)) setGrade(nextGrades[0]?.code || '');
-                      const nextSizes = sizes.filter((s: any) => !s.productCodes?.length || s.productCodes.includes(next));
+                      const nextSizes = sizes.filter((s: any) => s.productCodes?.includes(next));
                       if (!nextSizes.some((s: any) => s.code === size)) setSize(nextSizes[0]?.code || '');
                     }}
                     className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
@@ -1152,7 +1152,7 @@ export function ReceivingStation({
                     onChange={(e) => setGrade(e.target.value)}
                     className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
                   >
-                    {grades.filter((g: any) => !g.productCodes?.length || g.productCodes.includes(product) || g.code === grade).map((g) => (
+                    {grades.filter((g: any) => g.productCodes?.includes(product) || g.code === grade).map((g) => (
                       <option key={g.code} value={g.code}>{g.name || g.code}</option>
                     ))}
                   </select>
@@ -1164,7 +1164,7 @@ export function ReceivingStation({
                     onChange={(e) => setSize(e.target.value)}
                     className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
                   >
-                    {sizes.filter((s: any) => !s.productCodes?.length || s.productCodes.includes(product) || s.code === size).map((s) => (
+                    {sizes.filter((s: any) => s.productCodes?.includes(product) || s.code === size).map((s) => (
                       <option key={s.code} value={s.code}>{s.name || s.code}</option>
                     ))}
                   </select>
