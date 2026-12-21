@@ -1479,7 +1479,7 @@ export function ReceivingStation({
             >
               <span>{basketPage * 4 + idx + 1}</span>
               <b className="font-mono">{containerCode}</b>
-              <span>{b.product} · {b.grade} · {b.size}</span>
+              <span>{b.product} · {b.grade} · {b.size}{(b.exceptionalOverrides?.length || (b.zone && b.zone !== 'RECEIVING')) ? <span title={`استثنا: ${b.zone || ''}`} className="mr-1 rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[11px] font-bold text-[#8a5d0c]">⚠ {b.zone}</span> : null}</span>
               <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
               <div className="flex flex-wrap gap-1">
                 {!completedDelivery && (

@@ -795,3 +795,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Cold-room selection page restored after ثبت (no continue button).
 - Exception button only in basket list, not capture actions.
 - Cold-room checkbox only on dispatch page.
+- Exception fix: custom zone codes not uppercased; exception icon badge on basket.
