@@ -800,3 +800,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Role permissions restored per section; user creation multi-section access.
 - Receiving starts on setup when no open delivery.
 - Receiving operator can create single-use containers.
+- All access for everyone restored.
