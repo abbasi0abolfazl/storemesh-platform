@@ -801,3 +801,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Receiving starts on setup when no open delivery.
 - Receiving operator can create single-use containers.
 - All access for everyone restored.
+- Done page with specs/edit shows after receiving submit.
