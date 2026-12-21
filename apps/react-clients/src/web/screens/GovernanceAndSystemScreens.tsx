@@ -667,7 +667,16 @@ export function WebMasterDataScreen() {
       ) : (
       <Card className="p-5">
         <div className="space-y-2">
-          {items.map((item) => (
+          {(tab === 'zones'
+            ? [
+                { title: 'زون‌های عملیاتی', list: items.filter((x) => ['RECEIVING', 'SORTING', 'WASHING', 'SLICING', 'PROCESSING', 'PACKAGING', 'QC'].includes(x.code)) },
+                { title: 'لوکیشن‌ها', list: items.filter((x) => !['RECEIVING', 'SORTING', 'WASHING', 'SLICING', 'PROCESSING', 'PACKAGING', 'QC'].includes(x.code)) },
+              ]
+            : [{ title: '', list: items }]
+          ).map((group) => (
+            <div key={group.title || 'all'} className="space-y-2">
+              {group.title && <h4 className="pt-2 text-[15px] font-extrabold text-[#17342d]">{group.title}</h4>}
+              {group.list.map((item) => (
             <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] px-3 py-2 text-[14px]">
               <div>
                 <b className="font-mono">{item.code}</b> · {item.name || item.label}
@@ -676,6 +685,8 @@ export function WebMasterDataScreen() {
                 {editControls(tab, item)}
                 <StatusBadge text={statusLabel(item.status)} tone={item.status === 'ACTIVE' ? 'good' : 'neutral'} />
               </div>
+            </div>
+              ))}
             </div>
           ))}
         </div>
