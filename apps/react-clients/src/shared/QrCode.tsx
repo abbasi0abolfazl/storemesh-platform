@@ -162,6 +162,13 @@ export function ContainerQrModal({
               >
                 چاپ کد
               </button>
+              <button
+                type="button"
+                onClick={() => downloadQrPdf(code, title)}
+                className="flex-1 rounded-xl border border-[#176b50] bg-white py-2.5 text-[14px] font-bold text-[#176b50] hover:bg-[#eff8f5]"
+              >
+                خروجی PDF
+              </button>
               {onQueueLabel && (
                 <button
                   type="button"
@@ -185,4 +192,52 @@ export function ContainerQrModal({
       <SingleUseQrPrintPortal code={code} containerLabel={subtitle || title} />
     </>
   );
+}
+
+/** Download a one-page PDF containing the QR code and its code text. */
+export function downloadQrPdf(value: string, title = '') {
+  const qr = qrcode(0, 'M');
+  qr.addData(value);
+  qr.make();
+  const count = qr.getModuleCount();
+  const page = 420;
+  const margin = 60;
+  const cell = (page - margin * 2) / count;
+  let content = '1 1 1 rg 0 0 420 420 re f\n0 0 0 rg\n';
+  for (let r = 0; r < count; r += 1) {
+    for (let c = 0; c < count; c += 1) {
+      if (qr.isDark(r, c)) {
+        const x = (margin + c * cell).toFixed(2);
+        const y = (page - margin - (r + 1) * cell).toFixed(2);
+        content += `${x} ${y} ${cell.toFixed(2)} ${cell.toFixed(2)} re f\n`;
+      }
+    }
+  }
+  const esc = (t: string) => t.replace(/[\\()]/g, '').replace(/[^\x20-\x7e]/g, '');
+  const codeText = esc(value);
+  content += `BT /F1 20 Tf ${(page - codeText.length * 12) / 2} 32 Td (${codeText}) Tj ET\n`;
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page} ${page}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>`,
+    `<< /Length ${content.length} >>\nstream\n${content}endstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [];
+  objects.forEach((obj, i) => {
+    offsets.push(pdf.length);
+    pdf += `${i + 1} 0 obj\n${obj}\nendobj\n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  offsets.forEach((o) => { pdf += `${String(o).padStart(10, '0')} 00000 n \n`; });
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  const blob = new Blob([pdf], { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${esc(title) || 'qr'}-${codeText || 'code'}.pdf`;
+  a.click();
+  URL.revokeObjectURL(url);
 }

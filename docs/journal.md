@@ -781,3 +781,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Master data edit (name + active/inactive) and delete on all tabs, products and children.
 - Settings: only master data, containers and users active; other tabs disabled.
 - Exception in receiving: whole-batch or single-basket mode from exception button; continue-to-dispatch button removed, ثبت completes directly.
+- Web QR codes (container and operator card) export PDF.

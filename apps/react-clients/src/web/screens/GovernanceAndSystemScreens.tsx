@@ -3,7 +3,7 @@ import { createCloudApi, resolveApiBase, resolveCloudBase } from '../../core/api
 import { useAuth } from '../../core/auth';
 import { isLocalTestHost } from '../../core/env';
 import { dtTehran, faKg, roleLabel, statusLabel, translateOperationalError } from '../../core/format';
-import { OperatorQrCard, OperatorQrPrintPortal, QrCodeImage } from '../../shared/QrCode';
+import { downloadQrPdf, OperatorQrCard, OperatorQrPrintPortal, QrCodeImage } from '../../shared/QrCode';
 import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
 
 export function WebTraceScreen() {
@@ -1086,8 +1086,15 @@ export function WebUsersScreen() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => window.print()}
+                    onClick={() => downloadQrPdf(qrUser.badgeCode, qrUser.user.username)}
                     className="flex-1 rounded-xl bg-[#176b50] py-3 text-[14px] font-bold text-white"
+                  >
+                    خروجی PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="flex-1 rounded-xl border border-[#176b50] bg-white py-3 text-[14px] font-bold text-[#176b50]"
                   >
                     چاپ کارت
                   </button>
