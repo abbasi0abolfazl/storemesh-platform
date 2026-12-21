@@ -799,3 +799,4 @@ Append new dated entries; do not rewrite historical evidence.
 - CI fixes: client tests 34/34, UI parity fingerprint updated.
 - Role permissions restored per section; user creation multi-section access.
 - Receiving starts on setup when no open delivery.
+- Receiving operator can create single-use containers.

@@ -22,13 +22,13 @@ const DEFAULT_CORS_ORIGINS=['http://localhost:8080','http://localhost:8081','htt
 export const corsAllowedOrigins=(env=process.env)=>{const configured=String(env.CORS_ALLOWED_ORIGINS??'').split(',').map(x=>x.trim()).filter(Boolean);return configured.length?configured:DEFAULT_CORS_ORIGINS};
 
 const receivingContainerInput=input=>{
-  const allowedFields=new Set(['type','capacityKg','tareWeightKg','zone','designatedZones']);
+  const allowedFields=new Set(['type','capacityKg','tareWeightKg','zone','designatedZones','singleUseType','singleUseTypeCode']);
   if(Object.keys(input).some(field=>!allowedFields.has(field)))throw new DomainError('BASIC_CONTAINER_FIELDS_FORBIDDEN','Receiving operators may only set basic reusable-container fields',403);
   const type=String(input.type??'BASKET').toUpperCase(),zone=String(input.zone??'RECEIVING').toUpperCase(),designatedZones=input.designatedZones??['RECEIVING','COLD_ROOM_DIRTY'];
-  if(!['BASKET','CRATE'].includes(type))throw new DomainError('BASIC_CONTAINER_TYPE_FORBIDDEN','Receiving operators may only create reusable BASKET or CRATE containers',403);
+  if(!['BASKET','CRATE','SINGLE_USE'].includes(type))throw new DomainError('BASIC_CONTAINER_TYPE_FORBIDDEN','Receiving operators may only create reusable BASKET or CRATE containers',403);
   if(zone!=='RECEIVING')throw new DomainError('BASIC_CONTAINER_ZONE_FORBIDDEN','Receiving operators may only create containers in RECEIVING',403);
   if(!Array.isArray(designatedZones)||!designatedZones.length||designatedZones.some(code=>!['RECEIVING','COLD_ROOM_DIRTY'].includes(String(code).toUpperCase())))throw new DomainError('BASIC_CONTAINER_DESIGNATION_FORBIDDEN','Receiving containers may only be designated for RECEIVING and COLD_ROOM_DIRTY',403);
-  return{type,capacityKg:input.capacityKg,tareWeightKg:input.tareWeightKg,zone,designatedZones:[...new Set(designatedZones.map(code=>String(code).toUpperCase()))]};
+  return{type,capacityKg:input.capacityKg,tareWeightKg:input.tareWeightKg,zone,singleUseType:input.singleUseType,singleUseTypeCode:input.singleUseTypeCode,designatedZones:[...new Set(designatedZones.map(code=>String(code).toUpperCase()))]};
 };
 
 export function createServer({ app = new StoreMesh({ site: process.env.SITE_CODE || 'IRAN', repository: process.env.DATA_FILE ? new JsonRepository(process.env.DATA_FILE) : null }), auth = null, requireAuth = true, trustProxy = process.env.TRUST_PROXY === 'true' } = {}) {
