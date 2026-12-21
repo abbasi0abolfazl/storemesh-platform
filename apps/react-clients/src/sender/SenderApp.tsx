@@ -18,6 +18,8 @@ export function SenderApp() {
   const [suppliers, setSuppliers] = useState<OptionItem[]>([]);
   const [products, setProducts] = useState<OptionItem[]>([]);
   const [grades, setGrades] = useState<OptionItem[]>([]);
+  const [sizes, setSizes] = useState<OptionItem[]>([]);
+  const [sizeCode, setSizeCode] = useState('');
   const [supplierCode, setSupplierCode] = useState('');
   const [productCode, setProductCode] = useState('');
   const [senderName, setSenderName] = useState('');
@@ -29,7 +31,7 @@ export function SenderApp() {
   const [doneCode, setDoneCode] = useState('');
 
   useEffect(() => {
-    apiRequest<{ suppliers: OptionItem[]; products: OptionItem[]; grades: OptionItem[] }>(
+    apiRequest<{ suppliers: OptionItem[]; products: OptionItem[]; grades: OptionItem[]; sizes?: OptionItem[] }>(
       resolveApiBase(),
       '/api/sender-options',
       null,
@@ -38,9 +40,11 @@ export function SenderApp() {
         setSuppliers(data.suppliers ?? []);
         setProducts(data.products ?? []);
         setGrades(data.grades ?? []);
+        setSizes(data.sizes ?? []);
         const firstProduct = data.products?.[0]?.code || '';
         setProductCode((prev) => prev || firstProduct);
         setSupplierCode((prev) => prev || forProduct(data.suppliers ?? [], firstProduct)[0]?.code || '');
+        setSizeCode((prev) => prev || forProduct(data.sizes ?? [], firstProduct)[0]?.code || '');
         const firstGrade = forProduct(data.grades ?? [], firstProduct)[0]?.code;
         if (firstGrade) {
           setRows((prev) => prev.map((r, i) => (i === 0 && !r.grade ? { ...r, grade: firstGrade } : r)));
@@ -56,6 +60,7 @@ export function SenderApp() {
 
   const productSuppliers = forProduct(suppliers, productCode);
   const productGrades = forProduct(grades, productCode);
+  const productSizes = forProduct(sizes, productCode);
 
   const changeProduct = (next: string) => {
     setProductCode(next);
@@ -63,6 +68,8 @@ export function SenderApp() {
     setSupplierCode((prev) => (nextSuppliers.some((x) => x.code === prev) ? prev : nextSuppliers[0]?.code || ''));
     const nextGrades = forProduct(grades, next);
     setRows((prev) => prev.map((r) => (nextGrades.some((x) => x.code === r.grade) ? r : { ...r, grade: '' })));
+    const nextSizes = forProduct(sizes, next);
+    setSizeCode((prev) => (nextSizes.some((x) => x.code === prev) ? prev : nextSizes[0]?.code || ''));
   };
 
   const updateRow = (id: number, field: 'grade' | 'weightKg', value: string) =>
@@ -84,6 +91,7 @@ export function SenderApp() {
         body: {
           supplierCode,
           productCode,
+          sizeCode: sizeCode || undefined,
           senderName: senderName.trim() || undefined,
           phone: phone.trim() || undefined,
           note: note.trim() || undefined,
@@ -154,6 +162,11 @@ export function SenderApp() {
                   <option key={s.code} value={s.code}>{s.name} ({s.code})</option>
                 ))}
               </select>
+              {productCode && !productSuppliers.length && (
+                <span className="mt-1 block text-[12px] font-bold text-[#a33]">
+                  برای این محصول تأمین‌کننده‌ای ثبت نشده است؛ اول در وب، بخش محصولات، برایش ثبت کنید.
+                </span>
+              )}
             </label>
           </div>
 
@@ -164,6 +177,11 @@ export function SenderApp() {
                 مجموع: <b className="font-mono text-[#18302a]">{totalKg.toLocaleString('fa-IR')}</b> kg
               </span>
             </div>
+            {productCode && !productGrades.length && (
+              <p className="mb-2 text-[12px] font-bold text-[#a33]">
+                برای این محصول گریدی ثبت نشده است؛ اول در وب، بخش محصولات، برایش ثبت کنید.
+              </p>
+            )}
             <div className="space-y-2">
               {rows.map((row, idx) => (
                 <div key={row.id} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
@@ -220,6 +238,15 @@ export function SenderApp() {
               + افزودن گرید
             </button>
           </div>
+
+          <label className={labelClass}>
+            اندازه
+            <select value={sizeCode} onChange={(e) => setSizeCode(e.target.value)} className={inputClass}>
+              {productSizes.map((x) => (
+                <option key={x.code} value={x.code}>{x.name || x.code}</option>
+              ))}
+            </select>
+          </label>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={labelClass}>

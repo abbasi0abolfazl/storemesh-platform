@@ -212,6 +212,9 @@ export function createSiteApi(
       post<any>('/api/harvest-periods', payload),
     updateHarvestPeriod: (id: string, payload: any) =>
       post<any>(`/api/harvest-periods/${encodeURIComponent(id)}/update`, payload),
+    deleteMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes' | 'exceptionDestinations', id: string) =>
+      del<any>(`/api/master-data/${type}/${encodeURIComponent(id)}`),
+    deleteHarvestPeriod: (id: string) => del<any>(`/api/harvest-periods/${encodeURIComponent(id)}`),
     devices: async () => (await get<{ items?: any[] }>('/api/devices')).items ?? [],
     containers: async () => (await get<{ items?: any[] }>('/api/containers')).items ?? [],
     inventory: async () => (await get<{ items?: any[] }>('/api/inventory')).items ?? [],

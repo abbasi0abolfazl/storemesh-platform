@@ -235,7 +235,7 @@ export function WebApp() {
                     type="button"
                     disabled={!isScreenAllowed(s)}
                     onClick={() => navigate(s)}
-                    className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[14px] transition-colors ${
+                    className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[14px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                       s === screen
                         ? 'bg-[#176b50] text-white'
                         : 'bg-[#e8efec] text-[#718079] hover:bg-[#d0e0da]'
@@ -278,7 +278,7 @@ export function WebApp() {
                 key={sec.item}
                 type="button"
                 disabled={!isSectionAllowed(sec.item)}
-                onClick={() => navigate(sec.screens[0])}
+                onClick={() => navigate(sec.item === 'config' ? 'master-data' : sec.screens[0])}
                 className={`mb-0.5 w-full rounded-lg px-3 py-2 text-right text-[15px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                   isActive
                     ? 'border-r-2 border-[#c6a45c] bg-[rgba(255,255,255,0.08)] text-white'

@@ -774,3 +774,9 @@ Append new dated entries; do not rewrite historical evidence.
 - Web master data merged into one «محصولات» tab: each product card manages its own grades, suppliers and sizes (add new or link existing, red trash unlinks and deactivates when no product remains). Suppliers gained productCodes (migration 087); sender form and receiving basket selects filter suppliers/grades/sizes by the chosen product, with empty productCodes meaning available for all products.
 - Strict per-product filtering: only grades/suppliers/sizes registered for the product are shown.
 - Sender form order: product, supplier, grade/weight, then the rest.
+- Strict filtering defaults fixed: receiving initial/reset grade+size now come from the selected product (not the first grade/size overall), selecting a sender declaration sets the basket grade to its first expected grade and size to the product first registered size, and the current grade/size only stays listed while editing an existing basket. Sender form now says in Persian when a product has no registered supplier/grade instead of a silent empty select.
+- Product child add forms have no code field; code is derived automatically.
+- Basket product defaults to sender declaration product; changing product leaves grade/size untouched.
+- Sender declaration includes size from master data (migration 088); receiving basket defaults to it.
+- Master data edit (name + active/inactive) and delete on all tabs, products and children.
+- Settings: only master data, containers and users active; other tabs disabled.

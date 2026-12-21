@@ -370,6 +370,7 @@ export function WebMasterDataScreen() {
   const [zones, setZones] = useState<any[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
+  const [editStatus, setEditStatus] = useState('ACTIVE');
   const [notice, setNotice] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -425,10 +426,15 @@ export function WebMasterDataScreen() {
   const draftKey = (productCode: string, type: ProductChildType) => `${productCode}:${type}`;
   const addChild = async (product: any, type: ProductChildType, singular: string) => {
     const draft = drafts[draftKey(product.code, type)] || { code: '', name: '' };
-    if (!draft.code.trim() || !draft.name.trim()) return;
+    if (!draft.name.trim()) return;
+    // No code field: the name itself is the code when it is Latin, otherwise
+    // a unique generated code is used.
+    const name = draft.name.trim();
+    let code = /^[A-Za-z0-9][A-Za-z0-9 ._-]*$/.test(name) ? name : `${type.slice(0, 3).toUpperCase()}-${Date.now()}`;
+    if (catalogs[type].some((x) => x.code === code)) code = `${code}-${Date.now()}`;
     try {
       await api.createMasterData(type, {
-        code: draft.code.trim(), name: draft.name.trim(), status: 'ACTIVE', productCodes: [product.code],
+        code, name, status: 'ACTIVE', productCodes: [product.code],
       });
       setDrafts((prev) => ({ ...prev, [draftKey(product.code, type)]: { code: '', name: '' } }));
       setNotice({ tone: 'success', text: `${singular} برای محصول ${product.name || product.code} ثبت شد.` });
@@ -471,6 +477,43 @@ export function WebMasterDataScreen() {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     }
   };
+
+
+  const startEdit = (key: string, item: any) => { setEditingId(key); setEditName(item.name || item.label || ''); setEditStatus(item.status || 'ACTIVE'); };
+  const saveEdit = async (type: string, item: any) => {
+    try {
+      if (type === 'harvestPeriods') await api.updateHarvestPeriod(item.id, { label: editName.trim(), status: editStatus });
+      else await api.updateMasterData(type as any, item.id, { name: editName.trim(), status: editStatus });
+      setEditingId(null);
+      setNotice({ tone: 'success', text: 'ویرایش ذخیره شد.' });
+      await load();
+    } catch (err) { setNotice({ tone: 'error', text: translateOperationalError(err) }); }
+  };
+  const deleteItem = async (type: string, item: any) => {
+    if (!window.confirm(`«${item.name || item.label || item.code}» حذف شود؟`)) return;
+    try {
+      if (type === 'harvestPeriods') await api.deleteHarvestPeriod(item.id);
+      else await api.deleteMasterData(type as any, item.id);
+      setNotice({ tone: 'success', text: 'حذف شد.' });
+      await load();
+    } catch (err) { setNotice({ tone: 'error', text: translateOperationalError(err) }); }
+  };
+  const editControls = (type: string, item: any) => editingId === `${type}:${item.id}` ? (
+    <>
+      <input value={editName} onChange={(e) => setEditName(e.target.value)} aria-label="نام" className="h-10 rounded-lg border border-[#cbd9d3] px-2 text-[14px]" />
+      <select value={editStatus} onChange={(e) => setEditStatus(e.target.value)} aria-label="وضعیت" className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]">
+        <option value="ACTIVE">فعال</option>
+        <option value="INACTIVE">غیرفعال</option>
+      </select>
+      <button type="button" disabled={!editName.trim()} onClick={() => saveEdit(type, item)} className="h-10 rounded-lg bg-[#176b50] px-3 font-bold text-white disabled:opacity-50">ذخیره</button>
+      <button type="button" onClick={() => setEditingId(null)} className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">انصراف</button>
+    </>
+  ) : (
+    <>
+      <button type="button" onClick={() => startEdit(`${type}:${item.id}`, item)} className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">ویرایش</button>
+      <button type="button" aria-label={`حذف ${item.name || item.label || item.code}`} title="حذف" onClick={() => deleteItem(type, item)} className="grid h-10 w-9 place-items-center text-[#c0392b]"><TrashIcon size={15} /></button>
+    </>
+  );
 
   const availableZones = zones.filter(
     (z) => z.status === 'ACTIVE' && !items.some((x) => x.code === z.code),
@@ -537,7 +580,7 @@ export function WebMasterDataScreen() {
                 <h3 className="text-[17px] font-extrabold text-[#17342d]">
                   {product.name || product.code} <span className="font-mono text-[13px] font-bold text-[#718079]">({product.code})</span>
                 </h3>
-                <StatusBadge text={statusLabel(product.status)} tone={product.status === 'ACTIVE' ? 'good' : 'neutral'} />
+                <div className="flex items-center gap-2">{editControls('products', product)}<StatusBadge text={statusLabel(product.status)} tone={product.status === 'ACTIVE' ? 'good' : 'neutral'} /></div>
               </div>
               <div className="grid gap-3 lg:grid-cols-3">
                 {PRODUCT_CHILD_SECTIONS.map(({ type, label, singular }) => {
@@ -555,10 +598,11 @@ export function WebMasterDataScreen() {
                         {linked.map((item) => (
                           <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-[14px]">
                             <span><b className="font-mono">{item.code}</b> · {item.name}</span>
+                            {editControls(type, item)}
                             <button
                               type="button"
                               aria-label={`حذف ${singular} ${item.name || item.code} از ${product.name || product.code}`}
-                              title="حذف"
+                              title="جدا کردن از این محصول"
                               onClick={() => unlinkChild(product, type, item, singular)}
                               className="grid h-10 w-9 shrink-0 place-items-center text-[#c0392b]"
                             >
@@ -575,21 +619,13 @@ export function WebMasterDataScreen() {
                         onSubmit={(e) => { e.preventDefault(); addChild(product, type, singular); }}
                       >
                         <input
-                          value={draft.code}
-                          onChange={(e) => setDrafts((prev) => ({ ...prev, [draftKey(product.code, type)]: { ...draft, code: e.target.value } }))}
-                          placeholder="کد"
-                          dir="ltr"
-                          aria-label={`کد ${singular} جدید برای ${product.name || product.code}`}
-                          className="h-10 w-24 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
-                        />
-                        <input
                           value={draft.name}
                           onChange={(e) => setDrafts((prev) => ({ ...prev, [draftKey(product.code, type)]: { ...draft, name: e.target.value } }))}
                           placeholder={`نام ${singular}`}
                           aria-label={`نام ${singular} جدید برای ${product.name || product.code}`}
                           className="h-10 min-w-[110px] flex-1 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
                         />
-                        <button type="submit" disabled={!draft.code.trim() || !draft.name.trim()} className="h-10 rounded-lg bg-[#176b50] px-3 text-[14px] font-bold text-white disabled:opacity-40">
+                        <button type="submit" disabled={!draft.name.trim()} className="h-10 rounded-lg bg-[#176b50] px-3 text-[14px] font-bold text-white disabled:opacity-40">
                           ＋ افزودن
                         </button>
                       </form>
@@ -637,23 +673,7 @@ export function WebMasterDataScreen() {
                 <b className="font-mono">{item.code}</b> · {item.name || item.label}
               </div>
               <div className="flex items-center gap-2">
-                {tab === 'exceptionDestinations' && editingId === item.id && (
-                  <>
-                    <input value={editName} onChange={(e) => setEditName(e.target.value)} className="h-10 rounded-lg border border-[#cbd9d3] px-2 text-[14px]" />
-                    <button type="button" disabled={!editName.trim()} onClick={() => updateDestination(item, { name: editName.trim() }, 'نام مقصد استثنا تغییر کرد.')} className="h-10 rounded-lg bg-[#176b50] px-3 font-bold text-white disabled:opacity-50">ذخیره</button>
-                    <button type="button" onClick={() => setEditingId(null)} className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">انصراف</button>
-                  </>
-                )}
-                {tab === 'exceptionDestinations' && editingId !== item.id && (
-                  <>
-                    <button type="button" onClick={() => { setEditingId(item.id); setEditName(item.name || ''); }} className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">تغییر نام</button>
-                    {item.status === 'ACTIVE' ? (
-                      <button type="button" aria-label={`حذف مقصد ${item.name || item.code}`} title="حذف از مقصدهای استثنا" onClick={() => updateDestination(item, { status: 'INACTIVE' }, 'مقصد از استثنا حذف شد.')} className="grid h-10 w-9 place-items-center rounded-lg border border-[#e5c4c4] bg-white text-[#c0392b]"><TrashIcon size={15} /></button>
-                    ) : (
-                      <button type="button" onClick={() => updateDestination(item, { status: 'ACTIVE' }, 'مقصد استثنا دوباره فعال شد.')} className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">فعال کن</button>
-                    )}
-                  </>
-                )}
+                {editControls(tab, item)}
                 <StatusBadge text={statusLabel(item.status)} tone={item.status === 'ACTIVE' ? 'good' : 'neutral'} />
               </div>
             </div>

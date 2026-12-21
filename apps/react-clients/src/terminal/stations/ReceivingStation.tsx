@@ -123,9 +123,12 @@ export function ReceivingStation({
       setConfigs(cfg);
       setSenderDeclarations(declarations);
 
-      setProduct((prev) => prev || prod[0]?.code || '');
-      setGrade((prev) => prev || gr[0]?.code || '');
-      setSize((prev) => prev || sz[0]?.code || '');
+      const firstProductCode = prod[0]?.code || '';
+      setProduct((prev) => prev || firstProductCode);
+      // Strict per-product filtering also applies to the defaults: the
+      // first grade/size overall may belong to another product.
+      setGrade((prev) => prev || gr.find((g: any) => g.productCodes?.includes(firstProductCode))?.code || '');
+      setSize((prev) => prev || sz.find((s: any) => s.productCodes?.includes(firstProductCode))?.code || '');
       if (gr[0]?.code) {
         setExpectedRows((prev) =>
           prev.map((row, idx) => (idx === 0 && !row.grade ? { ...row, grade: gr[0].code } : row)),
@@ -422,11 +425,15 @@ export function ReceivingStation({
   const applySenderDeclaration = (declaration: any) => {
     setSelectedDeclarationId(declaration.id);
     if (suppliers.some((x) => x.code === declaration.supplierCode)) setSupplierCode(declaration.supplierCode);
-    if (products.some((x) => x.code === declaration.productCode)) setProduct(declaration.productCode);
+    if (declaration.productCode) setProduct(declaration.productCode);
     const rows = (declaration.expectedGradeWeights ?? [])
       .filter((x: any) => x.grade && Number(x.weightKg) > 0)
       .map((x: any, i: number) => ({ id: Date.now() + i, grade: x.grade, expectedKg: String(x.weightKg) }));
     if (rows.length) setExpectedRows(rows);
+    // Baskets start from the declaration itself: its first expected grade,
+    // and the first size registered for its product (strict filtering).
+    if (rows[0]?.grade) setGrade(rows[0].grade);
+    setSize(declaration.sizeCode || sizes.find((s: any) => s.productCodes?.includes(declaration.productCode))?.code || '');
   };
 
   const handleStartDelivery = async (e: React.FormEvent) => {
@@ -657,9 +664,10 @@ export function ReceivingStation({
     setExpectedRows([{ id: 1, grade: grades[0]?.code || '', expectedKg: '' }]);
     setShortageSeen(false);
     setSelectedDeclarationId('');
-    setProduct(products[0]?.code || '');
-    setGrade(grades[0]?.code || '');
-    setSize(sizes[0]?.code || '');
+    const firstProductCode = products[0]?.code || '';
+    setProduct(firstProductCode);
+    setGrade(grades.find((g: any) => g.productCodes?.includes(firstProductCode))?.code || '');
+    setSize(sizes.find((s: any) => s.productCodes?.includes(firstProductCode))?.code || '');
     setEditingBasketId('');
     setStage('setup');
   };
@@ -1130,14 +1138,7 @@ export function ReceivingStation({
                   محصول
                   <select
                     value={product}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setProduct(next);
-                      const nextGrades = grades.filter((g: any) => g.productCodes?.includes(next));
-                      if (!nextGrades.some((g: any) => g.code === grade)) setGrade(nextGrades[0]?.code || '');
-                      const nextSizes = sizes.filter((s: any) => s.productCodes?.includes(next));
-                      if (!nextSizes.some((s: any) => s.code === size)) setSize(nextSizes[0]?.code || '');
-                    }}
+                    onChange={(e) => setProduct(e.target.value)}
                     className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
                   >
                     {products.map((p) => (

@@ -90,8 +90,12 @@ export function isSectionAllowed(item: string): boolean {
   return TEST_ONLY_SECTIONS === null || TEST_ONLY_SECTIONS.includes(item);
 }
 
+// Inside settings only these screens are active; the rest are disabled.
+export const SETTINGS_ALLOWED_SCREENS: WebScreen[] = ['master-data', 'containers', 'users'];
+
 export function isScreenAllowed(screen: WebScreen): boolean {
-  if (TEST_ONLY_SECTIONS === null) return true;
   const section = getActiveSidebarSection(screen);
+  if (section?.item === 'config') return SETTINGS_ALLOWED_SCREENS.includes(screen);
+  if (TEST_ONLY_SECTIONS === null) return true;
   return Boolean(section && TEST_ONLY_SECTIONS.includes(section.item));
 }
