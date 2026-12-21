@@ -176,6 +176,9 @@ export function ReceivingStation({
       });
       if (myOpen) {
         setStage((prev) => (prev === 'setup' ? 'capture' : prev));
+      } else if (!initialDeliveryId) {
+        setCompletedDeliveryId('');
+        setStage('setup');
       }
       await refreshDevices();
     } catch (err) {

@@ -798,3 +798,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Exception fix: custom zone codes not uppercased; exception icon badge on basket.
 - CI fixes: client tests 34/34, UI parity fingerprint updated.
 - Role permissions restored per section; user creation multi-section access.
+- Receiving starts on setup when no open delivery.
