@@ -1229,9 +1229,9 @@ export function ReceivingStation({
                   {terminalMode && !editingBasketId ? (
                     <ActionButton
                       type="button"
-                      disabled={busy || deliveryBaskets.length === 0 || !coldRoomOn}
+                      disabled={busy || deliveryBaskets.length === 0}
                       fullWidth
-                      onClick={handleCompleteAndMoveToCold}
+                      onClick={() => setStage('dispatch')}
                     >
                       ثبت
                     </ActionButton>
@@ -1275,8 +1275,8 @@ export function ReceivingStation({
               <button type="button" disabled={deliveryBaskets.length === 0} onClick={() => { setExceptionMode('batch'); setOverrideDest('WASHING'); setExceptionOpen(true); }} className="h-11 rounded-lg border border-[#e6d1a5] bg-[#fffaf0] px-4 text-[13px] font-bold text-[#8a5d0c] disabled:opacity-40">استثنا</button>
               <button
                 type="button"
-                disabled={busy || !coldRoomOn}
-                onClick={handleCompleteAndMoveToCold}
+                disabled={busy}
+                onClick={() => setStage('dispatch')}
                 className="h-11 rounded-lg bg-[#176b50] px-5 text-[13px] font-bold text-white disabled:opacity-40"
               >
                 ثبت نهایی

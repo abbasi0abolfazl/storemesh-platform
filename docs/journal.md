@@ -792,3 +792,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Container type select restored as before.
 - All zone/destination lists come from master data only.
 - Deleted master data excluded everywhere (API, sender options, clients).
+- Cold-room selection page restored after ثبت (no continue button).
