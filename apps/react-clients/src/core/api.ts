@@ -200,7 +200,7 @@ export function createSiteApi(
 
     // Reference & Inventory
     masterData: async (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes' | 'exceptionDestinations') =>
-      ((await get<{ items?: any[] }>(`/api/master-data/${type}`)).items ?? []).filter((x: any) => x.status === 'ACTIVE'),
+      ((await get<{ items?: any[] }>(`/api/master-data/${type}`)).items ?? []).filter((x: any) => x.status === 'ACTIVE' && !x.deleted),
     allMasterData: async (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes' | 'exceptionDestinations') =>
       (await get<{ items?: any[] }>(`/api/master-data/${type}`)).items ?? [],
     createMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes' | 'exceptionDestinations', payload: any) =>
