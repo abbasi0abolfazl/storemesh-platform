@@ -782,3 +782,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Settings: only master data, containers and users active; other tabs disabled.
 - Exception in receiving: whole-batch or single-basket mode from exception button; continue-to-dispatch button removed, ثبت completes directly.
 - Web QR codes (container and operator card) export PDF.
+- Container form type/zone selects offer multiple options (standard zones merged).

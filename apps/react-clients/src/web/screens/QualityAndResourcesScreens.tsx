@@ -118,12 +118,17 @@ export function WebContainersScreen() {
   const load = useCallback(async () => {
     const [cont, zn, sut] = await Promise.all([
       api.containers(),
-      api.masterData('zones'),
+      api.allMasterData('zones').catch(() => []),
       api.masterData('singleUseTypes').catch(() => []),
     ]);
     setSingleUseTypes(sut.filter((x: any) => x.status === 'ACTIVE' && x.name !== 'ظرف یک‌بارمصرف' && x.name !== 'ظرف یکبار مصرف'));
     setContainers(cont);
-    setZones(zn);
+    // Zone select always offers several options: master-data zones plus the
+    // standard operational zones when they are not registered yet.
+    const standardZones = ['RECEIVING', 'SORTING', 'WASHING', 'COLD_ROOM_DIRTY', 'COLD_ROOM_CLEAN', 'QUARANTINE', 'DRY_WAREHOUSE', 'PACKAGING', 'FREEZING', 'DRYING'];
+    const merged = [...zn];
+    for (const code of standardZones) if (!merged.some((z: any) => z.code === code)) merged.push({ code, name: code });
+    setZones(merged);
   }, [api]);
 
   useEffect(() => {
