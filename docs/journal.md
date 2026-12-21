@@ -794,3 +794,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Deleted master data excluded everywhere (API, sender options, clients).
 - Cold-room selection page restored after ثبت (no continue button).
 - Exception button only in basket list, not capture actions.
+- Cold-room checkbox only on dispatch page.

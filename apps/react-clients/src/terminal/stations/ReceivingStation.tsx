@@ -1218,10 +1218,6 @@ export function ReceivingStation({
                     مشاهده لیست و اصلاح ({faKg(deliveryBaskets.length)})
                   </button>
                 )}
-                <label className={`flex h-12 cursor-pointer items-center gap-2 rounded-lg border-2 px-3 text-[13px] font-bold ${coldRoomOn ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-[#f8fbfa] text-[#5c726b]'}`}>
-                  <input type="checkbox" checked={coldRoomOn} onChange={(e) => setColdRoomOn(e.target.checked)} className="h-5 w-5 accent-[#176b50]" />
-                  سردخانه روشن است <span className="text-[#d92d20]">*</span>
-                </label>
                 <div className="min-w-[180px] flex-1">
                   {terminalMode && !editingBasketId ? (
                     <ActionButton
@@ -1265,10 +1261,6 @@ export function ReceivingStation({
               >
                 افزودن/اصلاح ظروف
               </button>
-              <label className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border-2 border-[#d8e4df] bg-white px-3 text-[13px] font-bold">
-                <input type="checkbox" checked={coldRoomOn} onChange={(e) => setColdRoomOn(e.target.checked)} className="h-5 w-5 accent-[#176b50]" />
-                سردخانه روشن است <span className="text-[#d92d20]">*</span>
-              </label>
               <button
                 type="button"
                 disabled={busy}
