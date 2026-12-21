@@ -787,3 +787,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Master data delete is soft (deleted flag + inactive) so FK references do not block it; deleted items hidden.
 - No code field in master-data add forms; code auto-derived.
 - Zone add form: choose operational zone or location (migration 090).
+- Container create: multi-select chips for type and zones.
