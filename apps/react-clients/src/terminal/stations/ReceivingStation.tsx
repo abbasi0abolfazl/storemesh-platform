@@ -1121,7 +1121,7 @@ export function ReceivingStation({
                   {faKg(deliveryBaskets.length + 1)}{expectedContainerCount > 0 ? ` / ${faKg(expectedContainerCount)}` : ''}
                 </span>
                 <span className="rounded-xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] px-6 py-2.5 text-[15px] font-extrabold text-[#18302a]">
-                  با اسکنر سخت‌افزاری سبد را اسکن کنید
+                  سبد را اسکن کنید
                 </span>
               </div>
 
@@ -1130,7 +1130,14 @@ export function ReceivingStation({
                   محصول
                   <select
                     value={product}
-                    onChange={(e) => setProduct(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setProduct(next);
+                      const nextGrades = grades.filter((g: any) => !g.productCodes?.length || g.productCodes.includes(next));
+                      if (!nextGrades.some((g: any) => g.code === grade)) setGrade(nextGrades[0]?.code || '');
+                      const nextSizes = sizes.filter((s: any) => !s.productCodes?.length || s.productCodes.includes(next));
+                      if (!nextSizes.some((s: any) => s.code === size)) setSize(nextSizes[0]?.code || '');
+                    }}
                     className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
                   >
                     {products.map((p) => (
@@ -1145,7 +1152,7 @@ export function ReceivingStation({
                     onChange={(e) => setGrade(e.target.value)}
                     className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
                   >
-                    {grades.map((g) => (
+                    {grades.filter((g: any) => !g.productCodes?.length || g.productCodes.includes(product) || g.code === grade).map((g) => (
                       <option key={g.code} value={g.code}>{g.name || g.code}</option>
                     ))}
                   </select>
@@ -1157,7 +1164,7 @@ export function ReceivingStation({
                     onChange={(e) => setSize(e.target.value)}
                     className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
                   >
-                    {sizes.map((s) => (
+                    {sizes.filter((s: any) => !s.productCodes?.length || s.productCodes.includes(product) || s.code === size).map((s) => (
                       <option key={s.code} value={s.code}>{s.name || s.code}</option>
                     ))}
                   </select>

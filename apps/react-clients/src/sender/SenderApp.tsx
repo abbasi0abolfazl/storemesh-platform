@@ -3,7 +3,11 @@ import { apiRequest, newIdempotencyKey, resolveApiBase } from '../core/api';
 import { TsMark } from '../shared/BrandMark';
 import { TrashIcon } from '../shared/UIPrimitives';
 
-interface OptionItem { code: string; name: string }
+interface OptionItem { code: string; name: string; productCodes?: string[] }
+
+// Empty productCodes = available for every product (existing data).
+const forProduct = (items: OptionItem[], productCode: string) =>
+  items.filter((x) => !x.productCodes?.length || x.productCodes.includes(productCode));
 interface Row { id: number; grade: string; weightKg: string }
 
 const inputClass =
@@ -34,10 +38,12 @@ export function SenderApp() {
         setSuppliers(data.suppliers ?? []);
         setProducts(data.products ?? []);
         setGrades(data.grades ?? []);
-        setSupplierCode((prev) => prev || data.suppliers?.[0]?.code || '');
-        setProductCode((prev) => prev || data.products?.[0]?.code || '');
-        if (data.grades?.[0]?.code) {
-          setRows((prev) => prev.map((r, i) => (i === 0 && !r.grade ? { ...r, grade: data.grades[0].code } : r)));
+        const firstProduct = data.products?.[0]?.code || '';
+        setProductCode((prev) => prev || firstProduct);
+        setSupplierCode((prev) => prev || forProduct(data.suppliers ?? [], firstProduct)[0]?.code || '');
+        const firstGrade = forProduct(data.grades ?? [], firstProduct)[0]?.code;
+        if (firstGrade) {
+          setRows((prev) => prev.map((r, i) => (i === 0 && !r.grade ? { ...r, grade: firstGrade } : r)));
         }
       })
       .catch(() => setError('دریافت فهرست تأمین‌کننده و محصول ممکن نشد؛ اتصال را بررسی و صفحه را تازه کنید.'));
@@ -47,6 +53,17 @@ export function SenderApp() {
     () => rows.reduce((sum, r) => sum + (Number(r.weightKg) > 0 ? Number(r.weightKg) : 0), 0),
     [rows],
   );
+
+  const productSuppliers = forProduct(suppliers, productCode);
+  const productGrades = forProduct(grades, productCode);
+
+  const changeProduct = (next: string) => {
+    setProductCode(next);
+    const nextSuppliers = forProduct(suppliers, next);
+    setSupplierCode((prev) => (nextSuppliers.some((x) => x.code === prev) ? prev : nextSuppliers[0]?.code || ''));
+    const nextGrades = forProduct(grades, next);
+    setRows((prev) => prev.map((r) => (nextGrades.some((x) => x.code === r.grade) ? r : { ...r, grade: '' })));
+  };
 
   const updateRow = (id: number, field: 'grade' | 'weightKg', value: string) =>
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: value } : r)));
@@ -86,7 +103,7 @@ export function SenderApp() {
     setSenderName('');
     setPhone('');
     setNote('');
-    setRows([{ id: Date.now(), grade: grades[0]?.code || '', weightKg: '' }]);
+    setRows([{ id: Date.now(), grade: productGrades[0]?.code || '', weightKg: '' }]);
   };
 
   return (
@@ -125,14 +142,14 @@ export function SenderApp() {
             <label className={labelClass}>
               تأمین‌کننده
               <select value={supplierCode} onChange={(e) => setSupplierCode(e.target.value)} required className={inputClass}>
-                {suppliers.map((s) => (
+                {productSuppliers.map((s) => (
                   <option key={s.code} value={s.code}>{s.name} ({s.code})</option>
                 ))}
               </select>
             </label>
             <label className={labelClass}>
               محصول
-              <select value={productCode} onChange={(e) => setProductCode(e.target.value)} required className={inputClass}>
+              <select value={productCode} onChange={(e) => changeProduct(e.target.value)} required className={inputClass}>
                 {products.map((p) => (
                   <option key={p.code} value={p.code}>{p.name}</option>
                 ))}
@@ -167,7 +184,7 @@ export function SenderApp() {
                       className={inputClass}
                     >
                       <option value="">انتخاب گرید</option>
-                      {grades
+                      {productGrades
                         .filter((g) => g.code === row.grade || !rows.some((r) => r.id !== row.id && r.grade === g.code))
                         .map((g) => (
                           <option key={g.code} value={g.code}>{g.name || g.code}</option>

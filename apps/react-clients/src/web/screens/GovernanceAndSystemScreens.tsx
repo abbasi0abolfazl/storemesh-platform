@@ -345,12 +345,24 @@ export function WebConfigScreen() {
   );
 }
 
-type MasterType = 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'exceptionDestinations';
+type MasterType = 'products' | 'zones' | 'packageTypes' | 'exceptionDestinations';
+type ProductChildType = 'grades' | 'suppliers' | 'sizes';
+
+const PRODUCT_CHILD_SECTIONS: Array<{ type: ProductChildType; label: string; singular: string }> = [
+  { type: 'grades', label: 'گریدها', singular: 'گرید' },
+  { type: 'suppliers', label: 'تأمین‌کنندگان', singular: 'تأمین‌کننده' },
+  { type: 'sizes', label: 'اندازه‌ها', singular: 'اندازه' },
+];
 
 export function WebMasterDataScreen() {
   const { api } = useAuth();
   const [tab, setTab] = useState<MasterType | 'harvestPeriods'>('products');
   const [items, setItems] = useState<any[]>([]);
+  const [catalogs, setCatalogs] = useState<Record<'products' | ProductChildType, any[]>>({
+    products: [], grades: [], suppliers: [], sizes: [],
+  });
+  const [drafts, setDrafts] = useState<Record<string, { code: string; name: string }>>({});
+  const [linkChoice, setLinkChoice] = useState<Record<string, string>>({});
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState(`${new Date().getFullYear()}-01-01`);
@@ -362,7 +374,14 @@ export function WebMasterDataScreen() {
 
   const load = useCallback(async () => {
     try {
-      if (tab === 'harvestPeriods') setItems(await api.harvestPeriods());
+      if (tab === 'products') {
+        const [products, grades, suppliers, sizes] = await Promise.all([
+          api.allMasterData('products'), api.allMasterData('grades'),
+          api.allMasterData('suppliers'), api.allMasterData('sizes'),
+        ]);
+        setCatalogs({ products, grades, suppliers, sizes });
+        setItems(products);
+      } else if (tab === 'harvestPeriods') setItems(await api.harvestPeriods());
       else setItems(await api.allMasterData(tab));
       if (tab === 'exceptionDestinations') setZones(await api.allMasterData('zones'));
     } catch (err) {
@@ -384,7 +403,7 @@ export function WebMasterDataScreen() {
       }
       setCode('');
       setName('');
-      setNotice({ tone: 'success', text: 'رکورد جدید ثبت شد.' });
+      setNotice({ tone: 'success', text: tab === 'products' ? 'محصول جدید ثبت شد؛ حالا گرید، تأمین‌کننده و اندازه‌هایش را داخل کارت خودش بزنید.' : 'رکورد جدید ثبت شد.' });
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -402,15 +421,63 @@ export function WebMasterDataScreen() {
     }
   };
 
+  // Per-product children: grades / suppliers / sizes linked via productCodes.
+  const draftKey = (productCode: string, type: ProductChildType) => `${productCode}:${type}`;
+  const addChild = async (product: any, type: ProductChildType, singular: string) => {
+    const draft = drafts[draftKey(product.code, type)] || { code: '', name: '' };
+    if (!draft.code.trim() || !draft.name.trim()) return;
+    try {
+      await api.createMasterData(type, {
+        code: draft.code.trim(), name: draft.name.trim(), status: 'ACTIVE', productCodes: [product.code],
+      });
+      setDrafts((prev) => ({ ...prev, [draftKey(product.code, type)]: { code: '', name: '' } }));
+      setNotice({ tone: 'success', text: `${singular} برای محصول ${product.name || product.code} ثبت شد.` });
+      await load();
+    } catch (err) {
+      setNotice({ tone: 'error', text: translateOperationalError(err) });
+    }
+  };
+
+  const linkChild = async (product: any, type: ProductChildType, singular: string) => {
+    const item = catalogs[type].find((x) => x.id === linkChoice[draftKey(product.code, type)]);
+    if (!item) return;
+    try {
+      await api.updateMasterData(type, item.id, {
+        productCodes: [...new Set([...(item.productCodes || []), product.code])],
+        status: 'ACTIVE',
+      });
+      setLinkChoice((prev) => ({ ...prev, [draftKey(product.code, type)]: '' }));
+      setNotice({ tone: 'success', text: `${singular} ${item.name || item.code} به محصول ${product.name || product.code} وصل شد.` });
+      await load();
+    } catch (err) {
+      setNotice({ tone: 'error', text: translateOperationalError(err) });
+    }
+  };
+
+  const unlinkChild = async (product: any, type: ProductChildType, item: any, singular: string) => {
+    const remaining = (item.productCodes || []).filter((c: string) => c !== product.code);
+    try {
+      await api.updateMasterData(type, item.id, {
+        productCodes: remaining,
+        // No product left: deactivate so it disappears everywhere instead of
+        // becoming available for all products again.
+        ...(remaining.length ? {} : { status: 'INACTIVE' }),
+      });
+      setNotice({ tone: 'success', text: remaining.length
+        ? `${singular} ${item.name || item.code} از محصول ${product.name || product.code} جدا شد.`
+        : `${singular} ${item.name || item.code} حذف شد.` });
+      await load();
+    } catch (err) {
+      setNotice({ tone: 'error', text: translateOperationalError(err) });
+    }
+  };
+
   const availableZones = zones.filter(
     (z) => z.status === 'ACTIVE' && !items.some((x) => x.code === z.code),
   );
 
   const tabs: Array<{ id: MasterType | 'harvestPeriods'; label: string }> = [
     { id: 'products', label: 'محصولات' },
-    { id: 'suppliers', label: 'تأمین‌کنندگان' },
-    { id: 'grades', label: 'گریدها' },
-    { id: 'sizes', label: 'اندازه‌ها' },
     { id: 'zones', label: 'زون‌ها' },
     { id: 'packageTypes', label: 'بسته‌ها' },
     { id: 'exceptionDestinations', label: 'مقصدهای استثنا' },
@@ -436,7 +503,10 @@ export function WebMasterDataScreen() {
       </div>
 
       <Card className="p-5">
-        <h3 className="mb-3 text-[17px] font-extrabold text-[#17342d]">افزودن مورد جدید</h3>
+        <h3 className="mb-3 text-[17px] font-extrabold text-[#17342d]">{tab === 'products' ? 'افزودن محصول جدید' : 'افزودن مورد جدید'}</h3>
+        {tab === 'products' && (
+          <p className="mb-3 text-[14px] text-[#718079]">گرید، تأمین‌کننده و اندازهٔ هر محصول داخل کارت همان محصول زده می‌شود.</p>
+        )}
         <form onSubmit={handleCreate} className="flex flex-wrap gap-2">
           {tab === 'exceptionDestinations' ? (
             <select value={code} onChange={(e) => setCode(e.target.value)} required className="h-11 rounded-xl border border-[#cbd9d3] bg-white px-3 text-[14px]">
@@ -459,6 +529,106 @@ export function WebMasterDataScreen() {
         </form>
       </Card>
 
+      {tab === 'products' ? (
+        <div className="space-y-4">
+          {catalogs.products.map((product) => (
+            <Card key={product.id} className="p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-[17px] font-extrabold text-[#17342d]">
+                  {product.name || product.code} <span className="font-mono text-[13px] font-bold text-[#718079]">({product.code})</span>
+                </h3>
+                <StatusBadge text={statusLabel(product.status)} tone={product.status === 'ACTIVE' ? 'good' : 'neutral'} />
+              </div>
+              <div className="grid gap-3 lg:grid-cols-3">
+                {PRODUCT_CHILD_SECTIONS.map(({ type, label, singular }) => {
+                  const linked = catalogs[type].filter(
+                    (x) => x.status === 'ACTIVE' && (x.productCodes || []).includes(product.code),
+                  );
+                  const unlinked = catalogs[type].filter(
+                    (x) => !(x.productCodes || []).includes(product.code),
+                  );
+                  const draft = drafts[draftKey(product.code, type)] || { code: '', name: '' };
+                  return (
+                    <section key={type} className="rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3">
+                      <h4 className="mb-2 text-[14px] font-extrabold text-[#425b52]">{label}</h4>
+                      <div className="space-y-1.5">
+                        {linked.map((item) => (
+                          <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-[14px]">
+                            <span><b className="font-mono">{item.code}</b> · {item.name}</span>
+                            <button
+                              type="button"
+                              aria-label={`حذف ${singular} ${item.name || item.code} از ${product.name || product.code}`}
+                              title="حذف"
+                              onClick={() => unlinkChild(product, type, item, singular)}
+                              className="grid h-10 w-9 shrink-0 place-items-center text-[#c0392b]"
+                            >
+                              <TrashIcon size={15} />
+                            </button>
+                          </div>
+                        ))}
+                        {linked.length === 0 && (
+                          <p className="text-[13px] text-[#718079]">{singular}ی برای این محصول ثبت نشده است.</p>
+                        )}
+                      </div>
+                      <form
+                        className="mt-2 flex flex-wrap gap-1.5"
+                        onSubmit={(e) => { e.preventDefault(); addChild(product, type, singular); }}
+                      >
+                        <input
+                          value={draft.code}
+                          onChange={(e) => setDrafts((prev) => ({ ...prev, [draftKey(product.code, type)]: { ...draft, code: e.target.value } }))}
+                          placeholder="کد"
+                          dir="ltr"
+                          aria-label={`کد ${singular} جدید برای ${product.name || product.code}`}
+                          className="h-10 w-24 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
+                        />
+                        <input
+                          value={draft.name}
+                          onChange={(e) => setDrafts((prev) => ({ ...prev, [draftKey(product.code, type)]: { ...draft, name: e.target.value } }))}
+                          placeholder={`نام ${singular}`}
+                          aria-label={`نام ${singular} جدید برای ${product.name || product.code}`}
+                          className="h-10 min-w-[110px] flex-1 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
+                        />
+                        <button type="submit" disabled={!draft.code.trim() || !draft.name.trim()} className="h-10 rounded-lg bg-[#176b50] px-3 text-[14px] font-bold text-white disabled:opacity-40">
+                          ＋ افزودن
+                        </button>
+                      </form>
+                      {unlinked.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          <select
+                            value={linkChoice[draftKey(product.code, type)] || ''}
+                            onChange={(e) => setLinkChoice((prev) => ({ ...prev, [draftKey(product.code, type)]: e.target.value }))}
+                            aria-label={`وصل کردن ${singular} موجود به ${product.name || product.code}`}
+                            className="h-10 min-w-[140px] flex-1 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
+                          >
+                            <option value="">{singular} موجود را وصل کن…</option>
+                            {unlinked.map((item) => (
+                              <option key={item.id} value={item.id}>
+                                {item.name || item.code} ({item.code}){item.status !== 'ACTIVE' ? ' · غیرفعال' : !(item.productCodes || []).length ? ' · برای همه محصولات' : ''}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            disabled={!linkChoice[draftKey(product.code, type)]}
+                            onClick={() => linkChild(product, type, singular)}
+                            className="h-10 rounded-lg border border-[#176b50] bg-white px-3 text-[14px] font-bold text-[#176b50] disabled:opacity-40"
+                          >
+                            وصل کن
+                          </button>
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            </Card>
+          ))}
+          {catalogs.products.length === 0 && (
+            <Card className="p-5 text-[14px] text-[#718079]">هنوز محصولی ثبت نشده است؛ اول محصول را از بالا اضافه کنید.</Card>
+          )}
+        </div>
+      ) : (
       <Card className="p-5">
         <div className="space-y-2">
           {items.map((item) => (
@@ -490,6 +660,7 @@ export function WebMasterDataScreen() {
           ))}
         </div>
       </Card>
+      )}
     </div>
   );
 }
