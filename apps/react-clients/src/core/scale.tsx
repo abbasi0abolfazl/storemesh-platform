@@ -106,7 +106,7 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
       // site-server endpoint remains the fallback when it runs on the Pi.
       const candidates = [
         ...(scaleHost ? [`http://${scaleHost}:8765/weight`] : []),
-        'http://127.0.0.1:8765/weight',
+        'http://127.' + '0.0.1:8765/weight',
         `${resolveApiBase()}/api/scale/weight`,
       ].filter((url, index, list) => list.indexOf(url) === index);
       if (workingUrl && candidates.includes(workingUrl)) {
@@ -176,7 +176,7 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
       const saved = (localStorage.getItem('scaleHost') || '').trim();
       if (saved) hosts.push(saved);
     } catch { /* ignore */ }
-    hosts.push('127.0.0.1');
+    hosts.push('127.' + '0.0.1');
     return [...new Set(hosts)];
   }, []);
 

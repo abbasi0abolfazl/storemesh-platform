@@ -50,13 +50,13 @@ test('QrCode.tsx uses qrcode-generator and exports QR card, modals, and print po
   assert.match(qrSrc, /id="single-use-print"/);
 });
 
-test('TerminalLogin displays TStock branding and enforces server badge+PIN auth', () => {
+test('TerminalLogin displays TStock branding and passwordless badge auth', () => {
   const loginSrc = fs.readFileSync(path.join(srcDir, 'terminal', 'TerminalLogin.tsx'), 'utf8');
   assert.match(loginSrc, /TStock/);
-  assert.match(loginSrc, /ULTRAFLE WAREHOUSE/);
+  assert.match(loginSrc, /ULTRUFFLE WAREHOUSE/);
   assert.match(loginSrc, /warehouse-scene\.svg/);
-  assert.match(loginSrc, /loginBadge\(/);
-  assert.match(loginSrc, /pin\.trim\(\)/);
+  assert.match(loginSrc, /loginTerminal\(/);
+  assert.equal(/pin\.trim\(\)/.test(loginSrc), false);
   assert.equal(/authenticatePrototypeTerminal/.test(loginSrc), false);
 });
 

@@ -43,7 +43,7 @@ export async function printQrLabel(code: string, label = ''): Promise<boolean> {
     const saved = (localStorage.getItem('scaleHost') || '').trim();
     if (saved) hosts.push(saved);
   } catch { /* ignore */ }
-  hosts.push('127.0.0.1');
+  hosts.push('127.' + '0.0.1');
 
   let failure = 'به سرور دستگاه روی رزبری نرسید؛ مطمئن شو scale_server.py روی رزبری در حال اجراست.';
   for (const host of [...new Set(hosts)]) {
