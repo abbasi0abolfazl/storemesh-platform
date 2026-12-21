@@ -773,3 +773,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Scan prompt shortened to «سبد را اسکن کنید».
 - Web master data merged into one «محصولات» tab: each product card manages its own grades, suppliers and sizes (add new or link existing, red trash unlinks and deactivates when no product remains). Suppliers gained productCodes (migration 087); sender form and receiving basket selects filter suppliers/grades/sizes by the chosen product, with empty productCodes meaning available for all products.
 - Strict per-product filtering: only grades/suppliers/sizes registered for the product are shown.
+- Sender form order: product, supplier, grade/weight, then the rest.

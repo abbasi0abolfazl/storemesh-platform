@@ -140,14 +140,6 @@ export function SenderApp() {
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={labelClass}>
-              تأمین‌کننده
-              <select value={supplierCode} onChange={(e) => setSupplierCode(e.target.value)} required className={inputClass}>
-                {productSuppliers.map((s) => (
-                  <option key={s.code} value={s.code}>{s.name} ({s.code})</option>
-                ))}
-              </select>
-            </label>
-            <label className={labelClass}>
               محصول
               <select value={productCode} onChange={(e) => changeProduct(e.target.value)} required className={inputClass}>
                 {products.map((p) => (
@@ -156,12 +148,12 @@ export function SenderApp() {
               </select>
             </label>
             <label className={labelClass}>
-              نام ارسال‌کننده (اختیاری)
-              <input value={senderName} onChange={(e) => setSenderName(e.target.value)} className={inputClass} placeholder="نام شما" />
-            </label>
-            <label className={labelClass}>
-              شماره تماس (اختیاری)
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} inputMode="tel" dir="ltr" placeholder="09..." />
+              تأمین‌کننده
+              <select value={supplierCode} onChange={(e) => setSupplierCode(e.target.value)} required className={inputClass}>
+                {productSuppliers.map((s) => (
+                  <option key={s.code} value={s.code}>{s.name} ({s.code})</option>
+                ))}
+              </select>
             </label>
           </div>
 
@@ -227,6 +219,17 @@ export function SenderApp() {
             >
               + افزودن گرید
             </button>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={labelClass}>
+              نام ارسال‌کننده (اختیاری)
+              <input value={senderName} onChange={(e) => setSenderName(e.target.value)} className={inputClass} placeholder="نام شما" />
+            </label>
+            <label className={labelClass}>
+              شماره تماس (اختیاری)
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} inputMode="tel" dir="ltr" placeholder="09..." />
+            </label>
           </div>
 
           <label className={labelClass}>
