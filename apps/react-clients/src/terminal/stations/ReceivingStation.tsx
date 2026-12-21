@@ -82,6 +82,8 @@ export function ReceivingStation({
   const [postConfirmManualKg, setPostConfirmManualKg] = useState('');
   const [overrideBasket, setOverrideBasket] = useState<any>(null);
   const [overrideDest, setOverrideDest] = useState('WASHING');
+  const [exceptionOpen, setExceptionOpen] = useState(false);
+  const [exceptionMode, setExceptionMode] = useState<'batch' | 'single'>('batch');
   const [exceptionDestinations, setExceptionDestinations] = useState<Array<[string, string]>>([['WASHING', 'شست‌وشو'], ['SORTING', 'سورتینگ'], ['COLD_ROOM_DIRTY', 'سردخانه'], ['QUARANTINE', 'قرنطینه'], ['DRY_WAREHOUSE', 'انبار خشک'], ['PACKAGING', 'بسته‌بندی'], ['WASTE', 'ضایعات']]);
   const [viewingDeliveryStep, setViewingDeliveryStep] = useState(false);
 
@@ -773,12 +775,13 @@ export function ReceivingStation({
 
   const handleExceptionalOverride = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!overrideBasket) return;
+    const targets = exceptionMode === 'batch' ? deliveryBaskets : overrideBasket ? [overrideBasket] : [];
+    if (!targets.length) return;
     setBusy(true);
     setNotice(null);
     try {
       const sid = await ensureSession(undefined, 'RECEIVING');
-      await api.applyExceptionalBatchOverride(overrideBasket.id, {
+      for (const targetBasket of targets) await api.applyExceptionalBatchOverride(targetBasket.id, {
         sessionId: sid,
         // Backend moves the basket only via route.targetZone; a top-level
         // targetStatus is ignored and destination alone leaves zone unchanged.
@@ -791,6 +794,7 @@ export function ReceivingStation({
         reason: `انتقال استثنایی به ${overrideDest}`,
       });
       setOverrideBasket(null);
+      setExceptionOpen(false);
       await loadAll();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -1031,7 +1035,7 @@ export function ReceivingStation({
                       {completedDelivery && (
                         <button
                           type="button"
-                          onClick={() => { setOverrideDest('WASHING'); setOverrideBasket(b); }}
+                          onClick={() => { setOverrideDest('WASHING'); setExceptionMode('single'); setOverrideBasket(b); }}
                           className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-0.5 text-[12px] font-bold text-[#8a5d0c]"
                         >
                           تصمیم استثنایی
@@ -1214,13 +1218,20 @@ export function ReceivingStation({
                     مشاهده لیست و اصلاح ({faKg(deliveryBaskets.length)})
                   </button>
                 )}
+                <label className={`flex h-12 cursor-pointer items-center gap-2 rounded-lg border-2 px-3 text-[13px] font-bold ${coldRoomOn ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-[#f8fbfa] text-[#5c726b]'}`}>
+                  <input type="checkbox" checked={coldRoomOn} onChange={(e) => setColdRoomOn(e.target.checked)} className="h-5 w-5 accent-[#176b50]" />
+                  سردخانه روشن است <span className="text-[#d92d20]">*</span>
+                </label>
+                <button type="button" disabled={deliveryBaskets.length === 0} onClick={() => { setExceptionMode('batch'); setOverrideDest('WASHING'); setExceptionOpen(true); }} className="h-12 rounded-xl border border-[#e6d1a5] bg-[#fffaf0] px-4 text-[14px] font-bold text-[#8a5d0c] disabled:opacity-40">
+                  استثنا
+                </button>
                 <div className="min-w-[180px] flex-1">
                   {terminalMode && !editingBasketId ? (
                     <ActionButton
                       type="button"
-                      disabled={busy || deliveryBaskets.length === 0}
+                      disabled={busy || deliveryBaskets.length === 0 || !coldRoomOn}
                       fullWidth
-                      onClick={() => setStage('dispatch')}
+                      onClick={handleCompleteAndMoveToCold}
                     >
                       ثبت
                     </ActionButton>
@@ -1257,12 +1268,18 @@ export function ReceivingStation({
               >
                 افزودن/اصلاح ظروف
               </button>
+              <label className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border-2 border-[#d8e4df] bg-white px-3 text-[13px] font-bold">
+                <input type="checkbox" checked={coldRoomOn} onChange={(e) => setColdRoomOn(e.target.checked)} className="h-5 w-5 accent-[#176b50]" />
+                سردخانه روشن است <span className="text-[#d92d20]">*</span>
+              </label>
+              <button type="button" disabled={deliveryBaskets.length === 0} onClick={() => { setExceptionMode('batch'); setOverrideDest('WASHING'); setExceptionOpen(true); }} className="h-11 rounded-lg border border-[#e6d1a5] bg-[#fffaf0] px-4 text-[13px] font-bold text-[#8a5d0c] disabled:opacity-40">استثنا</button>
               <button
                 type="button"
-                onClick={() => setStage('dispatch')}
-                className="h-11 rounded-lg bg-[#176b50] px-5 text-[13px] font-bold text-white"
+                disabled={busy || !coldRoomOn}
+                onClick={handleCompleteAndMoveToCold}
+                className="h-11 rounded-lg bg-[#176b50] px-5 text-[13px] font-bold text-white disabled:opacity-40"
               >
-                تأیید دریافت و انتخاب مقصد ←
+                ثبت نهایی
               </button>
             </div>
           )}
@@ -1333,7 +1350,7 @@ export function ReceivingStation({
                           )}
                           <button
                             type="button"
-                            onClick={() => { setOverrideDest('WASHING'); setOverrideBasket(b); }}
+                            onClick={() => { setOverrideDest('WASHING'); setExceptionMode('single'); setOverrideBasket(b); }}
                             className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-1 text-[13px] font-bold text-[#8a5d0c]"
                           >
                             تصمیم استثنایی
@@ -1408,13 +1425,28 @@ export function ReceivingStation({
       </ModalDialog>
 
       <ModalDialog
-        open={Boolean(overrideBasket)}
-        title={`تصمیم استثنایی برای بچ ${overrideBasket?.code || ''}`}
-        onClose={() => setOverrideBasket(null)}
+        open={exceptionOpen || Boolean(overrideBasket)}
+        title="استثنا"
+        onClose={() => { setExceptionOpen(false); setOverrideBasket(null); }}
       >
         <form onSubmit={handleExceptionalOverride} className="space-y-4">
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setExceptionMode('batch')} className={`h-12 rounded-xl border-2 text-[15px] font-bold ${exceptionMode === 'batch' ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-white text-[#5c726b]'}`}>کل بچ</button>
+            <button type="button" onClick={() => { setExceptionMode('single'); if (!overrideBasket && deliveryBaskets[0]) setOverrideBasket(deliveryBaskets[0]); }} className={`h-12 rounded-xl border-2 text-[15px] font-bold ${exceptionMode === 'single' ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-white text-[#5c726b]'}`}>تک‌تک</button>
+          </div>
+          {exceptionMode === 'single' && (
+            <label className="block text-[14px] font-bold text-[#425b52]">
+              سبد
+              <select value={overrideBasket?.id || ''} onChange={(e) => setOverrideBasket(deliveryBaskets.find((b) => b.id === e.target.value) || null)} className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 text-[14px]">
+                {deliveryBaskets.map((b) => {
+                  const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || b.code;
+                  return <option key={b.id} value={b.id}>{containerCode} · {faKg(b.weightKg)} kg</option>;
+                })}
+              </select>
+            </label>
+          )}
           <div>
-            <b className="mb-2 block text-[14px] text-[#425b52]">این سبد کجا برود؟</b>
+            <b className="mb-2 block text-[14px] text-[#425b52]">{exceptionMode === 'batch' ? 'کل بچ کجا برود؟' : 'این سبد کجا برود؟'}</b>
             <div className="flex flex-wrap gap-2">
               {exceptionDestinations.map(([value, label]) => (
                 <button
@@ -1494,6 +1526,7 @@ export function ReceivingStation({
                   type="button"
                   onClick={() => {
                     setOverrideDest('WASHING');
+                    setExceptionMode('single');
                     setOverrideBasket(b);
                     setShowBasketList(false);
                   }}

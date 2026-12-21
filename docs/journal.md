@@ -780,3 +780,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Sender declaration includes size from master data (migration 088); receiving basket defaults to it.
 - Master data edit (name + active/inactive) and delete on all tabs, products and children.
 - Settings: only master data, containers and users active; other tabs disabled.
+- Exception in receiving: whole-batch or single-basket mode from exception button; continue-to-dispatch button removed, ثبت completes directly.
