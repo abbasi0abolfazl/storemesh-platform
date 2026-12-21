@@ -7,7 +7,7 @@ import { useScannerField } from '../../core/scanner';
 import { readSingleUseTypes } from '../../core/singleUseTypes';
 import { QrCodeImage, SingleUseQrPrintPortal } from '../../shared/QrCode';
 import { ScannerInput } from '../../shared/ScannerInput';
-import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, PagedModal, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
+import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, PagedModal, StatusBadge } from '../../shared/UIPrimitives';
 
 interface ExpectedRow {
   id: number;
@@ -60,7 +60,6 @@ export function ReceivingStation({
   const [shortageSeen, setShortageSeen] = useState(false);
   const [supplierCode, setSupplierCode] = useState('');
   const [expectedRows, setExpectedRows] = useState<ExpectedRow[]>([{ id: 1, grade: '', expectedKg: '' }]);
-  const [weightNumpad, setWeightNumpad] = useState<{ rowId: number; value: string } | null>(null);
   const [activeDeliveryId, setActiveDeliveryId] = useState<string>('');
   const [completedDeliveryId, setCompletedDeliveryId] = useState<string>('');
   const [fulfillment, setFulfillment] = useState<any>(null);
@@ -124,7 +123,6 @@ export function ReceivingStation({
       setConfigs(cfg);
       setSenderDeclarations(declarations);
 
-      setSupplierCode((prev) => prev || sup[0]?.code || '');
       setProduct((prev) => prev || prod[0]?.code || '');
       setGrade((prev) => prev || gr[0]?.code || '');
       setSize((prev) => prev || sz[0]?.code || '');
@@ -382,18 +380,6 @@ export function ReceivingStation({
     return { canPostEdit, requireReason: cfg.requirePostConfirmEditReason === true };
   }, [claims.roles, configs]);
 
-  const addExpectedRow = () => {
-    setExpectedRows((prev) => [...prev, { id: Date.now() + prev.length, grade: grades[0]?.code || '', expectedKg: '' }]);
-  };
-
-  const updateExpectedRow = (id: number, field: 'grade' | 'expectedKg', val: string) => {
-    setExpectedRows((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: val } : r)));
-  };
-
-  const removeExpectedRow = (id: number) => {
-    setExpectedRows((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== id) : prev));
-  };
-
   const openInlineExpectedEditor = () => {
     const existing = Array.isArray(activeDelivery?.expectedGradeWeights) ? activeDelivery.expectedGradeWeights : [];
     if (existing.length > 0) {
@@ -445,23 +431,31 @@ export function ReceivingStation({
 
   const handleStartDelivery = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supplierCode) {
-      setNotice({ tone: 'warn', text: 'ابتدا تأمین‌کننده را انتخاب کنید.' });
+    const hasOpenDelivery = Boolean(activeDelivery && activeDelivery.status === 'OPEN');
+    const effectiveSupplierCode = supplierCode || activeDelivery?.supplierCode || '';
+    if (!hasOpenDelivery && (!selectedDeclarationId || !effectiveSupplierCode)) {
+      setNotice({ tone: 'warn', text: 'ابتدا ارسال ثبت‌شده از ارسال‌کننده را انتخاب کنید.' });
       return;
     }
     setBusy(true);
     setNotice(null);
     try {
       const sid = await ensureSession(undefined, 'RECEIVING');
-      const validExpected = expectedRows
+      const rowExpected = expectedRows
         .filter((r) => r.grade && Number(r.expectedKg) > 0)
         .map((r) => ({ grade: r.grade, weightKg: Number(r.expectedKg) }));
+      // Continuing an open delivery without picking a declaration must keep
+      // its own expected weights even if the internal rows were reset.
+      const validExpected =
+        hasOpenDelivery && !selectedDeclarationId && !rowExpected.length
+          ? (Array.isArray(activeDelivery?.expectedGradeWeights) ? activeDelivery.expectedGradeWeights : [])
+          : rowExpected;
       // Returning to the setup form edits the same open delivery instead
       // of creating a new one.
-      if (activeDelivery && activeDelivery.status === 'OPEN') {
+      if (hasOpenDelivery && activeDelivery) {
         await api.updateDeliveryExpected(activeDelivery.id, {
           sessionId: sid,
-          supplierCode,
+          supplierCode: effectiveSupplierCode,
           expectedGradeWeights: validExpected,
         });
         if (selectedDeclarationId) await api.useSenderDeclaration(selectedDeclarationId, activeDelivery.id).catch(() => undefined);
@@ -472,7 +466,7 @@ export function ReceivingStation({
         return;
       }
       const created = await api.startDelivery({
-        supplierCode,
+        supplierCode: effectiveSupplierCode,
         sessionId: sid,
         ...(validExpected.length ? { expectedGradeWeights: validExpected } : {}),
       });
@@ -658,8 +652,8 @@ export function ReceivingStation({
     setMoveMode('batch');
     setViewingDeliveryStep(false);
     // A finished delivery must not leak its form into the next one:
-    // supplier back to first, one blank expected-grade row, count default.
-    setSupplierCode(suppliers[0]?.code || '');
+    // supplier cleared (next delivery comes from a sender declaration), one blank expected-grade row.
+    setSupplierCode('');
     setExpectedRows([{ id: 1, grade: grades[0]?.code || '', expectedKg: '' }]);
     setShortageSeen(false);
     setSelectedDeclarationId('');
@@ -1048,10 +1042,15 @@ export function ReceivingStation({
             <h2 className="font-extrabold text-[#18302a]" style={{ fontSize: 20 }}>مشخصات محموله</h2>
             {!terminalMode && (
               <p className="mt-1 text-[14px] text-[#718079]">
-                تأمین‌کننده و وزن مورد انتظار را ثبت کنید؛ سپس ظروف را یکی‌یکی اسکن و توزین کنید.
+                ارسال ثبت‌شده از ارسال‌کننده را انتخاب کنید؛ سپس ظروف را یکی‌یکی اسکن و توزین کنید.
               </p>
             )}
 
+            {senderDeclarations.length === 0 && !activeDelivery && (
+              <p className={`${terminalMode ? 'mt-2' : 'mt-4'} text-[13px] text-[#718079]`}>
+                ارسال ثبت‌شده‌ای در انتظار نیست؛ ابتدا ارسال‌کننده باید بار را در بخش ارسال ثبت کند.
+              </p>
+            )}
             {senderDeclarations.length > 0 && (
               <div className={terminalMode ? 'mt-2' : 'mt-4'}>
                 <b className="text-[13px] font-bold text-[#435a52]">ارسال‌های ثبت‌شده از ارسال‌کننده — برای پر شدن خودکار انتخاب کنید</b>
@@ -1067,7 +1066,7 @@ export function ReceivingStation({
                       <b className="text-[#18302a]">{d.supplierName || d.supplierCode}</b>
                       <span className="mx-1 text-[#5c726b]">{d.productName || d.productCode}</span>
                       <span className="font-mono font-bold text-[#176b50]">{faKg(d.expectedTotalKg)} kg</span>
-                      <span className="block font-mono text-[11px] text-[#718079]" dir="ltr">{d.code}{d.containerCount ? ` · ${d.containerCount} ظرف` : ''}</span>
+                      <span className="block font-mono text-[11px] text-[#718079]" dir="ltr">{d.code}</span>
                     </button>
                   ))}
                 </div>
@@ -1075,119 +1074,10 @@ export function ReceivingStation({
             )}
 
             <form onSubmit={handleStartDelivery} className={terminalMode ? 'mt-2 space-y-2.5' : 'mt-4 space-y-4'}>
-              <div className="terminal-receiving-setup-grid grid grid-cols-2 gap-3">
-                <label className="text-[13px] font-bold text-[#435a52]">
-                  تأمین‌کننده
-                  <select
-                    value={supplierCode}
-                    onChange={(e) => { setSupplierCode(e.target.value); setSelectedDeclarationId(''); }}
-                    required
-                    className="mt-1 h-12 w-full rounded-lg border border-[#d9e3de] bg-white px-3 text-[14px] text-[#18302a] outline-none focus:border-[#176b50]"
-                  >
-                    {suppliers.map((s) => (
-                      <option key={s.code} value={s.code}>
-                        {s.name} ({s.code})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <div className="terminal-receiving-expected-box rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <b className="text-[13px] font-bold text-[#435a52]">وزن و گرید مورد انتظار (اختیاری)</b>
-                  <span className="text-[13px] text-[#718079]">
-                    مجموع: <b className="font-mono text-[#18302a]">{faKg(expectedTotalKg)}</b> kg{expectedContainerCount > 0 ? ` · حدود ${faKg(expectedContainerCount)} ظرف` : ''}
-                  </span>
-                </div>
-                <div className="space-y-2">
-                  {expectedRows.map((row, idx) => (
-                    <div key={row.id} className="grid grid-cols-[1fr_1.3fr_auto] items-end gap-2">
-                      <label className="text-[13px] font-bold text-[#435a52]">
-                        گرید
-                        <select
-                          aria-label={`گرید مورد انتظار ${idx + 1}`}
-                          value={row.grade}
-                          onChange={(e) => updateExpectedRow(row.id, 'grade', e.target.value)}
-                          className="mt-1 h-12 w-full rounded-lg border border-[#d9e3de] bg-white px-2.5 text-[14px]"
-                        >
-                          <option value="">انتخاب گرید</option>
-                          {grades
-                            .filter((g) => g.code === row.grade || !expectedRows.some((r) => r.id !== row.id && r.grade === g.code))
-                            .map((g) => (
-                              <option key={g.code} value={g.code}>{g.name || g.code}</option>
-                            ))}
-                        </select>
-                      </label>
-                      <label className="text-[13px] font-bold text-[#435a52]">
-                        وزن مورد انتظار (kg)
-                        <div className="mt-1 grid h-12 grid-cols-[48px_1fr_48px] overflow-hidden rounded-lg border border-[#d9e3de] bg-white">
-                          <button
-                            type="button"
-                            aria-label={`کاهش وزن مورد انتظار ${idx + 1}`}
-                            onClick={() =>
-                              updateExpectedRow(
-                                row.id,
-                                'expectedKg',
-                                String(Math.max(0, Math.round((Number(row.expectedKg || 0) - 10) * 1000) / 1000) || ''),
-                              )
-                            }
-                            className="border-l border-[#d9e3de] text-[26px] font-bold text-[#176b50]"
-                          >
-                            −
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`وارد کردن وزن مورد انتظار ${idx + 1}`}
-                            onClick={() => setWeightNumpad({ rowId: row.id, value: row.expectedKg || '' })}
-                            className="h-full w-full px-2 text-center font-mono text-[16px] font-bold text-[#18302a]"
-                            dir="ltr"
-                          >
-                            {row.expectedKg || '0'}
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`افزایش وزن مورد انتظار ${idx + 1}`}
-                            onClick={() =>
-                              updateExpectedRow(
-                                row.id,
-                                'expectedKg',
-                                String(Math.round((Number(row.expectedKg || 0) + 10) * 1000) / 1000),
-                              )
-                            }
-                            className="border-r border-[#d9e3de] text-[24px] font-bold text-[#176b50]"
-                          >
-                            ＋
-                          </button>
-                        </div>
-                      </label>
-                      {expectedRows.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => removeExpectedRow(row.id)}
-                          aria-label="حذف ردیف گرید مورد انتظار"
-                          title="حذف"
-                          className="grid h-12 w-9 place-items-center text-[#b84242] hover:text-[#8f2d2d]"
-                        >
-                          <TrashIcon size={17} />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="terminal-receiving-setup-actions mt-4 flex justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={addExpectedRow}
-                  className="h-12 rounded-lg border border-[#176b50] bg-white px-5 text-[14px] font-bold text-[#176b50]"
-                >
-                  + افزودن گرید مورد انتظار
-                </button>
+              <div className="terminal-receiving-setup-actions mt-4 flex justify-end gap-3">
                 <button
                   type="submit"
-                  disabled={busy || !supplierCode}
+                  disabled={busy || (!activeDelivery && (!selectedDeclarationId || !supplierCode))}
                   className="h-12 rounded-lg bg-[#176b50] px-6 text-[14px] font-bold text-white disabled:opacity-40"
                 >
                   {busy ? 'در حال ثبت...' : 'شروع ثبت ظروف ←'}
@@ -1507,60 +1397,6 @@ export function ReceivingStation({
             ثبت اصلاح پس از تأیید
           </ActionButton>
         </form>
-      </ModalDialog>
-
-      <ModalDialog
-        open={Boolean(weightNumpad)}
-        title="وزن مورد انتظار (kg)"
-        onClose={() => setWeightNumpad(null)}
-      >
-        <div className="space-y-3" dir="ltr">
-          <div className="rounded-xl border border-[#d9e3de] bg-[#fbfdfc] px-4 py-3 text-center font-mono text-[30px] font-extrabold text-[#17342d]">
-            {weightNumpad?.value || '0'}
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() =>
-                  setWeightNumpad((prev) => {
-                    if (!prev) return prev;
-                    if (key === '⌫') return { ...prev, value: prev.value.slice(0, -1) };
-                    if (key === '.' && prev.value.includes('.')) return prev;
-                    const next = (prev.value === '0' && key !== '.' ? '' : prev.value) + key;
-                    return { ...prev, value: next.slice(0, 10) };
-                  })
-                }
-                className="h-[60px] rounded-xl border border-[#d9e3de] bg-white font-mono text-[24px] font-bold text-[#17342d] active:bg-[#e1f2eb]"
-              >
-                {key}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-2" dir="rtl">
-            <button
-              type="button"
-              onClick={() => setWeightNumpad(null)}
-              className="h-[52px] rounded-xl border border-[#cbd9d3] bg-white text-[16px] font-bold text-[#425b52]"
-            >
-              انصراف
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (weightNumpad) {
-                  const value = weightNumpad.value.replace(/\.$/, '');
-                  updateExpectedRow(weightNumpad.rowId, 'expectedKg', Number(value) > 0 ? value : '');
-                }
-                setWeightNumpad(null);
-              }}
-              className="h-[52px] rounded-xl bg-[#176b50] text-[16px] font-bold text-white"
-            >
-              تأیید
-            </button>
-          </div>
-        </div>
       </ModalDialog>
 
       <ModalDialog

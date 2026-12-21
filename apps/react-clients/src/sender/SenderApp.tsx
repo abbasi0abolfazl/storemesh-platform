@@ -18,7 +18,6 @@ export function SenderApp() {
   const [productCode, setProductCode] = useState('');
   const [senderName, setSenderName] = useState('');
   const [phone, setPhone] = useState('');
-  const [containerCount, setContainerCount] = useState('');
   const [note, setNote] = useState('');
   const [rows, setRows] = useState<Row[]>([{ id: 1, grade: '', weightKg: '' }]);
   const [busy, setBusy] = useState(false);
@@ -70,7 +69,6 @@ export function SenderApp() {
           productCode,
           senderName: senderName.trim() || undefined,
           phone: phone.trim() || undefined,
-          containerCount: containerCount ? Number(containerCount) : undefined,
           note: note.trim() || undefined,
           expectedGradeWeights: valid.map((r) => ({ grade: r.grade, weightKg: Number(r.weightKg) })),
         },
@@ -87,7 +85,6 @@ export function SenderApp() {
     setDoneCode('');
     setSenderName('');
     setPhone('');
-    setContainerCount('');
     setNote('');
     setRows([{ id: Date.now(), grade: grades[0]?.code || '', weightKg: '' }]);
   };
@@ -148,10 +145,6 @@ export function SenderApp() {
             <label className={labelClass}>
               شماره تماس (اختیاری)
               <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} inputMode="tel" dir="ltr" placeholder="09..." />
-            </label>
-            <label className={labelClass}>
-              تعداد سبد / ظرف (اختیاری)
-              <input value={containerCount} onChange={(e) => setContainerCount(e.target.value)} className={inputClass} inputMode="numeric" type="number" min="1" />
             </label>
           </div>
 
