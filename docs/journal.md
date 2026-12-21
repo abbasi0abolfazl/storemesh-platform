@@ -803,3 +803,4 @@ Append new dated entries; do not rewrite historical evidence.
 - All access for everyone restored.
 - Done page with specs/edit shows after receiving submit.
 - QR PDF download fix.
+- Web locked to receiving and settings only.
