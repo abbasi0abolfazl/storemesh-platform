@@ -1,0 +1,238 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { apiRequest, newIdempotencyKey, resolveApiBase } from '../core/api';
+import { TsMark } from '../shared/BrandMark';
+import { TrashIcon } from '../shared/UIPrimitives';
+
+interface OptionItem { code: string; name: string }
+interface Row { id: number; grade: string; weightKg: string }
+
+const inputClass =
+  'mt-1 h-12 w-full rounded-lg border border-[#d9e3de] bg-white px-3 text-[15px] text-[#18302a] outline-none focus:border-[#176b50]';
+const labelClass = 'text-[13px] font-bold text-[#435a52]';
+
+export function SenderApp() {
+  const [suppliers, setSuppliers] = useState<OptionItem[]>([]);
+  const [products, setProducts] = useState<OptionItem[]>([]);
+  const [grades, setGrades] = useState<OptionItem[]>([]);
+  const [supplierCode, setSupplierCode] = useState('');
+  const [productCode, setProductCode] = useState('');
+  const [senderName, setSenderName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [containerCount, setContainerCount] = useState('');
+  const [note, setNote] = useState('');
+  const [rows, setRows] = useState<Row[]>([{ id: 1, grade: '', weightKg: '' }]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [doneCode, setDoneCode] = useState('');
+
+  useEffect(() => {
+    apiRequest<{ suppliers: OptionItem[]; products: OptionItem[]; grades: OptionItem[] }>(
+      resolveApiBase(),
+      '/api/sender-options',
+      null,
+    )
+      .then((data) => {
+        setSuppliers(data.suppliers ?? []);
+        setProducts(data.products ?? []);
+        setGrades(data.grades ?? []);
+        setSupplierCode((prev) => prev || data.suppliers?.[0]?.code || '');
+        setProductCode((prev) => prev || data.products?.[0]?.code || '');
+        if (data.grades?.[0]?.code) {
+          setRows((prev) => prev.map((r, i) => (i === 0 && !r.grade ? { ...r, grade: data.grades[0].code } : r)));
+        }
+      })
+      .catch(() => setError('دریافت فهرست تأمین‌کننده و محصول ممکن نشد؛ اتصال را بررسی و صفحه را تازه کنید.'));
+  }, []);
+
+  const totalKg = useMemo(
+    () => rows.reduce((sum, r) => sum + (Number(r.weightKg) > 0 ? Number(r.weightKg) : 0), 0),
+    [rows],
+  );
+
+  const updateRow = (id: number, field: 'grade' | 'weightKg', value: string) =>
+    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: value } : r)));
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const valid = rows.filter((r) => r.grade && Number(r.weightKg) > 0);
+    if (!supplierCode || !productCode || !valid.length) {
+      setError('تأمین‌کننده، محصول و دست‌کم یک ردیف گرید با وزن را کامل کنید.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const created = await apiRequest<{ code: string }>(resolveApiBase(), '/api/sender-declarations', null, {
+        method: 'POST',
+        idempotencyKey: newIdempotencyKey(),
+        body: {
+          supplierCode,
+          productCode,
+          senderName: senderName.trim() || undefined,
+          phone: phone.trim() || undefined,
+          containerCount: containerCount ? Number(containerCount) : undefined,
+          note: note.trim() || undefined,
+          expectedGradeWeights: valid.map((r) => ({ grade: r.grade, weightKg: Number(r.weightKg) })),
+        },
+      });
+      setDoneCode(created.code);
+    } catch {
+      setError('ثبت ارسال انجام نشد؛ اطلاعات را بررسی و دوباره تلاش کنید.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reset = () => {
+    setDoneCode('');
+    setSenderName('');
+    setPhone('');
+    setContainerCount('');
+    setNote('');
+    setRows([{ id: Date.now(), grade: grades[0]?.code || '', weightKg: '' }]);
+  };
+
+  return (
+    <main className="mx-auto flex min-h-[100dvh] w-full max-w-[720px] flex-col px-3 py-5" dir="rtl">
+      <header className="mb-4 flex items-center gap-3 rounded-2xl bg-[#0f382f] p-4 text-white">
+        <div className="h-12 w-12 shrink-0">
+          <TsMark className="h-full w-full" />
+        </div>
+        <div>
+          <h1 className="text-[20px] font-extrabold">ثبت ارسال بار</h1>
+          <p className="text-[13px] text-[#c6a45c]">TStock · ULTRUFFLE WAREHOUSE</p>
+        </div>
+      </header>
+
+      {doneCode ? (
+        <section className="rounded-2xl border border-[#d9e3de] bg-white p-6 text-center">
+          <p className="text-[17px] font-extrabold text-[#176b50]">ارسال شما ثبت شد ✓</p>
+          <p className="mt-2 text-[14px] text-[#435a52]">کد پیگیری:</p>
+          <p className="mt-1 font-mono text-[22px] font-bold text-[#18302a]" dir="ltr">{doneCode}</p>
+          <p className="mt-2 text-[13px] text-[#718079]">این کد را نزد خود نگه دارید؛ اطلاعات بار هنگام دریافت در انبار دیده می‌شود.</p>
+          <button
+            type="button"
+            onClick={reset}
+            className="mt-5 h-12 rounded-lg bg-[#176b50] px-6 text-[14px] font-bold text-white"
+          >
+            ثبت ارسال دیگر
+          </button>
+        </section>
+      ) : (
+        <form onSubmit={submit} className="space-y-4 rounded-2xl border border-[#d9e3de] bg-white p-4 sm:p-5">
+          <p className="text-[14px] text-[#435a52]">مشخصات باری را که ارسال می‌کنید وارد کنید تا هنگام رسیدن به انبار، دریافت سریع‌تر انجام شود.</p>
+          {error && (
+            <div className="rounded-lg bg-[#fdecec] px-3 py-2 text-[14px] font-bold text-[#a33]" role="alert">{error}</div>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={labelClass}>
+              تأمین‌کننده
+              <select value={supplierCode} onChange={(e) => setSupplierCode(e.target.value)} required className={inputClass}>
+                {suppliers.map((s) => (
+                  <option key={s.code} value={s.code}>{s.name} ({s.code})</option>
+                ))}
+              </select>
+            </label>
+            <label className={labelClass}>
+              محصول
+              <select value={productCode} onChange={(e) => setProductCode(e.target.value)} required className={inputClass}>
+                {products.map((p) => (
+                  <option key={p.code} value={p.code}>{p.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className={labelClass}>
+              نام ارسال‌کننده (اختیاری)
+              <input value={senderName} onChange={(e) => setSenderName(e.target.value)} className={inputClass} placeholder="نام شما" />
+            </label>
+            <label className={labelClass}>
+              شماره تماس (اختیاری)
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} inputMode="tel" dir="ltr" placeholder="09..." />
+            </label>
+            <label className={labelClass}>
+              تعداد سبد / ظرف (اختیاری)
+              <input value={containerCount} onChange={(e) => setContainerCount(e.target.value)} className={inputClass} inputMode="numeric" type="number" min="1" />
+            </label>
+          </div>
+
+          <div className="rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <b className="text-[13px] font-bold text-[#435a52]">گرید و وزن ارسالی</b>
+              <span className="text-[13px] text-[#718079]">
+                مجموع: <b className="font-mono text-[#18302a]">{totalKg.toLocaleString('fa-IR')}</b> kg
+              </span>
+            </div>
+            <div className="space-y-2">
+              {rows.map((row, idx) => (
+                <div key={row.id} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+                  <label className={labelClass}>
+                    گرید
+                    <select
+                      aria-label={`گرید ${idx + 1}`}
+                      value={row.grade}
+                      onChange={(e) => updateRow(row.id, 'grade', e.target.value)}
+                      className={inputClass}
+                    >
+                      <option value="">انتخاب گرید</option>
+                      {grades
+                        .filter((g) => g.code === row.grade || !rows.some((r) => r.id !== row.id && r.grade === g.code))
+                        .map((g) => (
+                          <option key={g.code} value={g.code}>{g.name || g.code}</option>
+                        ))}
+                    </select>
+                  </label>
+                  <label className={labelClass}>
+                    وزن (kg)
+                    <input
+                      aria-label={`وزن گرید ${idx + 1}`}
+                      value={row.weightKg}
+                      onChange={(e) => updateRow(row.id, 'weightKg', e.target.value)}
+                      className={`${inputClass} text-center font-mono`}
+                      inputMode="decimal"
+                      type="number"
+                      min="0"
+                      step="any"
+                      dir="ltr"
+                      placeholder="0"
+                    />
+                  </label>
+                  {rows.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label="حذف ردیف گرید"
+                      title="حذف"
+                      onClick={() => setRows((prev) => prev.filter((r) => r.id !== row.id))}
+                      className="grid h-12 w-9 place-items-center text-[#b84242]"
+                    >
+                      <TrashIcon size={17} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setRows((prev) => [...prev, { id: Date.now(), grade: '', weightKg: '' }])}
+              className="mt-3 h-12 rounded-lg border border-[#176b50] bg-white px-5 text-[14px] font-bold text-[#176b50]"
+            >
+              + افزودن گرید
+            </button>
+          </div>
+
+          <label className={labelClass}>
+            توضیح (اختیاری)
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} className="mt-1 min-h-[72px] w-full rounded-lg border border-[#d9e3de] bg-white px-3 py-2 text-[15px] outline-none focus:border-[#176b50]" />
+          </label>
+
+          <button
+            type="submit"
+            disabled={busy || !supplierCode || !productCode}
+            className="h-12 w-full rounded-lg bg-[#176b50] px-6 text-[15px] font-bold text-white disabled:opacity-40"
+          >
+            {busy ? 'در حال ثبت...' : 'ثبت ارسال'}
+          </button>
+        </form>
+      )}
+    </main>
+  );
+}

@@ -8,10 +8,10 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
 const arg = (process.argv[2] || process.env.BUILD_TARGET || 'terminal').trim().toLowerCase();
-const targets = arg === 'all' ? ['terminal', 'web', 'pda'] : [arg];
+const targets = arg === 'all' ? ['terminal', 'web', 'pda', 'sender'] : [arg];
 
 for (const target of targets) {
-  if (!['terminal', 'web', 'pda'].includes(target)) {
+  if (!['terminal', 'web', 'pda', 'sender'].includes(target)) {
     console.error(`Unsupported build target: ${target}`);
     process.exit(1);
   }

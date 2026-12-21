@@ -4,9 +4,9 @@ import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 
 const target = (process.env.BUILD_TARGET || 'terminal').trim().toLowerCase();
-const validTargets = new Set(['terminal', 'web', 'pda']);
+const validTargets = new Set(['terminal', 'web', 'pda', 'sender']);
 if (!validTargets.has(target)) {
-  throw new Error(`Invalid BUILD_TARGET "${target}". Expected terminal | web | pda.`);
+  throw new Error(`Invalid BUILD_TARGET "${target}". Expected terminal | web | pda | sender.`);
 }
 
 export default defineConfig({
@@ -34,7 +34,7 @@ export default defineConfig({
       target: `http://127.0.0.1:${process.env.SITE_PORT || process.env.STOREMESH_API_PORT || 3000}`,
       changeOrigin: true,
     }])),
-    port: target === 'web' ? 8080 : target === 'pda' ? 8082 : 8081,
+    port: target === 'web' ? 8080 : target === 'pda' ? 8082 : target === 'sender' ? 8083 : 8081,
     strictPort: true,
   },
 });

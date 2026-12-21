@@ -52,6 +52,8 @@ export function ReceivingStation({
   const [inventory, setInventory] = useState<any[]>([]);
   const [exceptions, setExceptions] = useState<any[]>([]);
   const [configs, setConfigs] = useState<any[]>([]);
+  const [senderDeclarations, setSenderDeclarations] = useState<any[]>([]);
+  const [selectedDeclarationId, setSelectedDeclarationId] = useState('');
 
   // Step 1: Delivery form & 5-stage Figma flow (setup -> capture -> review -> dispatch -> done)
   const [stage, setStage] = useState<'setup' | 'capture' | 'review' | 'dispatch' | 'done'>('setup');
@@ -97,7 +99,7 @@ export function ReceivingStation({
     setLoading(true);
     try {
       const currentSessionId = await ensureSession(undefined, 'RECEIVING').catch(() => sessionId || '');
-      const [sup, prod, gr, sz, zn, cont, deliv, inv, exc, cfg] = await Promise.all([
+      const [sup, prod, gr, sz, zn, cont, deliv, inv, exc, cfg, declarations] = await Promise.all([
         api.masterData('suppliers'),
         api.masterData('products'),
         api.masterData('grades'),
@@ -108,6 +110,7 @@ export function ReceivingStation({
         api.inventory(),
         api.exceptions().catch(() => []),
         api.configurations().catch(() => []),
+        api.senderDeclarations('PENDING').catch(() => []),
       ]);
       setSuppliers(sup);
       setProducts(prod);
@@ -119,6 +122,7 @@ export function ReceivingStation({
       setInventory(inv);
       setExceptions(exc);
       setConfigs(cfg);
+      setSenderDeclarations(declarations);
 
       setSupplierCode((prev) => prev || sup[0]?.code || '');
       setProduct((prev) => prev || prod[0]?.code || '');
@@ -429,6 +433,16 @@ export function ReceivingStation({
     }
   };
 
+  const applySenderDeclaration = (declaration: any) => {
+    setSelectedDeclarationId(declaration.id);
+    if (suppliers.some((x) => x.code === declaration.supplierCode)) setSupplierCode(declaration.supplierCode);
+    if (products.some((x) => x.code === declaration.productCode)) setProduct(declaration.productCode);
+    const rows = (declaration.expectedGradeWeights ?? [])
+      .filter((x: any) => x.grade && Number(x.weightKg) > 0)
+      .map((x: any, i: number) => ({ id: Date.now() + i, grade: x.grade, expectedKg: String(x.weightKg) }));
+    if (rows.length) setExpectedRows(rows);
+  };
+
   const handleStartDelivery = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supplierCode) {
@@ -450,6 +464,8 @@ export function ReceivingStation({
           supplierCode,
           expectedGradeWeights: validExpected,
         });
+        if (selectedDeclarationId) await api.useSenderDeclaration(selectedDeclarationId, activeDelivery.id).catch(() => undefined);
+        setSelectedDeclarationId('');
         setViewingDeliveryStep(false);
         setStage('capture');
         await loadAll();
@@ -460,6 +476,8 @@ export function ReceivingStation({
         sessionId: sid,
         ...(validExpected.length ? { expectedGradeWeights: validExpected } : {}),
       });
+      if (selectedDeclarationId) await api.useSenderDeclaration(selectedDeclarationId, created.id).catch(() => undefined);
+      setSelectedDeclarationId('');
       setCompletedDeliveryId('');
       setFulfillment(null);
       setViewingDeliveryStep(false);
@@ -644,6 +662,7 @@ export function ReceivingStation({
     setSupplierCode(suppliers[0]?.code || '');
     setExpectedRows([{ id: 1, grade: grades[0]?.code || '', expectedKg: '' }]);
     setShortageSeen(false);
+    setSelectedDeclarationId('');
     setProduct(products[0]?.code || '');
     setGrade(grades[0]?.code || '');
     setSize(sizes[0]?.code || '');
@@ -1033,13 +1052,35 @@ export function ReceivingStation({
               </p>
             )}
 
+            {senderDeclarations.length > 0 && (
+              <div className={terminalMode ? 'mt-2' : 'mt-4'}>
+                <b className="text-[13px] font-bold text-[#435a52]">ارسال‌های ثبت‌شده از ارسال‌کننده — برای پر شدن خودکار انتخاب کنید</b>
+                <div className="mt-1.5 flex gap-2 overflow-x-auto pb-1">
+                  {senderDeclarations.slice(0, 6).map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => applySenderDeclaration(d)}
+                      aria-pressed={selectedDeclarationId === d.id}
+                      className={`min-h-[48px] shrink-0 rounded-lg border px-3 py-1.5 text-right text-[13px] ${selectedDeclarationId === d.id ? 'border-[#176b50] bg-[#dff3e9]' : 'border-[#d9e3de] bg-white'}`}
+                    >
+                      <b className="text-[#18302a]">{d.supplierName || d.supplierCode}</b>
+                      <span className="mx-1 text-[#5c726b]">{d.productName || d.productCode}</span>
+                      <span className="font-mono font-bold text-[#176b50]">{faKg(d.expectedTotalKg)} kg</span>
+                      <span className="block font-mono text-[11px] text-[#718079]" dir="ltr">{d.code}{d.containerCount ? ` · ${d.containerCount} ظرف` : ''}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <form onSubmit={handleStartDelivery} className={terminalMode ? 'mt-2 space-y-2.5' : 'mt-4 space-y-4'}>
               <div className="terminal-receiving-setup-grid grid grid-cols-2 gap-3">
                 <label className="text-[13px] font-bold text-[#435a52]">
                   تأمین‌کننده
                   <select
                     value={supplierCode}
-                    onChange={(e) => setSupplierCode(e.target.value)}
+                    onChange={(e) => { setSupplierCode(e.target.value); setSelectedDeclarationId(''); }}
                     required
                     className="mt-1 h-12 w-full rounded-lg border border-[#d9e3de] bg-white px-3 text-[14px] text-[#18302a] outline-none focus:border-[#176b50]"
                   >

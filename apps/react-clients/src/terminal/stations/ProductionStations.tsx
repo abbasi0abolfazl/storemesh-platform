@@ -12,7 +12,7 @@ import {
 } from '../../shared/ProductionSubflows';
 import { ProductionScaleBanner } from '../../shared/ScaleConsole';
 import { ScannerInput } from '../../shared/ScannerInput';
-import { ActionButton, Card, EmptyState, NoticeBanner, TrashIcon } from '../../shared/UIPrimitives';
+import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, TrashIcon } from '../../shared/UIPrimitives';
 
 const ZONE_LABELS: Record<string, string> = {
   WASHING: 'شست‌وشو',
@@ -192,29 +192,63 @@ export function SortingEntryStation() {
 }
 
 /* ─── 03. خروج از سورتینگ ─── */
+const SORTING_DESTINATIONS: Array<[string, string]> = [
+  ['FRESH_EXPORT', 'صادرات تازه'],
+  ['DRYING', 'خشک‌کردن'],
+  ['FREEZING', 'فریز'],
+  ['FREEZE_DRYING', 'فریز درای'],
+  ['QC', 'کنترل کیفیت'],
+  ['COLD_ROOM_CLEAN', 'سردخانه تمیز'],
+  ['COLD_ROOM_DIRTY', 'سردخانه کثیف'],
+  ['WASTE', 'ضایعات'],
+];
+const SORT_LOSS_REASONS: Array<[string, string]> = [
+  ['WASTE', 'ضایعات'],
+  ['DAMAGE', 'آسیب‌دیدگی'],
+  ['MOISTURE_LOSS', 'افت رطوبت'],
+  ['RESIDUAL_MATERIAL', 'باقی‌مانده مواد'],
+  ['MEASUREMENT_VARIANCE', 'اختلاف اندازه‌گیری'],
+];
+
 export function SortingExitStation() {
   const { api, ensureSession } = useAuth();
   const [inventory, setInventory] = useState<any[]>([]);
+  const [containers, setContainers] = useState<any[]>([]);
   const [grades, setGrades] = useState<any[]>([]);
   const [sizes, setSizes] = useState<any[]>([]);
   const [selectedBatchId, setSelectedBatchId] = useState('');
-  const [outputs, setOutputs] = useState([{ id: 1, grade: 'A', size: 'درشت', weightKg: '', destination: 'WASHING' }]);
+  const [outputs, setOutputs] = useState([{ id: 1, containerId: '', grade: '', size: '', weightKg: '', destination: 'FRESH_EXPORT' }]);
   const [lossReason, setLossReason] = useState('');
+  const [weightNumpad, setWeightNumpad] = useState<{ rowId: number; value: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const [inv, gr, sz] = await Promise.all([
+    const [inv, cont, gr, sz] = await Promise.all([
       api.inventory(),
+      api.containers(),
       api.masterData('grades'),
       api.masterData('sizes'),
     ]);
-    const eligible = inv.filter((b: any) => ['RECEIVED', 'STORED', 'IN_PROCESS'].includes(b.status) && b.stage !== 'SORTED');
+    const eligible = inv.filter(
+      (b: any) =>
+        b.status === 'RECEIVED' &&
+        b.containerId &&
+        ['SORTING', 'COLD_ROOM_CLEAN', 'COLD_ROOM_DIRTY'].includes(String(b.zone || '')),
+    );
     setInventory(eligible);
+    setContainers(cont);
     setGrades(gr);
     setSizes(sz);
-    if (!selectedBatchId && eligible[0]?.id) setSelectedBatchId(eligible[0].id);
-  }, [api, selectedBatchId]);
+    setSelectedBatchId((prev) => (eligible.some((b: any) => b.id === prev) ? prev : eligible[0]?.id || ''));
+    setOutputs((prev) =>
+      prev.map((row) => ({
+        ...row,
+        grade: gr.some((g: any) => g.code === row.grade) ? row.grade : gr[0]?.code || '',
+        size: sz.some((x: any) => x.code === row.size) ? row.size : sz[0]?.code || '',
+      })),
+    );
+  }, [api]);
 
   useEffect(() => {
     load().catch((e) => setNotice({ tone: 'error', text: translateOperationalError(e) }));
@@ -224,36 +258,75 @@ export function SortingExitStation() {
   const inputWeightKg = Number(inputBatch?.weightKg || 0);
   const outputTotalKg = outputs.reduce((sum, o) => sum + (Number(o.weightKg) > 0 ? Number(o.weightKg) : 0), 0);
   const lossKg = Math.max(0, inputWeightKg - outputTotalKg);
+  const emptyContainers = containers.filter(
+    (c) =>
+      ['BASKET', 'CRATE'].includes(c.type) &&
+      c.status === 'AVAILABLE' &&
+      !(c.batchIds?.length) &&
+      c.id !== inputBatch?.containerId,
+  );
 
   const submitSort = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedBatchId) return;
+    if (!inputBatch) return;
+    const validOutputs = outputs.filter((o) => Number(o.weightKg) > 0);
+    if (!validOutputs.length) {
+      setNotice({ tone: 'error', text: 'حداقل یک خروجی با وزن وارد کنید.' });
+      return;
+    }
+    if (validOutputs.some((o) => !o.containerId)) {
+      setNotice({ tone: 'error', text: 'برای هر خروجی یک سبد خالی انتخاب کنید.' });
+      return;
+    }
+    if (new Set(validOutputs.map((o) => o.containerId)).size !== validOutputs.length) {
+      setNotice({ tone: 'error', text: 'هر خروجی باید سبد خالی جدا داشته باشد.' });
+      return;
+    }
+    if (outputTotalKg > inputWeightKg + 0.001) {
+      setNotice({ tone: 'error', text: 'مجموع وزن خروجی‌ها از وزن ورودی بیشتر است.' });
+      return;
+    }
+    if (lossKg > 0.001 && !lossReason) {
+      setNotice({ tone: 'error', text: 'چون افت وزن هست، علت افت را انتخاب کنید.' });
+      return;
+    }
     setBusy(true);
     setNotice(null);
     try {
       const sessionId = await ensureSession();
-      const validOutputs = outputs
-        .filter((o) => Number(o.weightKg) > 0 && o.destination)
-        .map((o) => ({
+      // Empty output baskets must be staged in SORTING before the server
+      // accepts them; move the chosen ones there first.
+      for (const o of validOutputs) {
+        const target = containers.find((c) => c.id === o.containerId);
+        if (target && target.zone !== 'SORTING') {
+          await api.moveContainer(target.id, {
+            zone: 'SORTING',
+            destinationZoneCode: 'SORTING',
+            scannedContainerId: target.id,
+            sessionId,
+          });
+        }
+      }
+      await api.sortBatch({
+        sessionId,
+        batchId: inputBatch.id,
+        containerId: inputBatch.containerId,
+        outputs: validOutputs.map((o) => ({
           grade: o.grade,
           size: o.size,
           weightKg: Number(o.weightKg),
           destination: o.destination,
-        }));
-      if (!validOutputs.length) throw new Error('حداقل یک خروجی معتبر با وزن و مقصد وارد کنید.');
-      await api.sortBatch({
-        sessionId,
-        batchId: selectedBatchId,
-        inputBatches: [{ batchId: selectedBatchId, weightKg: inputWeightKg }],
-        outputs: validOutputs,
-        ...(lossReason.trim() ? { lossReason: lossReason.trim() } : {}),
+          containerId: o.containerId,
+        })),
+        ...(lossKg > 0.001 ? { lossReason } : {}),
       });
       setLossReason('');
-      setOutputs([{ id: 1, grade: grades[0]?.code || 'A', size: sizes[0]?.code || 'درشت', weightKg: '', destination: 'WASHING' }]);
+      setOutputs([{ id: Date.now(), containerId: '', grade: grades[0]?.code || '', size: sizes[0]?.code || '', weightKg: '', destination: 'FRESH_EXPORT' }]);
       setSelectedBatchId('');
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
+      load().catch(() => {});
     } finally {
       setBusy(false);
     }
@@ -270,6 +343,9 @@ export function SortingExitStation() {
           <span>افت: <b className="text-[#bc6c16]">{lossKg.toFixed(3)} kg</b></span>
         </div>
 
+        {!inventory.length ? (
+          <EmptyState>سبدی برای خروج از سورتینگ نیست؛ اول از «ورود به سورتینگ» سبد را وارد کنید.</EmptyState>
+        ) : (
         <form onSubmit={submitSort} className="space-y-4">
           <label className="block text-[14px] font-bold text-[#425b52]">
             بچ ورودی سورتینگ
@@ -288,7 +364,22 @@ export function SortingExitStation() {
 
           <div className="space-y-2">
             {outputs.map((row, i) => (
-              <div key={row.id} className="grid grid-cols-2 gap-2 rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3 sm:grid-cols-5">
+              <div key={row.id} className="grid grid-cols-2 gap-2 rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3 sm:grid-cols-3">
+                <select
+                  aria-label={`سبد خالی خروجی ${i + 1}`}
+                  value={row.containerId}
+                  onChange={(e) => setOutputs((prev) => prev.map((r) => (r.id === row.id ? { ...r, containerId: e.target.value } : r)))}
+                  className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
+                >
+                  <option value="">سبد خالی را انتخاب کنید</option>
+                  {emptyContainers
+                    .filter((c) => c.id === row.containerId || !outputs.some((o) => o.id !== row.id && o.containerId === c.id))
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code} · ظرفیت {faKg(c.capacityKg)} kg
+                      </option>
+                    ))}
+                </select>
                 <select
                   aria-label={`گرید خروجی ${i + 1}`}
                   value={row.grade}
@@ -303,31 +394,25 @@ export function SortingExitStation() {
                   onChange={(e) => setOutputs((prev) => prev.map((r) => (r.id === row.id ? { ...r, size: e.target.value } : r)))}
                   className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
                 >
-                  {sizes.map((s) => <option key={s.code} value={s.code}>{s.name || s.code}</option>)}
+                  {sizes.map((x) => <option key={x.code} value={x.code}>{x.name || x.code}</option>)}
                 </select>
-                <input
-                  type="number"
-                  step="0.001"
-                  min="0.001"
-                  placeholder="وزن (kg)"
-                  value={row.weightKg}
-                  onChange={(e) => setOutputs((prev) => prev.map((r) => (r.id === row.id ? { ...r, weightKg: e.target.value } : r)))}
-                  className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
-                  dir="ltr"
-                />
+                <button
+                  type="button"
+                  aria-label={`وزن خروجی ${i + 1}`}
+                  onClick={() => setWeightNumpad({ rowId: row.id, value: row.weightKg || '' })}
+                  className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px] font-bold text-[#17342d]"
+                >
+                  {Number(row.weightKg) > 0 ? `${faKg(row.weightKg)} kg` : 'وزن خروجی (kg)'}
+                </button>
                 <select
                   aria-label={`مقصد خروجی ${i + 1}`}
                   value={row.destination}
                   onChange={(e) => setOutputs((prev) => prev.map((r) => (r.id === row.id ? { ...r, destination: e.target.value } : r)))}
                   className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
                 >
-                  <option value="WASHING">شست‌وشو</option>
-                  <option value="FRESH_EXPORT">صادرات تازه</option>
-                  <option value="FREEZING">فریز</option>
-                  <option value="DRYING">خشک‌کردن</option>
-                  <option value="FREEZE_DRYING">فریز درای</option>
-                  <option value="QC">کنترل کیفیت</option>
-                  <option value="WASTE">ضایعات</option>
+                  {SORTING_DESTINATIONS.map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
                 </select>
                 <button
                   type="button"
@@ -341,7 +426,7 @@ export function SortingExitStation() {
             ))}
             <ActionButton
               secondary
-              onClick={() => setOutputs((prev) => [...prev, { id: Date.now(), grade: grades[0]?.code || 'A', size: sizes[0]?.code || 'درشت', weightKg: '', destination: 'WASHING' }])}
+              onClick={() => setOutputs((prev) => [...prev, { id: Date.now(), containerId: '', grade: grades[0]?.code || '', size: sizes[0]?.code || '', weightKg: '', destination: 'FRESH_EXPORT' }])}
             >
               ＋ افزودن خروجی سورت
             </ActionButton>
@@ -349,13 +434,17 @@ export function SortingExitStation() {
 
           {lossKg > 0.001 && (
             <label className="block text-[14px] font-bold text-[#425b52]">
-              علت افت سورتینگ (اختیاری)
-              <input
+              علت افت سورتینگ
+              <select
                 value={lossReason}
                 onChange={(e) => setLossReason(e.target.value)}
-                placeholder="مثال: ضایعات برگ و رطوبت"
                 className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[14px]"
-              />
+              >
+                <option value="">انتخاب علت افت</option>
+                {SORT_LOSS_REASONS.map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
             </label>
           )}
 
@@ -363,7 +452,64 @@ export function SortingExitStation() {
             {busy ? 'در حال ثبت...' : 'ثبت خروجی سورتینگ'}
           </ActionButton>
         </form>
+        )}
       </Card>
+
+      <ModalDialog
+        open={Boolean(weightNumpad)}
+        title="وزن خروجی سورتینگ (kg)"
+        onClose={() => setWeightNumpad(null)}
+      >
+        <div className="space-y-3" dir="ltr">
+          <div className="rounded-xl border border-[#d9e3de] bg-[#fbfdfc] px-4 py-3 text-center font-mono text-[30px] font-extrabold text-[#17342d]">
+            {weightNumpad?.value || '0'}
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() =>
+                  setWeightNumpad((prev) => {
+                    if (!prev) return prev;
+                    if (key === '⌫') return { ...prev, value: prev.value.slice(0, -1) };
+                    if (key === '.' && prev.value.includes('.')) return prev;
+                    const next = (prev.value === '0' && key !== '.' ? '' : prev.value) + key;
+                    return { ...prev, value: next.slice(0, 10) };
+                  })
+                }
+                className="h-[60px] rounded-xl border border-[#d9e3de] bg-white font-mono text-[24px] font-bold text-[#17342d] active:bg-[#e1f2eb]"
+              >
+                {key}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2" dir="rtl">
+            <button
+              type="button"
+              onClick={() => setWeightNumpad(null)}
+              className="h-[52px] rounded-xl border border-[#cbd9d3] bg-white text-[16px] font-bold text-[#425b52]"
+            >
+              انصراف
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (weightNumpad) {
+                  const value = weightNumpad.value.replace(/\.$/, '');
+                  setOutputs((prev) =>
+                    prev.map((r) => (r.id === weightNumpad.rowId ? { ...r, weightKg: Number(value) > 0 ? value : '' } : r)),
+                  );
+                }
+                setWeightNumpad(null);
+              }}
+              className="h-[52px] rounded-xl bg-[#176b50] text-[16px] font-bold text-white"
+            >
+              تأیید
+            </button>
+          </div>
+        </div>
+      </ModalDialog>
     </div>
   );
 }

@@ -12,7 +12,9 @@
     "build:web": "node scripts/build-target.mjs web",
     "build:pda": "node scripts/build-target.mjs pda",
     "build:all": "node scripts/build-target.mjs all",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "dev:sender": "BUILD_TARGET=sender vite --port 8083 --open /sender.html",
+    "build:sender": "node scripts/build-target.mjs sender"
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4",
