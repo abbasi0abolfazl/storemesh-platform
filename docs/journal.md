@@ -789,3 +789,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Zone add form: choose operational zone or location (migration 090).
 - Container create: multi-select chips for type and zones.
 - Container create: type selector removed (basket default).
+- Container type select restored as before.
