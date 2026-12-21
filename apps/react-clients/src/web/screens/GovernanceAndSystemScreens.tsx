@@ -380,10 +380,10 @@ export function WebMasterDataScreen() {
           api.allMasterData('products'), api.allMasterData('grades'),
           api.allMasterData('suppliers'), api.allMasterData('sizes'),
         ]);
-        setCatalogs({ products, grades, suppliers, sizes });
+        setCatalogs({ products: products.filter((x: any) => !x.deleted), grades: grades.filter((x: any) => !x.deleted), suppliers: suppliers.filter((x: any) => !x.deleted), sizes: sizes.filter((x: any) => !x.deleted) });
         setItems(products);
-      } else if (tab === 'harvestPeriods') setItems(await api.harvestPeriods());
-      else setItems(await api.allMasterData(tab));
+      } else if (tab === 'harvestPeriods') setItems((await api.harvestPeriods()).filter((x: any) => !x.deleted));
+      else setItems((await api.allMasterData(tab)).filter((x: any) => !x.deleted));
       if (tab === 'exceptionDestinations') setZones(await api.allMasterData('zones'));
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });

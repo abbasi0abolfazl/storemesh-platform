@@ -784,3 +784,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Web QR codes (container and operator card) export PDF.
 - Container form type/zone selects offer multiple options (standard zones merged).
 - Zones tab split into operational zones and locations.
+- Master data delete is soft (deleted flag + inactive) so FK references do not block it; deleted items hidden.
