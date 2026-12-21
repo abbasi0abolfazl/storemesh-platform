@@ -802,3 +802,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Receiving operator can create single-use containers.
 - All access for everyone restored.
 - Done page with specs/edit shows after receiving submit.
+- QR PDF download fix.

@@ -238,6 +238,8 @@ export function downloadQrPdf(value: string, title = '') {
   const a = document.createElement('a');
   a.href = url;
   a.download = `${esc(title) || 'qr'}-${codeText || 'code'}.pdf`;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
