@@ -1222,9 +1222,6 @@ export function ReceivingStation({
                   <input type="checkbox" checked={coldRoomOn} onChange={(e) => setColdRoomOn(e.target.checked)} className="h-5 w-5 accent-[#176b50]" />
                   سردخانه روشن است <span className="text-[#d92d20]">*</span>
                 </label>
-                <button type="button" disabled={deliveryBaskets.length === 0} onClick={() => { setExceptionMode('batch'); setOverrideDest('WASHING'); setExceptionOpen(true); }} className="h-12 rounded-xl border border-[#e6d1a5] bg-[#fffaf0] px-4 text-[14px] font-bold text-[#8a5d0c] disabled:opacity-40">
-                  استثنا
-                </button>
                 <div className="min-w-[180px] flex-1">
                   {terminalMode && !editingBasketId ? (
                     <ActionButton
@@ -1272,7 +1269,6 @@ export function ReceivingStation({
                 <input type="checkbox" checked={coldRoomOn} onChange={(e) => setColdRoomOn(e.target.checked)} className="h-5 w-5 accent-[#176b50]" />
                 سردخانه روشن است <span className="text-[#d92d20]">*</span>
               </label>
-              <button type="button" disabled={deliveryBaskets.length === 0} onClick={() => { setExceptionMode('batch'); setOverrideDest('WASHING'); setExceptionOpen(true); }} className="h-11 rounded-lg border border-[#e6d1a5] bg-[#fffaf0] px-4 text-[13px] font-bold text-[#8a5d0c] disabled:opacity-40">استثنا</button>
               <button
                 type="button"
                 disabled={busy}
@@ -1478,6 +1474,9 @@ export function ReceivingStation({
         headerCols={['#', 'کد سبد', 'محصول / گرید', 'وزن خالص', 'عملیات']}
         gridTemplate=".35fr 1.1fr 1.2fr .8fr 1.55fr"
       >
+        <div className="flex justify-end px-4 py-2">
+          <button type="button" disabled={deliveryBaskets.length === 0} onClick={() => { setExceptionMode('batch'); setOverrideDest('WASHING'); setShowBasketList(false); setExceptionOpen(true); }} className="h-11 rounded-lg border border-[#e6d1a5] bg-[#fffaf0] px-4 text-[13px] font-bold text-[#8a5d0c] disabled:opacity-40">استثنا</button>
+        </div>
         {deliveryBaskets.slice(basketPage * 4, (basketPage + 1) * 4).map((b, idx) => {
           const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || '—';
           return (
