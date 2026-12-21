@@ -785,3 +785,5 @@ Append new dated entries; do not rewrite historical evidence.
 - Container form type/zone selects offer multiple options (standard zones merged).
 - Zones tab split into operational zones and locations.
 - Master data delete is soft (deleted flag + inactive) so FK references do not block it; deleted items hidden.
+- No code field in master-data add forms; code auto-derived.
+- Zone add form: choose operational zone or location (migration 090).

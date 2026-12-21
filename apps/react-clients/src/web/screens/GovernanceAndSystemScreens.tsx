@@ -371,6 +371,7 @@ export function WebMasterDataScreen() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editStatus, setEditStatus] = useState('ACTIVE');
+  const [zoneKind, setZoneKind] = useState('OPERATIONAL');
   const [notice, setNotice] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -397,10 +398,17 @@ export function WebMasterDataScreen() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      // No code field anywhere: code is derived from the name automatically.
+      const trimmed = name.trim();
+      const autoCode = tab === 'exceptionDestinations' && code
+        ? code
+        : /^[A-Za-z0-9][A-Za-z0-9 ._-]*$/.test(trimmed)
+          ? trimmed.toUpperCase().replace(/[ .]+/g, '_')
+          : `${tab.slice(0, 3).toUpperCase()}-${Date.now()}`;
       if (tab === 'harvestPeriods') {
-        await api.createHarvestPeriod({ code, label: name, startDate, endDate });
+        await api.createHarvestPeriod({ code: autoCode, label: name, startDate, endDate });
       } else {
-        await api.createMasterData(tab, { code, name, status: 'ACTIVE' });
+        await api.createMasterData(tab, { code: autoCode, name, status: 'ACTIVE', ...(tab === 'zones' ? { kind: zoneKind } : {}) });
       }
       setCode('');
       setName('');
@@ -558,8 +566,12 @@ export function WebMasterDataScreen() {
                 <option key={z.id} value={z.code}>{z.name && z.name !== z.code ? `${z.name} (${z.code})` : z.code}</option>
               ))}
             </select>
-          ) : (
-            <input value={code} onChange={(e) => setCode(e.target.value)} required placeholder="کد (انگلیسی)" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
+          ) : null}
+          {tab === 'zones' && (
+            <select value={zoneKind} onChange={(e) => setZoneKind(e.target.value)} aria-label="نوع" className="h-11 rounded-xl border border-[#cbd9d3] bg-white px-3 text-[14px]">
+              <option value="OPERATIONAL">زون عملیاتی</option>
+              <option value="LOCATION">لوکیشن</option>
+            </select>
           )}
           <input value={name} onChange={(e) => setName(e.target.value)} required placeholder="نام / عنوان" className="h-11 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
           {tab === 'harvestPeriods' && (
@@ -669,8 +681,8 @@ export function WebMasterDataScreen() {
         <div className="space-y-2">
           {(tab === 'zones'
             ? [
-                { title: 'زون‌های عملیاتی', list: items.filter((x) => ['RECEIVING', 'SORTING', 'WASHING', 'SLICING', 'PROCESSING', 'PACKAGING', 'QC'].includes(x.code)) },
-                { title: 'لوکیشن‌ها', list: items.filter((x) => !['RECEIVING', 'SORTING', 'WASHING', 'SLICING', 'PROCESSING', 'PACKAGING', 'QC'].includes(x.code)) },
+                { title: 'زون‌های عملیاتی', list: items.filter((x) => x.kind ? x.kind === 'OPERATIONAL' : ['RECEIVING', 'SORTING', 'WASHING', 'SLICING', 'PROCESSING', 'PACKAGING', 'QC'].includes(x.code)) },
+                { title: 'لوکیشن‌ها', list: items.filter((x) => x.kind ? x.kind === 'LOCATION' : !['RECEIVING', 'SORTING', 'WASHING', 'SLICING', 'PROCESSING', 'PACKAGING', 'QC'].includes(x.code)) },
               ]
             : [{ title: '', list: items }]
           ).map((group) => (
