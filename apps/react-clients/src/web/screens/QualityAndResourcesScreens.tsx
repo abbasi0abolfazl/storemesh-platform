@@ -270,19 +270,6 @@ export function WebContainersScreen() {
       <Card className="p-5">
         <h2 className="mb-3 text-[18px] font-extrabold text-[#17342d]">تعریف کانتینر / ظرف جدید</h2>
         <form onSubmit={handleCreate} className="grid gap-2 sm:grid-cols-5">
-          <div className="sm:col-span-5">
-            <span className="mb-1.5 block text-[14px] font-bold text-[#425b52]">نوع ظرف (چند انتخابی)</span>
-            <div className="flex flex-wrap gap-1.5">
-              {[['BASKET', 'BASKET (سبد)'], ['CRATE', 'CRATE (جعبه)'], ['TRAY', 'TRAY (سینی)'], ['SINGLE_USE', 'SINGLE_USE (یک‌بارمصرف)']].map(([value, label]) => {
-                const selected = types.includes(value);
-                return (
-                  <button key={value} type="button" aria-pressed={selected} onClick={() => { setTypes((prev) => selected ? prev.filter((x) => x !== value) : [...prev, value]); setType(value); }} className={`h-10 rounded-lg border px-3 text-[13px] font-bold ${selected ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-white text-[#5c726b]'}`}>
-                    {label} {selected ? '✓' : '+'}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
           <input type="number" step="0.1" value={capacityKg} onChange={(e) => setCapacityKg(e.target.value)} placeholder="ظرفیت (kg)" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
           <input type="number" step="0.01" value={tareWeightKg} onChange={(e) => setTareWeightKg(e.target.value)} disabled={type === 'SINGLE_USE'} placeholder="تار (kg)" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px] disabled:opacity-40" />
           <div className="sm:col-span-5">
@@ -298,7 +285,7 @@ export function WebContainersScreen() {
               })}
             </div>
           </div>
-          <ActionButton type="submit" disabled={busy || types.length === 0 || createZones.length === 0}>＋ ایجاد ظرف</ActionButton>
+          <ActionButton type="submit" disabled={busy || createZones.length === 0}>＋ ایجاد ظرف</ActionButton>
         </form>
         {lastCreated?.code && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#c8e1d7] bg-[#edf8f3] p-3 text-[14px]">
