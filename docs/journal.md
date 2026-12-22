@@ -815,3 +815,5 @@ Append new dated entries; do not rewrite historical evidence.
 - Basket models in master data feed container types.
 - Sender login centered.
 - Sender mobile width, larger logo in green header.
+- Warehouse illustration in sender green header.
+- Sender login labels fixed.

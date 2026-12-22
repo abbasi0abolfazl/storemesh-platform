@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { apiRequest, newIdempotencyKey, resolveApiBase } from '../core/api';
 import { TsMark } from '../shared/BrandMark';
 import { TrashIcon } from '../shared/UIPrimitives';
+import warehouseImg from './warehouse.png';
 
 interface OptionItem { code: string; name: string; productCodes?: string[] }
 
@@ -127,15 +128,16 @@ export function SenderApp() {
           <h1 className="text-[20px] font-extrabold">ثبت ارسال بار</h1>
           <p className="text-[13px] text-[#c6a45c]">TStock · ULTRUFFLE WAREHOUSE</p>
         </div>
+        <img src={warehouseImg} alt="" className="h-16 w-20 shrink-0 rounded-lg object-cover" />
         {loggedIn && (<button type="button" onClick={() => { setLoggedIn(false); setSupplierCode(''); setDoneCode(''); }} className="h-12 rounded-lg border border-white/40 px-4 text-[14px] font-bold text-white">خروج از حساب</button>)}
       </header>
 
       {!loggedIn ? (
         <form onSubmit={async (e) => { e.preventDefault(); setError(''); try { const res = await apiRequest<any>(resolveApiBase(), '/api/auth/login', null, { method: 'POST', body: { username: loginUser.trim(), password: loginPass } }); if (!res.supplierCode) { setError('این حساب تأمین‌کننده ندارد؛ در وب بخش کاربران برایش تأمین‌کننده ثبت کنید.'); return; } setSupplierCode(res.supplierCode); setLoggedIn(true); } catch { setError('نام کاربری یا رمز نادرست است.'); } }} className="space-y-4 rounded-2xl border border-[#d9e3de] bg-white p-4 sm:p-5">
-          <b className="text-[16px]">ورود ارسال‌کننده</b>
+          <b className="block text-[16px]">ورود ارسال‌کننده</b>
           {error && <div className="rounded-lg bg-[#fdecec] px-3 py-2 text-[14px] font-bold text-[#a33]" role="alert">{error}</div>}
-          <label className={labelClass}>نام کاربری<input value={loginUser} onChange={(e) => setLoginUser(e.target.value)} required dir="ltr" className={inputClass} /></label>
-          <label className={labelClass}>رمز عبور<input type="password" value={loginPass} onChange={(e) => setLoginPass(e.target.value)} required dir="ltr" className={inputClass} /></label>
+          <label className={`${labelClass} block`}>نام کاربری<input value={loginUser} onChange={(e) => setLoginUser(e.target.value)} required dir="ltr" className={inputClass} /></label>
+          <label className={`${labelClass} block`}>رمز عبور<input type="password" value={loginPass} onChange={(e) => setLoginPass(e.target.value)} required dir="ltr" className={inputClass} /></label>
           <button type="submit" className="h-12 w-full rounded-lg bg-[#176b50] text-[15px] font-bold text-white">ورود</button>
         </form>
       ) : doneCode ? (
