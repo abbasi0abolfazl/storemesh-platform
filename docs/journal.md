@@ -817,3 +817,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Sender mobile width, larger logo in green header.
 - Warehouse illustration in sender green header.
 - Sender login labels fixed.
+- Sender header like reference design.

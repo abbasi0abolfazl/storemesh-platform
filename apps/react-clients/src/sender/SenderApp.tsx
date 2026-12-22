@@ -120,16 +120,16 @@ export function SenderApp() {
 
   return (
     <main className="mx-auto flex min-h-[100dvh] w-full max-w-[480px] flex-col justify-center px-3 py-5" dir="rtl">
-      <header className="mb-4 flex items-center gap-3 rounded-2xl bg-[#0f382f] p-4 text-white">
-        <div className="h-16 w-16 shrink-0">
-          <TsMark className="h-full w-full" />
+      <header className="mb-4 overflow-hidden rounded-2xl bg-[#0f382f] text-white">
+        <img src={warehouseImg} alt="" className="block h-56 w-full object-cover object-top" />
+        <div className="flex items-center gap-3 p-4 pt-2">
+          <div className="h-14 w-14 shrink-0"><TsMark className="h-full w-full" /></div>
+          <div className="flex-1">
+            <h1 className="text-[20px] font-extrabold">ثبت ارسال بار</h1>
+            <p className="text-[13px] text-[#c6a45c]">TStock · ULTRUFFLE WAREHOUSE</p>
+          </div>
+          {loggedIn && (<button type="button" onClick={() => { setLoggedIn(false); setSupplierCode(''); setDoneCode(''); }} className="h-12 rounded-lg border border-white/40 px-4 text-[14px] font-bold text-white">خروج از حساب</button>)}
         </div>
-        <div className="flex-1">
-          <h1 className="text-[20px] font-extrabold">ثبت ارسال بار</h1>
-          <p className="text-[13px] text-[#c6a45c]">TStock · ULTRUFFLE WAREHOUSE</p>
-        </div>
-        <img src={warehouseImg} alt="" className="h-16 w-20 shrink-0 rounded-lg object-cover" />
-        {loggedIn && (<button type="button" onClick={() => { setLoggedIn(false); setSupplierCode(''); setDoneCode(''); }} className="h-12 rounded-lg border border-white/40 px-4 text-[14px] font-bold text-white">خروج از حساب</button>)}
       </header>
 
       {!loggedIn ? (
