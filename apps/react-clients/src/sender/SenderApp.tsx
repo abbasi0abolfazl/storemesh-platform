@@ -29,7 +29,7 @@ export function SenderApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [doneCode, setDoneCode] = useState('');
-  const [loggedIn, setLoggedIn] = useState(() => Boolean(localStorage.getItem('sender.supplierCode')));
+  const [loggedIn, setLoggedIn] = useState(false);
   const [loginUser, setLoginUser] = useState('');
   const [loginPass, setLoginPass] = useState('');
 
@@ -46,7 +46,7 @@ export function SenderApp() {
         setSizes(data.sizes ?? []);
         const firstProduct = data.products?.[0]?.code || '';
         setProductCode((prev) => prev || firstProduct);
-        setSupplierCode(localStorage.getItem('sender.supplierCode') || '');
+        
         setSizeCode((prev) => prev || forProduct(data.sizes ?? [], firstProduct)[0]?.code || '');
         const firstGrade = forProduct(data.grades ?? [], firstProduct)[0]?.code;
         if (firstGrade) {
@@ -123,14 +123,15 @@ export function SenderApp() {
         <div className="h-12 w-12 shrink-0">
           <TsMark className="h-full w-full" />
         </div>
-        <div>
+        <div className="flex-1">
           <h1 className="text-[20px] font-extrabold">ثبت ارسال بار</h1>
           <p className="text-[13px] text-[#c6a45c]">TStock · ULTRUFFLE WAREHOUSE</p>
         </div>
+        {loggedIn && (<button type="button" onClick={() => { setLoggedIn(false); setSupplierCode(''); setDoneCode(''); }} className="h-12 rounded-lg border border-white/40 px-4 text-[14px] font-bold text-white">خروج از حساب</button>)}
       </header>
 
       {!loggedIn ? (
-        <form onSubmit={async (e) => { e.preventDefault(); setError(''); try { const res = await apiRequest<any>(resolveApiBase(), '/api/auth/login', null, { method: 'POST', body: { username: loginUser.trim(), password: loginPass } }); if (!res.supplierCode) { setError('این حساب تأمین‌کننده ندارد؛ در وب بخش کاربران برایش تأمین‌کننده ثبت کنید.'); return; } localStorage.setItem('sender.supplierCode', res.supplierCode); setSupplierCode(res.supplierCode); setLoggedIn(true); } catch { setError('نام کاربری یا رمز نادرست است.'); } }} className="space-y-4 rounded-2xl border border-[#d9e3de] bg-white p-4 sm:p-5">
+        <form onSubmit={async (e) => { e.preventDefault(); setError(''); try { const res = await apiRequest<any>(resolveApiBase(), '/api/auth/login', null, { method: 'POST', body: { username: loginUser.trim(), password: loginPass } }); if (!res.supplierCode) { setError('این حساب تأمین‌کننده ندارد؛ در وب بخش کاربران برایش تأمین‌کننده ثبت کنید.'); return; } setSupplierCode(res.supplierCode); setLoggedIn(true); } catch { setError('نام کاربری یا رمز نادرست است.'); } }} className="space-y-4 rounded-2xl border border-[#d9e3de] bg-white p-4 sm:p-5">
           <b className="text-[16px]">ورود ارسال‌کننده</b>
           {error && <div className="rounded-lg bg-[#fdecec] px-3 py-2 text-[14px] font-bold text-[#a33]" role="alert">{error}</div>}
           <label className={labelClass}>نام کاربری<input value={loginUser} onChange={(e) => setLoginUser(e.target.value)} required dir="ltr" className={inputClass} /></label>

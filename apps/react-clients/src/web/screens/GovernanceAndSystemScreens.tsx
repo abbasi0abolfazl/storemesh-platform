@@ -846,7 +846,7 @@ export function WebUsersScreen() {
                     >
                       {isActive ? 'فعال' : 'غیرفعال'}
                     </span>
-                    <button
+                    {usersTab === 'users' && (<button
                       type="button"
                       onClick={() => setQrUser({ user: u, badgeCode: knownBadge })}
                       title="مشاهده QR ورود"
@@ -857,7 +857,7 @@ export function WebUsersScreen() {
                       ) : (
                         <span className="text-[14px] font-bold text-[#176b50]">⌗ QR</span>
                       )}
-                    </button>
+                    </button>)}
                   </div>
 
                   <b className="mt-4 block text-[18px] text-[#18302a]">{u.name || u.username}</b>
@@ -880,13 +880,13 @@ export function WebUsersScreen() {
                   >
                     ویرایش
                   </button>
-                  <button
+                  {usersTab === 'users' && (<button
                     type="button"
                     onClick={() => setQrUser({ user: u, badgeCode: knownBadge })}
                     className="flex-1 rounded-lg bg-[#176b50] px-3 py-2 text-[14px] font-bold text-white hover:bg-[#14573f]"
                   >
                     QR ورود
-                  </button>
+                  </button>)}
                 </div>
               </article>
             );
