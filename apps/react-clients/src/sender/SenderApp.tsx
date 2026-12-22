@@ -118,9 +118,9 @@ export function SenderApp() {
   };
 
   return (
-    <main className="mx-auto flex min-h-[100dvh] w-full max-w-[720px] flex-col justify-center px-3 py-5" dir="rtl">
+    <main className="mx-auto flex min-h-[100dvh] w-full max-w-[480px] flex-col justify-center px-3 py-5" dir="rtl">
       <header className="mb-4 flex items-center gap-3 rounded-2xl bg-[#0f382f] p-4 text-white">
-        <div className="h-12 w-12 shrink-0">
+        <div className="h-16 w-16 shrink-0">
           <TsMark className="h-full w-full" />
         </div>
         <div className="flex-1">

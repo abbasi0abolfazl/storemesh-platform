@@ -814,3 +814,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Suppliers no QR/print; sender login each time with logout.
 - Basket models in master data feed container types.
 - Sender login centered.
+- Sender mobile width, larger logo in green header.
