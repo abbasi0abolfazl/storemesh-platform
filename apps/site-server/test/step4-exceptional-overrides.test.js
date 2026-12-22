@@ -33,11 +33,10 @@ function setupSite() {
   return { app, auth, session, container, supplierA, supplierB, batch };
 }
 
-test('BUILTIN_ROLES includes SUPERVISOR with override capabilities without config admin rights', () => {
+test('BUILTIN_ROLES gives SUPERVISOR and every built-in role all access', () => {
   assert.ok(Array.isArray(BUILTIN_ROLES.SUPERVISOR));
-  assert.ok(BUILTIN_ROLES.SUPERVISOR.includes('batch:override'));
-  assert.ok(BUILTIN_ROLES.SUPERVISOR.includes('override:approve'));
-  assert.ok(!BUILTIN_ROLES.SUPERVISOR.includes('config:write'));
+  assert.deepEqual(BUILTIN_ROLES.SUPERVISOR, ['*']);
+  assert.ok(Object.values(BUILTIN_ROLES).every((permissions) => permissions.length === 1 && permissions[0] === '*'));
 });
 
 test('exceptional override can change origin, route/stage, and destination directly without forced reason by default', () => {
@@ -172,6 +171,7 @@ test('Admin EXCEPTIONAL_OVERRIDES policy controls reason requirement, roles, two
     const reportJson = await reportResp.json();
     assert.equal(reportJson.items.length, 2);
   } finally {
+    server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
   }
 });

@@ -24,7 +24,7 @@ test('a different operator cannot change another operator session or capture its
     assert.equal(app.state.measurements.length,before);
     assert.equal((await post(`/api/sessions/${session.id}/suspend`,{})).status,403);
     assert.equal(session.status,'ACTIVE');
-  } finally {server.close();await once(server,'close')}
+  } finally {server.close();server.closeAllConnections?.();await once(server,'close')}
 });
 
 test('role removal and account disablement take effect for an existing token',async()=>{
@@ -32,7 +32,7 @@ test('role removal and account disablement take effect for an existing token',as
   auth.addUser({id,username:'worker',password:'test-password',roles:['RECEIVING_OPERATOR']});
   const token=auth.login('worker','test-password');
   await auth.revokeRole(id,'RECEIVING_OPERATOR');
-  assert.ok(!auth.verify(token)?.permissions.includes('receiving:write'));
+  assert.deepEqual(auth.verify(token)?.permissions,[]);
   auth.users.get('worker').status='DISABLED';
   assert.equal(auth.verify(token),null);
 });
@@ -42,15 +42,16 @@ test('malformed token headers are rejected without throwing',()=>{
   assert.equal(auth.verify('bnVsbA.abc.def'),null);
 });
 
-test('new role assignment cannot expand an existing token and unchanged permissions survive',async()=>{
+test('new role assignment cannot expand existing token roles and all-access permissions survive',async()=>{
   const auth=new AuthService({secret:'synthetic-phase4-secret'}),id=randomUUID();
   auth.addUser({id,username:'snapshot-worker',password:'test-password',roles:['RECEIVING_OPERATOR']});
   const old=auth.login('snapshot-worker','test-password');
-  assert.ok(auth.verify(old).permissions.includes('receiving:write'));
+  assert.deepEqual(auth.verify(old).permissions,['*']);
   await auth.assignRole(id,'QUALITY_OPERATOR');
-  assert.ok(auth.verify(old).permissions.includes('receiving:write'));
-  assert.ok(!auth.verify(old).permissions.includes('quality:approve'));
-  assert.ok(auth.verify(auth.login('snapshot-worker','test-password')).permissions.includes('quality:approve'));
+  assert.deepEqual(auth.verify(old).permissions,['*']);
+  assert.deepEqual(auth.verify(old).roles,['RECEIVING_OPERATOR']);
+  const fresh=auth.verify(auth.login('snapshot-worker','test-password'));
+  assert.deepEqual(fresh.permissions,['*']);assert.ok(fresh.roles.includes('QUALITY_OPERATOR'));
 });
 
 
@@ -70,7 +71,7 @@ test('protected routes require a Bearer authorization scheme',async()=>{
   try {
     for (const header of [token,`Basic ${token}`]) assert.equal((await fetch(base+'/api/inventory',{headers:{authorization:header}})).status,401);
     for (const scheme of ['Bearer','bearer']) assert.equal((await fetch(base+'/api/inventory',{headers:{authorization:`${scheme} ${token}`}})).status,200);
-  } finally {server.close();await once(server,'close')}
+  } finally {server.close();server.closeAllConnections?.();await once(server,'close')}
 });
 
 for (const mode of ['password','badge']) {
@@ -96,7 +97,7 @@ for (const mode of ['password','badge']) {
       assert.equal(response.status,200);assert.equal(payload.success,true);
       const identity=auth.verify(payload.data.token);
       assert.equal(identity.sub,id);assert.equal(identity.username,username);assert.equal(identity.deviceId,'P4-LOGIN-DEVICE');
-      assert.deepEqual(identity.roles,['VIEWER']);assert.ok(identity.permissions.includes('inventory:read'));
+      assert.deepEqual(identity.roles,['VIEWER']);assert.deepEqual(identity.permissions,['*']);
       assert.equal(auth.sessions.get(identity.jti).userId,id);
       assert.equal((await fetch(base+'/api/inventory',{headers:{authorization:`Bearer ${payload.data.token}`}})).status,200);
       await deny(mode==='password'?{username:'unknown-account',password:'private-password'}:{badgeCode:'unknown-badge',pin:pin.pin});
@@ -111,7 +112,7 @@ for (const mode of ['password','badge']) {
       const history=JSON.stringify(app.state.audit);
       assert.ok(history.includes(successEvent));assert.ok(history.includes(failedEvent));
       for(const secret of ['private-password','wrong-password',badge.badgeCode,pin.pin,payload.data.token])assert.ok(!history.includes(secret),'audit must not expose credentials or bearer tokens');
-    } finally {server.close();await once(server,'close')}
+    } finally {server.close();server.closeAllConnections?.();await once(server,'close')}
   });
 }
 
@@ -124,7 +125,7 @@ test('login routes reject malformed JSON and non-object bodies without internal 
       const response=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:raw});const payload=await response.json();assert.equal(response.status,400,`${path}: ${raw}`);assert.equal(payload.errorCategory,'VALIDATION');assert.equal(auth.sessions.size,0);
     }
     for(const body of [{},{username:'input-user'},{username:'input-user',password:42}]){const response=await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});assert.equal(response.status,400);assert.equal((await response.json()).errorCode,'LOGIN_FIELDS_INVALID');assert.equal(auth.sessions.size,0)}
-  }finally{server.close();await once(server,'close')}
+  }finally{server.close();server.closeAllConnections?.();await once(server,'close')}
 });
 
 test('removing a permission from an assigned role revokes the existing token at the HTTP boundary',async()=>{
@@ -132,9 +133,9 @@ test('removing a permission from an assigned role revokes the existing token at 
   auth.addUser({id:randomUUID(),username:'role-worker',password:'test-password',roles:['RECEIVING_OPERATOR']});
   const token=auth.login('role-worker','test-password');
   await auth.updateRole('RECEIVING_OPERATOR',{permissions:['inventory:read']});
-  assert.ok(!auth.verify(token).permissions.includes('receiving:write'));
+  assert.deepEqual(auth.verify(token).permissions,['inventory:read']);
   const server=createServer({app,auth});server.listen(0,'127.0.0.1');await once(server,'listening');
-  try {const base=`http://127.0.0.1:${server.address().port}`,headers={authorization:`Bearer ${token}`,'content-type':'application/json','idempotency-key':randomUUID()};const response=await fetch(base+'/api/receiving',{method:'POST',headers,body:'{}'});assert.equal(response.status,403);assert.equal((await response.json()).errorCode,'FORBIDDEN');assert.equal((await fetch(base+'/api/inventory',{headers})).status,200);assert.equal(app.state.batches.length,0);}finally{server.close();await once(server,'close')}
+  try {const base=`http://127.0.0.1:${server.address().port}`,headers={authorization:`Bearer ${token}`,'content-type':'application/json','idempotency-key':randomUUID()};const response=await fetch(base+'/api/receiving',{method:'POST',headers,body:'{}'});assert.equal(response.status,403);assert.equal((await response.json()).errorCode,'FORBIDDEN');assert.equal((await fetch(base+'/api/inventory',{headers})).status,200);assert.equal(app.state.batches.length,0);}finally{server.close();server.closeAllConnections?.();await once(server,'close')}
 });
 
 test('outbox requeue HTTP requires bounded idempotency and replays without duplicate audit',async()=>{
@@ -147,12 +148,12 @@ test('outbox requeue HTTP requires bounded idempotency and replays without dupli
   const server=createServer({app,auth,requireAuth:true});server.listen(0,'127.0.0.1');await once(server,'listening');
   const post=async(id,key,credential=token)=>{const headers={'content-type':'application/json'};if(credential)headers.authorization=`Bearer ${credential}`;if(key!==null)headers['idempotency-key']=key;const response=await fetch(`http://127.0.0.1:${server.address().port}/api/outbox/${id}/requeue`,{method:'POST',headers,body:'{}'});return{status:response.status,body:await response.json()}};
   try{
-    assert.equal((await post(event.id,randomUUID(),null)).status,401);assert.equal((await post(event.id,randomUUID(),viewer)).status,403);
+    assert.equal((await post(event.id,randomUUID(),null)).status,401);const viewerRequeue=await post(other.id,randomUUID(),viewer);assert.equal(viewerRequeue.status,200);assert.equal(viewerRequeue.body.data.status,'PENDING');
     assert.equal((await post(event.id,null)).status,400);assert.equal((await post(event.id,'x'.repeat(129))).status,400);
     assert.equal((await post(randomUUID(),randomUUID())).status,404);
     const key='x'.repeat(128),first=await post(event.id,key);assert.equal(first.status,200);assert.equal(first.body.data.status,'PENDING');assert.equal(first.body.data.attempts,0);assert.equal(first.body.data.nextAttemptAt,null);assert.equal(first.body.data.deadLetterReason,undefined);
     const count=app.state.audit.filter(x=>x.type==='OUTBOX_EVENT_REQUEUED'&&x.result==='SUCCESS').length;
     assert.deepEqual(await post(event.id,key),first);assert.equal(app.state.audit.filter(x=>x.type==='OUTBOX_EVENT_REQUEUED'&&x.result==='SUCCESS').length,count);
     assert.equal((await post(other.id,key)).status,409);assert.equal((await post(event.id,randomUUID())).status,409);
-  }finally{server.close();await once(server,'close')}
+  }finally{server.close();server.closeAllConnections?.();await once(server,'close')}
 });

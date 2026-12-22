@@ -804,3 +804,5 @@ Append new dated entries; do not rewrite historical evidence.
 - Done page with specs/edit shows after receiving submit.
 - QR PDF download fix.
 - Web locked to receiving and settings only.
+- Backend CI tests aligned with all-access roles; fixed role-assignment, token-narrowing and receiving-cancel guards.
+- Sender rows: grade, weight and size together.
