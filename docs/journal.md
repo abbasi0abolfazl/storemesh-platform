@@ -812,3 +812,5 @@ Append new dated entries; do not rewrite historical evidence.
 - Suppliers separate tab in web users.
 - Supplier name free text; removed from master data UI.
 - Suppliers no QR/print; sender login each time with logout.
+- Basket models in master data feed container types.
+- Sender login centered.

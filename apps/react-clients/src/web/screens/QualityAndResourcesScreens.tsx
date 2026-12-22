@@ -118,14 +118,17 @@ export function WebContainersScreen() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
   const [singleUseTypes, setSingleUseTypes] = useState<any[]>([]);
+  const [basketTypes, setBasketTypes] = useState<any[]>([]);
   const [newTypeName, setNewTypeName] = useState('');
 
   const load = useCallback(async () => {
-    const [cont, zn, sut] = await Promise.all([
+    const [cont, zn, sut, bt] = await Promise.all([
       api.containers(),
       api.allMasterData('zones').catch(() => []),
       api.masterData('singleUseTypes').catch(() => []),
+      api.masterData('packageTypes').catch(() => []),
     ]);
+    setBasketTypes(bt);
     setSingleUseTypes(sut.filter((x: any) => x.status === 'ACTIVE' && x.name !== 'ظرف یک‌بارمصرف' && x.name !== 'ظرف یکبار مصرف'));
     setContainers(cont);
     setZones(zn.filter((z: any) => z.status === 'ACTIVE' && !z.deleted));
@@ -269,10 +272,7 @@ export function WebContainersScreen() {
         <h2 className="mb-3 text-[18px] font-extrabold text-[#17342d]">تعریف کانتینر / ظرف جدید</h2>
         <form onSubmit={handleCreate} className="grid gap-2 sm:grid-cols-5">
           <select value={type} onChange={(e) => { setType(e.target.value); setTypes([e.target.value]); }} className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
-            <option value="BASKET">BASKET (سبد)</option>
-            <option value="CRATE">CRATE (جعبه)</option>
-            <option value="TRAY">TRAY (سینی)</option>
-            <option value="SINGLE_USE">SINGLE_USE (یک‌بارمصرف)</option>
+{basketTypes.map((t: any) => (<option key={t.code} value={t.code}>{t.name || t.code}</option>))}
           </select>
           <input type="number" step="0.1" value={capacityKg} onChange={(e) => setCapacityKg(e.target.value)} placeholder="ظرفیت (kg)" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
           <input type="number" step="0.01" value={tareWeightKg} onChange={(e) => setTareWeightKg(e.target.value)} disabled={type === 'SINGLE_USE'} placeholder="تار (kg)" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px] disabled:opacity-40" />

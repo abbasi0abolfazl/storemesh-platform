@@ -529,7 +529,7 @@ export function WebMasterDataScreen() {
   const tabs: Array<{ id: MasterType | 'harvestPeriods'; label: string }> = [
     { id: 'products', label: 'محصولات' },
     { id: 'zones', label: 'زون‌ها' },
-    { id: 'packageTypes', label: 'بسته‌ها' },
+    { id: 'packageTypes', label: 'مدل‌های سبد' },
     { id: 'exceptionDestinations', label: 'مقصدهای استثنا' },
     { id: 'harvestPeriods', label: 'فصل برداشت' },
   ];
