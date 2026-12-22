@@ -806,3 +806,6 @@ Append new dated entries; do not rewrite historical evidence.
 - Web locked to receiving and settings only.
 - Backend CI tests aligned with all-access roles; fixed role-assignment, token-narrowing and receiving-cancel guards.
 - Sender rows: grade, weight and size together.
+- Sender form single column.
+- Sender name/phone removed.
+- Sender login per supplier; supplier set in web users.

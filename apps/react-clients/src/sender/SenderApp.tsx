@@ -29,6 +29,9 @@ export function SenderApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [doneCode, setDoneCode] = useState('');
+  const [loggedIn, setLoggedIn] = useState(() => Boolean(localStorage.getItem('sender.supplierCode')));
+  const [loginUser, setLoginUser] = useState('');
+  const [loginPass, setLoginPass] = useState('');
 
   useEffect(() => {
     apiRequest<{ suppliers: OptionItem[]; products: OptionItem[]; grades: OptionItem[]; sizes?: OptionItem[] }>(
@@ -43,7 +46,7 @@ export function SenderApp() {
         setSizes(data.sizes ?? []);
         const firstProduct = data.products?.[0]?.code || '';
         setProductCode((prev) => prev || firstProduct);
-        setSupplierCode((prev) => prev || forProduct(data.suppliers ?? [], firstProduct)[0]?.code || '');
+        setSupplierCode(localStorage.getItem('sender.supplierCode') || '');
         setSizeCode((prev) => prev || forProduct(data.sizes ?? [], firstProduct)[0]?.code || '');
         const firstGrade = forProduct(data.grades ?? [], firstProduct)[0]?.code;
         if (firstGrade) {
@@ -126,7 +129,15 @@ export function SenderApp() {
         </div>
       </header>
 
-      {doneCode ? (
+      {!loggedIn ? (
+        <form onSubmit={async (e) => { e.preventDefault(); setError(''); try { const res = await apiRequest<any>(resolveApiBase(), '/api/auth/login', null, { method: 'POST', body: { username: loginUser.trim(), password: loginPass } }); if (!res.supplierCode) { setError('این حساب تأمین‌کننده ندارد؛ در وب بخش کاربران برایش تأمین‌کننده ثبت کنید.'); return; } localStorage.setItem('sender.supplierCode', res.supplierCode); setSupplierCode(res.supplierCode); setLoggedIn(true); } catch { setError('نام کاربری یا رمز نادرست است.'); } }} className="space-y-4 rounded-2xl border border-[#d9e3de] bg-white p-4 sm:p-5">
+          <b className="text-[16px]">ورود ارسال‌کننده</b>
+          {error && <div className="rounded-lg bg-[#fdecec] px-3 py-2 text-[14px] font-bold text-[#a33]" role="alert">{error}</div>}
+          <label className={labelClass}>نام کاربری<input value={loginUser} onChange={(e) => setLoginUser(e.target.value)} required dir="ltr" className={inputClass} /></label>
+          <label className={labelClass}>رمز عبور<input type="password" value={loginPass} onChange={(e) => setLoginPass(e.target.value)} required dir="ltr" className={inputClass} /></label>
+          <button type="submit" className="h-12 w-full rounded-lg bg-[#176b50] text-[15px] font-bold text-white">ورود</button>
+        </form>
+      ) : doneCode ? (
         <section className="rounded-2xl border border-[#d9e3de] bg-white p-6 text-center">
           <p className="text-[17px] font-extrabold text-[#176b50]">ارسال شما ثبت شد ✓</p>
           <p className="mt-2 text-[14px] text-[#435a52]">کد پیگیری:</p>
@@ -146,7 +157,7 @@ export function SenderApp() {
           {error && (
             <div className="rounded-lg bg-[#fdecec] px-3 py-2 text-[14px] font-bold text-[#a33]" role="alert">{error}</div>
           )}
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3">
             <label className={labelClass}>
               محصول
               <select value={productCode} onChange={(e) => changeProduct(e.target.value)} required className={inputClass}>
@@ -154,19 +165,6 @@ export function SenderApp() {
                   <option key={p.code} value={p.code}>{p.name}</option>
                 ))}
               </select>
-            </label>
-            <label className={labelClass}>
-              تأمین‌کننده
-              <select value={supplierCode} onChange={(e) => setSupplierCode(e.target.value)} required className={inputClass}>
-                {productSuppliers.map((s) => (
-                  <option key={s.code} value={s.code}>{s.name} ({s.code})</option>
-                ))}
-              </select>
-              {productCode && !productSuppliers.length && (
-                <span className="mt-1 block text-[12px] font-bold text-[#a33]">
-                  برای این محصول تأمین‌کننده‌ای ثبت نشده است؛ اول در وب، بخش محصولات، برایش ثبت کنید.
-                </span>
-              )}
             </label>
           </div>
 
@@ -184,7 +182,7 @@ export function SenderApp() {
             )}
             <div className="space-y-2">
               {rows.map((row, idx) => (
-                <div key={row.id} className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2">
+                <div key={row.id} className="grid gap-2">
                   <label className={labelClass}>
                     گرید
                     <select
@@ -243,17 +241,6 @@ export function SenderApp() {
             >
               + افزودن ردیف
             </button>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className={labelClass}>
-              نام ارسال‌کننده (اختیاری)
-              <input value={senderName} onChange={(e) => setSenderName(e.target.value)} className={inputClass} placeholder="نام شما" />
-            </label>
-            <label className={labelClass}>
-              شماره تماس (اختیاری)
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} inputMode="tel" dir="ltr" placeholder="09..." />
-            </label>
           </div>
 
           <label className={labelClass}>

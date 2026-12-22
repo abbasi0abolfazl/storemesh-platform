@@ -726,10 +726,13 @@ export function WebUsersScreen() {
   const [newDisplayName, setNewDisplayName] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newRoles, setNewRoles] = useState<string[]>([]);
+  const [suppliers, setSuppliers] = useState<any[]>([]);
+  const [newSupplier, setNewSupplier] = useState('');
 
   const load = useCallback(async () => {
     try {
-      const [u, r] = await Promise.all([api.users(), api.roles()]);
+      const [u, r, sup] = await Promise.all([api.users(), api.roles(), api.masterData('suppliers').catch(() => [])]);
+      setSuppliers(sup);
       setUsers(u);
       setRoles(r);
       setSelectedRole((prev) => prev || r[0]?.code || '');
@@ -758,6 +761,7 @@ export function WebUsersScreen() {
         username: newUsername.trim(),
         password: newPassword,
         roles: newRoles,
+        supplierCode: newSupplier || undefined,
         displayName: newDisplayName.trim() || undefined,
       });
       setCreateOpen(false);
@@ -919,6 +923,13 @@ export function WebUsersScreen() {
               dir="ltr"
               className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-left outline-none focus:border-[#176b50]"
             />
+          </label>
+          <label className="block font-bold text-[#425b52]">
+            تأمین‌کننده (برای ورود ارسال‌کننده)
+            <select value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 outline-none focus:border-[#176b50]">
+              <option value="">بدون تأمین‌کننده</option>
+              {suppliers.map((x: any) => (<option key={x.code} value={x.code}>{x.name}</option>))}
+            </select>
           </label>
           <div className="font-bold text-[#425b52]">
             دسترسی بخش‌ها (چندتایی)
