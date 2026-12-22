@@ -120,17 +120,18 @@ export function SenderApp() {
 
   return (
     <main className="mx-auto min-h-[100dvh] w-full max-w-[716px] bg-[#f2f7f5] px-5 pb-16 pt-8 sm:pt-20" dir="rtl">
-      <header className="relative mb-7 h-[300px] overflow-hidden rounded-[26px] bg-[#0f382f] text-white sm:h-[462px]">
-        <img src={warehouseImg} alt="" className="absolute right-0 top-0 h-auto w-[62%] sm:w-[55%]" />
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 sm:p-7">
-          <div className="h-14 w-14 shrink-0 sm:h-[104px] sm:w-[104px]"><TsMark className="h-full w-full" /></div>
-          <div className="min-w-0 flex-1 text-right">
-            <h1 className="text-[22px] font-extrabold sm:text-[32px]">ثبت ارسال بار</h1>
-            <p className="text-[12px] text-[#d4b455] sm:text-[19px]">TStock · ULTRUFFLE WAREHOUSE</p>
+      {!loggedIn && (
+        <header className="relative mb-7 h-[300px] overflow-hidden rounded-[26px] bg-[#0f382f] text-white sm:h-[462px]">
+          <img src={warehouseImg} alt="" className="absolute right-0 top-0 h-auto w-[62%] sm:w-[55%]" />
+          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 sm:p-7">
+            <div className="h-14 w-14 shrink-0 sm:h-[104px] sm:w-[104px]"><TsMark className="h-full w-full" /></div>
+            <div className="min-w-0 flex-1 text-right">
+              <h1 className="text-[22px] font-extrabold sm:text-[32px]">ثبت ارسال بار</h1>
+              <p className="text-[12px] text-[#d4b455] sm:text-[19px]">TStock · ULTRUFFLE WAREHOUSE</p>
+            </div>
           </div>
-          {loggedIn && (<button type="button" onClick={() => { setLoggedIn(false); setSupplierCode(''); setDoneCode(''); }} className="h-11 rounded-lg border border-white/40 px-3 text-[13px] font-bold text-white">خروج</button>)}
-        </div>
-      </header>
+        </header>
+      )}
 
       {!loggedIn ? (
         <form onSubmit={async (e) => { e.preventDefault(); setError(''); try { const res = await apiRequest<any>(resolveApiBase(), '/api/auth/login', null, { method: 'POST', body: { username: loginUser.trim(), password: loginPass } }); if (!res.supplierCode) { setError('این حساب تأمین‌کننده ندارد؛ در وب بخش کاربران برایش تأمین‌کننده ثبت کنید.'); return; } setSupplierCode(res.supplierCode); setLoggedIn(true); } catch { setError('نام کاربری یا رمز نادرست است.'); } }} className="space-y-5 rounded-[26px] border border-[#d9e3de] bg-white p-5 sm:p-7">
@@ -183,9 +184,25 @@ export function SenderApp() {
                 برای این محصول گریدی ثبت نشده است؛ اول در وب، بخش محصولات، برایش ثبت کنید.
               </p>
             )}
-            <div className="space-y-2">
+            <div className="space-y-3">
               {rows.map((row, idx) => (
-                <div key={row.id} className="grid gap-2">
+                <div key={row.id} className="grid gap-2.5 rounded-xl border border-[#d9e3de] bg-white p-3 shadow-[0_6px_18px_rgba(15,56,47,0.12)]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] font-bold text-[#718079]">
+                      ردیف {(idx + 1).toLocaleString('fa-IR')}
+                    </span>
+                    {rows.length > 1 && (
+                      <button
+                        type="button"
+                        aria-label="حذف ردیف گرید"
+                        title="حذف"
+                        onClick={() => setRows((prev) => prev.filter((r) => r.id !== row.id))}
+                        className="grid h-8 w-8 place-items-center rounded-md text-[#b84242] hover:bg-[#fdecec]"
+                      >
+                        <TrashIcon size={17} />
+                      </button>
+                    )}
+                  </div>
                   <label className={labelClass}>
                     گرید
                     <select
@@ -223,17 +240,6 @@ export function SenderApp() {
                       {productSizes.map((x) => (<option key={x.code} value={x.code}>{x.name || x.code}</option>))}
                     </select>
                   </label>
-                  {rows.length > 1 && (
-                    <button
-                      type="button"
-                      aria-label="حذف ردیف گرید"
-                      title="حذف"
-                      onClick={() => setRows((prev) => prev.filter((r) => r.id !== row.id))}
-                      className="grid h-12 w-9 place-items-center text-[#b84242]"
-                    >
-                      <TrashIcon size={17} />
-                    </button>
-                  )}
                 </div>
               ))}
             </div>

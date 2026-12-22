@@ -17,7 +17,7 @@ export function TerminalLogin() {
     if (mode !== 'PASSWORD' || !deviceId.trim()) return;
     api.terminalAccounts(deviceId.trim())
       .then((items) => {
-        if (items.length) setAccounts(items.map((a: any) => ({ name: a.name || a.username, role: roleLabel((a.roles || [])[0]), username: a.username })));
+        setAccounts(items.map((a: any) => ({ name: a.name || a.username, role: roleLabel((a.roles || [])[0]), username: a.username })));
       })
       .catch(() => { /* keep remembered accounts */ });
   }, [mode, deviceId, api]);

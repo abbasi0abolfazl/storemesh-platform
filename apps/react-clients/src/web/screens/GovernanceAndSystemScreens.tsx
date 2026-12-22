@@ -361,7 +361,6 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
     products: [], grades: [], suppliers: [], sizes: [],
   });
   const [drafts, setDrafts] = useState<Record<string, { code: string; name: string }>>({});
-  const [linkChoice, setLinkChoice] = useState<Record<string, string>>({});
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState(`${new Date().getFullYear()}-01-01`);
@@ -453,22 +452,6 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
     }
   };
 
-  const linkChild = async (product: any, type: ProductChildType, singular: string) => {
-    const item = catalogs[type].find((x) => x.id === linkChoice[draftKey(product.code, type)]);
-    if (!item) return;
-    try {
-      await api.updateMasterData(type, item.id, {
-        productCodes: [...new Set([...(item.productCodes || []), product.code])],
-        status: 'ACTIVE',
-      });
-      setLinkChoice((prev) => ({ ...prev, [draftKey(product.code, type)]: '' }));
-      setNotice({ tone: 'success', text: `${singular} ${item.name || item.code} به محصول ${product.name || product.code} وصل شد.` });
-      await load();
-    } catch (err) {
-      setNotice({ tone: 'error', text: translateOperationalError(err) });
-    }
-  };
-
   const unlinkChild = async (product: any, type: ProductChildType, item: any, singular: string) => {
     const remaining = (item.productCodes || []).filter((c: string) => c !== product.code);
     try {
@@ -507,20 +490,22 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
       await load();
     } catch (err) { setNotice({ tone: 'error', text: translateOperationalError(err) }); }
   };
-  const editControls = (type: string, item: any) => editingId === `${type}:${item.id}` ? (
-    <>
-      <input value={editName} onChange={(e) => setEditName(e.target.value)} aria-label="نام" className="h-10 rounded-lg border border-[#cbd9d3] px-2 text-[14px]" />
+  const editControls = (type: string, item: any, allowDelete = true) => editingId === `${type}:${item.id}` ? (
+    <div className="flex w-full flex-wrap items-center gap-1.5">
+      <input value={editName} onChange={(e) => setEditName(e.target.value)} aria-label="نام" className="h-10 min-w-[110px] flex-1 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]" />
       <select value={editStatus} onChange={(e) => setEditStatus(e.target.value)} aria-label="وضعیت" className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]">
         <option value="ACTIVE">فعال</option>
         <option value="INACTIVE">غیرفعال</option>
       </select>
       <button type="button" disabled={!editName.trim()} onClick={() => saveEdit(type, item)} className="h-10 rounded-lg bg-[#176b50] px-3 font-bold text-white disabled:opacity-50">ذخیره</button>
       <button type="button" onClick={() => setEditingId(null)} className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">انصراف</button>
-    </>
+    </div>
   ) : (
     <>
       <button type="button" onClick={() => startEdit(`${type}:${item.id}`, item)} className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">ویرایش</button>
-      <button type="button" aria-label={`حذف ${item.name || item.label || item.code}`} title="حذف" onClick={() => deleteItem(type, item)} className={type === 'containerTypes' ? 'flex h-10 items-center gap-1 rounded-lg border border-[#f1c9c5] px-3 font-bold text-[#c0392b]' : 'grid h-10 w-9 place-items-center text-[#c0392b]'}><TrashIcon size={15} />{type === 'containerTypes' && 'حذف'}</button>
+      {allowDelete && (
+        <button type="button" aria-label={`حذف ${item.name || item.label || item.code}`} title="حذف" onClick={() => deleteItem(type, item)} className={type === 'containerTypes' ? 'flex h-10 items-center gap-1 rounded-lg border border-[#f1c9c5] px-3 font-bold text-[#c0392b]' : 'grid h-10 w-9 place-items-center text-[#c0392b]'}><TrashIcon size={15} />{type === 'containerTypes' && 'حذف'}</button>
+      )}
     </>
   );
 
@@ -610,15 +595,12 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
                 <h3 className="text-[17px] font-extrabold text-[#17342d]">
                   {product.name || product.code} <span className="font-mono text-[13px] font-bold text-[#718079]">({product.code})</span>
                 </h3>
-                <div className="flex items-center gap-2">{editControls('products', product)}<StatusBadge text={statusLabel(product.status)} tone={product.status === 'ACTIVE' ? 'good' : 'neutral'} /></div>
+                <div className="flex flex-wrap items-center gap-2">{editControls('products', product)}<StatusBadge text={statusLabel(product.status)} tone={product.status === 'ACTIVE' ? 'good' : 'neutral'} /></div>
               </div>
               <div className="grid gap-3 lg:grid-cols-3">
                 {PRODUCT_CHILD_SECTIONS.map(({ type, label, singular }) => {
                   const linked = catalogs[type].filter(
                     (x) => x.status === 'ACTIVE' && (x.productCodes || []).includes(product.code),
-                  );
-                  const unlinked = catalogs[type].filter(
-                    (x) => !(x.productCodes || []).includes(product.code),
                   );
                   const draft = drafts[draftKey(product.code, type)] || { code: '', name: '' };
                   return (
@@ -626,18 +608,22 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
                       <h4 className="mb-2 text-[14px] font-extrabold text-[#425b52]">{label}</h4>
                       <div className="space-y-1.5">
                         {linked.map((item) => (
-                          <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-[14px]">
-                            <span><b className="font-mono">{item.code}</b> · {item.name}</span>
-                            {editControls(type, item)}
-                            <button
-                              type="button"
-                              aria-label={`حذف ${singular} ${item.name || item.code} از ${product.name || product.code}`}
-                              title="جدا کردن از این محصول"
-                              onClick={() => unlinkChild(product, type, item, singular)}
-                              className="grid h-10 w-9 shrink-0 place-items-center text-[#c0392b]"
-                            >
-                              <TrashIcon size={15} />
-                            </button>
+                          <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-[14px]">
+                            <span className="min-w-0 break-all"><b className="font-mono">{item.code}</b> · {item.name}</span>
+                            <div className={`flex max-w-full flex-wrap items-center gap-1.5 ${editingId === `${type}:${item.id}` ? 'w-full' : ''}`}>
+                              {editControls(type, item, false)}
+                              {editingId !== `${type}:${item.id}` && (
+                                <button
+                                  type="button"
+                                  aria-label={`حذف ${singular} ${item.name || item.code} از ${product.name || product.code}`}
+                                  title="جدا کردن از این محصول"
+                                  onClick={() => unlinkChild(product, type, item, singular)}
+                                  className="grid h-10 w-9 shrink-0 place-items-center text-[#c0392b]"
+                                >
+                                  <TrashIcon size={15} />
+                                </button>
+                              )}
+                            </div>
                           </div>
                         ))}
                         {linked.length === 0 && (
@@ -659,31 +645,6 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
                           ＋ افزودن
                         </button>
                       </form>
-                      {unlinked.length > 0 && (
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          <select
-                            value={linkChoice[draftKey(product.code, type)] || ''}
-                            onChange={(e) => setLinkChoice((prev) => ({ ...prev, [draftKey(product.code, type)]: e.target.value }))}
-                            aria-label={`وصل کردن ${singular} موجود به ${product.name || product.code}`}
-                            className="h-10 min-w-[140px] flex-1 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
-                          >
-                            <option value="">{singular} موجود را وصل کن…</option>
-                            {unlinked.map((item) => (
-                              <option key={item.id} value={item.id}>
-                                {item.name || item.code} ({item.code}){item.status !== 'ACTIVE' ? ' · غیرفعال' : !(item.productCodes || []).length ? ' · برای همه محصولات' : ''}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            disabled={!linkChoice[draftKey(product.code, type)]}
-                            onClick={() => linkChild(product, type, singular)}
-                            className="h-10 rounded-lg border border-[#176b50] bg-white px-3 text-[14px] font-bold text-[#176b50] disabled:opacity-40"
-                          >
-                            وصل کن
-                          </button>
-                        </div>
-                      )}
                     </section>
                   );
                 })}
