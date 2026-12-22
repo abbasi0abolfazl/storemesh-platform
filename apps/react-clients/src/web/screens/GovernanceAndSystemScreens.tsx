@@ -728,6 +728,7 @@ export function WebUsersScreen() {
   const [newRoles, setNewRoles] = useState<string[]>([]);
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [newSupplier, setNewSupplier] = useState('');
+  const [usersTab, setUsersTab] = useState<'users' | 'suppliers'>('users');
 
   const load = useCallback(async () => {
     try {
@@ -746,7 +747,7 @@ export function WebUsersScreen() {
     load();
   }, [load]);
 
-  const filteredUsers = users.filter((u) => {
+  const filteredUsers = users.filter((u) => (usersTab === 'suppliers' ? Boolean(u.supplierCode) : !u.supplierCode)).filter((u) => {
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return [u.username, u.name, ...(u.roles || [])].some((v) => String(v || '').toLowerCase().includes(q));
@@ -801,6 +802,10 @@ export function WebUsersScreen() {
         <p className="text-[15px] text-[#718079]">مدیریت کاربران، نقش‌ها و کارت QR ورود اپراتور</p>
       </div>
 
+      <div className="flex gap-2">
+        <button type="button" onClick={() => setUsersTab('users')} className={`h-12 rounded-lg px-5 text-[14px] font-bold ${usersTab === 'users' ? 'bg-[#176b50] text-white' : 'border border-[#cbd9d3] bg-white text-[#18302a]'}`}>کاربران</button>
+        <button type="button" onClick={() => setUsersTab('suppliers')} className={`h-12 rounded-lg px-5 text-[14px] font-bold ${usersTab === 'suppliers' ? 'bg-[#176b50] text-white' : 'border border-[#cbd9d3] bg-white text-[#18302a]'}`}>تأمین‌کنندگان</button>
+      </div>
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       {credentialBanner && <NoticeBanner tone="success">{credentialBanner}</NoticeBanner>}
 
@@ -817,7 +822,7 @@ export function WebUsersScreen() {
           onClick={() => setCreateOpen(true)}
           className="rounded-lg bg-[#176b50] px-4 py-2 text-[14px] font-bold text-white hover:bg-[#14573f]"
         >
-          + کاربر جدید
+          {usersTab === 'suppliers' ? '+ تأمین‌کننده جدید' : '+ کاربر جدید'}
         </button>
       </div>
 
@@ -924,21 +929,21 @@ export function WebUsersScreen() {
               className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-left outline-none focus:border-[#176b50]"
             />
           </label>
-          <label className="block font-bold text-[#425b52]">
-            تأمین‌کننده (برای ورود ارسال‌کننده)
+          {usersTab === 'suppliers' && (<label className="block font-bold text-[#425b52]">
+            تأمین‌کننده
             <select value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 outline-none focus:border-[#176b50]">
               <option value="">بدون تأمین‌کننده</option>
               {suppliers.map((x: any) => (<option key={x.code} value={x.code}>{x.name}</option>))}
             </select>
-          </label>
-          <div className="font-bold text-[#425b52]">
+          </label>)}
+          {usersTab === 'users' && (<div className="font-bold text-[#425b52]">
             دسترسی بخش‌ها (چندتایی)
             <div className="mt-1 flex flex-wrap gap-2">
               {roles.map((r: any) => (
                 <button key={r.code} type="button" onClick={() => setNewRoles((prev) => prev.includes(r.code) ? prev.filter((x) => x !== r.code) : [...prev, r.code])} className={`h-11 rounded-full border px-3 text-[13px] font-bold ${newRoles.includes(r.code) ? 'border-[#176b50] bg-[#176b50] text-white' : 'border-[#cbd9d3] bg-white text-[#425b52]'}`}>{roleLabel(r.code)}</button>
               ))}
             </div>
-          </div>
+          </div>)}
           <ActionButton type="submit" disabled={busy} fullWidth>
             {busy ? 'در حال ساخت...' : 'ساخت کاربر'}
           </ActionButton>

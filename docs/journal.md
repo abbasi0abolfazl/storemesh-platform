@@ -809,3 +809,4 @@ Append new dated entries; do not rewrite historical evidence.
 - Sender form single column.
 - Sender name/phone removed.
 - Sender login per supplier; supplier set in web users.
+- Suppliers separate tab in web users.
