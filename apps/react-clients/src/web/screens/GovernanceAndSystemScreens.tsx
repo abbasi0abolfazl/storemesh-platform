@@ -350,7 +350,6 @@ type ProductChildType = 'grades' | 'suppliers' | 'sizes';
 
 const PRODUCT_CHILD_SECTIONS: Array<{ type: ProductChildType; label: string; singular: string }> = [
   { type: 'grades', label: 'گریدها', singular: 'گرید' },
-  { type: 'suppliers', label: 'تأمین‌کنندگان', singular: 'تأمین‌کننده' },
   { type: 'sizes', label: 'اندازه‌ها', singular: 'اندازه' },
 ];
 
@@ -931,10 +930,7 @@ export function WebUsersScreen() {
           </label>
           {usersTab === 'suppliers' && (<label className="block font-bold text-[#425b52]">
             تأمین‌کننده
-            <select value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 outline-none focus:border-[#176b50]">
-              <option value="">بدون تأمین‌کننده</option>
-              {suppliers.map((x: any) => (<option key={x.code} value={x.code}>{x.name}</option>))}
-            </select>
+<input value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} placeholder="نام تأمین‌کننده" className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 outline-none focus:border-[#176b50]" />
           </label>)}
           {usersTab === 'users' && (<div className="font-bold text-[#425b52]">
             دسترسی بخش‌ها (چندتایی)
