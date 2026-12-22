@@ -216,6 +216,15 @@ export function ModalDialog({
 
   useEffect(() => {
     if (!open) return;
+    const appRoot = document.getElementById('root');
+    if (!appRoot) return;
+    const wasInert = appRoot.inert;
+    appRoot.inert = true;
+    return () => { appRoot.inert = wasInert; };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
     const box = boxRef.current;
     const cardHost = cardHostRef.current;
     if (!box || !cardHost) return;
@@ -261,9 +270,11 @@ export function ModalDialog({
 
   const modalNode = (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center overflow-hidden bg-[#09231dcc] p-2 sm:p-4"
+      className={`${typeof document !== 'undefined' && document.querySelector('.raspberry-terminal') ? 'raspberry-terminal ' : ''}fixed inset-0 z-[120] flex items-center justify-center overflow-hidden bg-[#09231dcc] p-2 sm:p-4`}
       onClick={onClose}
       dir="rtl"
+      role="dialog"
+      aria-modal="true"
     >
       <div ref={boxRef} className={`w-full ${maxWidthClass}`} onClick={(e) => e.stopPropagation()}>
         <div ref={cardHostRef}>
@@ -290,8 +301,7 @@ export function ModalDialog({
   );
 
   if (typeof document !== 'undefined') {
-    const portalRoot = document.querySelector('.raspberry-terminal') || document.body;
-    return createPortal(modalNode, portalRoot);
+    return createPortal(modalNode, document.body);
   }
   return modalNode;
 }

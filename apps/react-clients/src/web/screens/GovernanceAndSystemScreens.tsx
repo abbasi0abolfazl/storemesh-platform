@@ -3,7 +3,7 @@ import { createCloudApi, resolveApiBase, resolveCloudBase } from '../../core/api
 import { useAuth } from '../../core/auth';
 import { isLocalTestHost } from '../../core/env';
 import { dtTehran, faKg, roleLabel, statusLabel, translateOperationalError } from '../../core/format';
-import { downloadQrPdf, OperatorQrCard, OperatorQrPrintPortal, QrCodeImage } from '../../shared/QrCode';
+import { downloadQrPdf, OperatorQrCard, QrCodeImage } from '../../shared/QrCode';
 import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
 
 export function WebTraceScreen() {
@@ -345,7 +345,7 @@ export function WebConfigScreen() {
   );
 }
 
-type MasterType = 'products' | 'zones' | 'packageTypes' | 'exceptionDestinations';
+type MasterType = 'products' | 'zones' | 'packageTypes' | 'containerTypes' | 'exceptionDestinations';
 type ProductChildType = 'grades' | 'suppliers' | 'sizes';
 
 const PRODUCT_CHILD_SECTIONS: Array<{ type: ProductChildType; label: string; singular: string }> = [
@@ -353,7 +353,7 @@ const PRODUCT_CHILD_SECTIONS: Array<{ type: ProductChildType; label: string; sin
   { type: 'sizes', label: 'اندازه‌ها', singular: 'اندازه' },
 ];
 
-export function WebMasterDataScreen() {
+export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () => void } = {}) {
   const { api } = useAuth();
   const [tab, setTab] = useState<MasterType | 'harvestPeriods'>('products');
   const [items, setItems] = useState<any[]>([]);
@@ -399,7 +399,9 @@ export function WebMasterDataScreen() {
     try {
       // No code field anywhere: code is derived from the name automatically.
       const trimmed = name.trim();
-      const autoCode = tab === 'exceptionDestinations' && code
+      const autoCode = tab === 'containerTypes' && !code
+        ? `BASKET_${Date.now()}`
+        : (tab === 'exceptionDestinations' || tab === 'containerTypes') && code
         ? code
         : /^[A-Za-z0-9][A-Za-z0-9 ._-]*$/.test(trimmed)
           ? trimmed.toUpperCase().replace(/[ .]+/g, '_')
@@ -518,18 +520,25 @@ export function WebMasterDataScreen() {
   ) : (
     <>
       <button type="button" onClick={() => startEdit(`${type}:${item.id}`, item)} className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">ویرایش</button>
-      <button type="button" aria-label={`حذف ${item.name || item.label || item.code}`} title="حذف" onClick={() => deleteItem(type, item)} className="grid h-10 w-9 place-items-center text-[#c0392b]"><TrashIcon size={15} /></button>
+      <button type="button" aria-label={`حذف ${item.name || item.label || item.code}`} title="حذف" onClick={() => deleteItem(type, item)} className={type === 'containerTypes' ? 'flex h-10 items-center gap-1 rounded-lg border border-[#f1c9c5] px-3 font-bold text-[#c0392b]' : 'grid h-10 w-9 place-items-center text-[#c0392b]'}><TrashIcon size={15} />{type === 'containerTypes' && 'حذف'}</button>
     </>
   );
 
   const availableZones = zones.filter(
     (z) => z.status === 'ACTIVE' && !items.some((x) => x.code === z.code),
   );
+  const availableContainerTypes = [
+    { code: 'BASKET', name: 'سبد' },
+    { code: 'CRATE', name: 'جعبه' },
+    { code: 'TRAY', name: 'سینی' },
+    { code: 'SINGLE_USE', name: 'یک‌بارمصرف' },
+  ].filter((candidate) => !items.some((item) => item.code === candidate.code));
 
   const tabs: Array<{ id: MasterType | 'harvestPeriods'; label: string }> = [
     { id: 'products', label: 'محصولات' },
     { id: 'zones', label: 'زون‌ها' },
-    { id: 'packageTypes', label: 'مدل‌های سبد' },
+    { id: 'packageTypes', label: 'بسته‌ها' },
+    { id: 'containerTypes', label: 'نوع سبدها و ظروف' },
     { id: 'exceptionDestinations', label: 'مقصدهای استثنا' },
     { id: 'harvestPeriods', label: 'فصل برداشت' },
   ];
@@ -542,7 +551,7 @@ export function WebMasterDataScreen() {
           <button
             key={t.id}
             type="button"
-            onClick={() => setTab(t.id)}
+            onClick={() => { setTab(t.id); setCode(''); setName(''); }}
             className={`rounded-full px-3 py-1.5 text-[14px] font-bold ${
               tab === t.id ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#425b52]'
             }`}
@@ -552,8 +561,12 @@ export function WebMasterDataScreen() {
         ))}
       </div>
 
+      {tab === 'containerTypes' && <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[14px] text-[#5c726b]">برای افزودن مدل سبد، نام آن را در فرم زیر وارد کنید. «ساخت سبد جدید» یک سبد فیزیکی از مدل‌های ثبت‌شده می‌سازد.</p>
+        <button type="button" onClick={onCreateBasket} className="h-11 rounded-xl bg-[#176b50] px-4 font-bold text-white">＋ ساخت سبد جدید</button>
+      </div>}
       <Card className="p-5">
-        <h3 className="mb-3 text-[17px] font-extrabold text-[#17342d]">{tab === 'products' ? 'افزودن محصول جدید' : 'افزودن مورد جدید'}</h3>
+        <h3 className="mb-3 text-[17px] font-extrabold text-[#17342d]">{tab === 'products' ? 'افزودن محصول جدید' : tab === 'containerTypes' ? 'افزودن مدل سبد' : 'افزودن مورد جدید'}</h3>
         {tab === 'products' && (
           <p className="mb-3 text-[14px] text-[#718079]">گرید، تأمین‌کننده و اندازهٔ هر محصول داخل کارت همان محصول زده می‌شود.</p>
         )}
@@ -566,6 +579,12 @@ export function WebMasterDataScreen() {
               ))}
             </select>
           ) : null}
+          {tab === 'containerTypes' && availableContainerTypes.length > 0 && (
+            <select value={code} onChange={(e) => { const selected = availableContainerTypes.find((item) => item.code === e.target.value); setCode(e.target.value); setName(selected?.name || ''); }} aria-label="نوع حذف‌شده" className="h-11 rounded-xl border border-[#cbd9d3] bg-white px-3 text-[14px]">
+              <option value="">مدل سبد جدید</option>
+              {availableContainerTypes.map((item) => <option key={item.code} value={item.code}>{item.name} ({item.code})</option>)}
+            </select>
+          )}
           {tab === 'zones' && (
             <select value={zoneKind} onChange={(e) => setZoneKind(e.target.value)} aria-label="نوع" className="h-11 rounded-xl border border-[#cbd9d3] bg-white px-3 text-[14px]">
               <option value="OPERATIONAL">زون عملیاتی</option>
@@ -887,6 +906,7 @@ export function WebUsersScreen() {
                   >
                     QR ورود
                   </button>)}
+                  {usersTab === 'users' && knownBadge && <button type="button" onClick={() => downloadQrPdf(knownBadge, u.username)} className="flex-1 rounded-lg border border-[#176b50] bg-white px-3 py-2 text-[14px] font-bold text-[#176b50]">چاپ PDF</button>}
                 </div>
               </article>
             );
@@ -1111,7 +1131,7 @@ export function WebUsersScreen() {
                   badgeCode={qrUser.badgeCode}
                 />
                 <span className="mx-auto block w-fit rounded-full bg-[#dff3e9] px-3 py-1 text-[12px] font-bold text-[#176b50]">
-                  پس از اسکن این کارت در ترمینال، وارد کردن PIN شش‌رقمی الزامی است
+                  این QR برای ورود همین کاربر در ترمینال ذخیره شده است
                 </span>
                 <div className="flex gap-2">
                   <button
@@ -1119,14 +1139,7 @@ export function WebUsersScreen() {
                     onClick={() => downloadQrPdf(qrUser.badgeCode, qrUser.user.username)}
                     className="flex-1 rounded-xl bg-[#176b50] py-3 text-[14px] font-bold text-white"
                   >
-                    خروجی PDF
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="flex-1 rounded-xl border border-[#176b50] bg-white py-3 text-[14px] font-bold text-[#176b50]"
-                  >
-                    چاپ کارت
+                    چاپ PDF
                   </button>
                   <button
                     type="button"
@@ -1151,14 +1164,6 @@ export function WebUsersScreen() {
         )}
       </ModalDialog>
 
-      {qrUser?.badgeCode && (
-        <OperatorQrPrintPortal
-          name={qrUser.user.name || qrUser.user.username}
-          username={qrUser.user.username}
-          role={(qrUser.user.roles || []).map((r: string) => roleLabel(r)).join('، ') || 'اپراتور'}
-          badgeCode={qrUser.badgeCode}
-        />
-      )}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { qrMatrix } from './qr';
+
 // Direct Zebra label printing: the site sends the QR code to the small
 // device server running next to the printer (Raspberry Pi, port 8765),
 // which writes ZPL straight to the USB printer. No Zebra software and no
@@ -38,24 +40,48 @@ function showPrintNotice(text: string, ok: boolean) {
 }
 
 export async function printQrLabel(code: string, label = ''): Promise<boolean> {
+  let matrix: string[];
+  try {
+    matrix = qrMatrix(code);
+  } catch {
+    showPrintNotice('ساخت QR برای چاپ ممکن نشد.', false);
+    return false;
+  }
   const hosts: string[] = [];
   try {
     const saved = (localStorage.getItem('scaleHost') || '').trim();
     if (saved) hosts.push(saved);
   } catch { /* ignore */ }
+  const configured = (import.meta.env.VITE_DEVICE_HOST || '').trim();
+  if (configured) hosts.push(configured);
   hosts.push('127.' + '0.0.1');
 
   let failure = 'به سرور دستگاه روی رزبری نرسید؛ مطمئن شو scale_server.py روی رزبری در حال اجراست.';
   for (const host of [...new Set(hosts)]) {
     try {
+      const health = await fetch(`http://${host}:8765/health`, {
+        signal: AbortSignal.timeout(4000),
+      });
+      const device = await health.json().catch(() => null);
+      if (!health.ok || device?.qr_matrix_print !== true) {
+        failure = 'سرور چاپ نسخهٔ قدیمی است و QR صفحه را عیناً چاپ نمی‌کند؛ نسخهٔ جدید سرور رزبری را اجرا کن.';
+        continue;
+      }
       const res = await fetch(`http://${host}:8765/print`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, label }),
+        body: JSON.stringify({ code, label, matrix }),
         signal: AbortSignal.timeout(4000),
       });
       const data = await res.json().catch(() => null);
-      if (res.ok && data?.ok) { showPrintNotice('لیبل چاپ شد ✅', true); return true; }
+      if (res.ok && data?.ok && data?.qr_source === 'client-matrix') {
+        showPrintNotice('لیبل چاپ شد ✅', true);
+        return true;
+      }
+      if (res.ok && data?.ok) {
+        failure = 'سرور چاپ نسخهٔ قدیمی است و QR صفحه را عیناً چاپ نمی‌کند؛ نسخهٔ جدید سرور رزبری را اجرا کن.';
+        continue;
+      }
       if (res.status === 404) {
         // The device server answered but has no /print: it is the old
         // scale-only version still running on the Pi.

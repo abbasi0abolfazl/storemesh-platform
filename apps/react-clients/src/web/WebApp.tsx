@@ -166,7 +166,7 @@ export function WebApp() {
       case 'tasks': return <WebTasksScreen />;
       case 'printing': return <WebPrintingScreen />;
       case 'config': return <WebConfigScreen />;
-      case 'master-data': return <WebMasterDataScreen />;
+      case 'master-data': return <WebMasterDataScreen onCreateBasket={() => navigate('containers')} />;
       case 'users': return <WebUsersScreen />;
       case 'overrides': return <WebOverridesScreen />;
       case 'audit': return <WebAuditScreen />;

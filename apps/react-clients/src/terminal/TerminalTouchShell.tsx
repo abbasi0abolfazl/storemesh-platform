@@ -98,12 +98,43 @@ export function RaspberryTerminalStyles() {
       @media (max-height:680px) {
         .raspberry-station-selector .terminal-icons-credit { display:none !important; }
         .raspberry-login-device { display:none !important; }
-        .raspberry-login-card { grid-template-columns:.78fr 1.22fr !important; max-width: min(96vw, 860px) !important; }
-        .raspberry-login-card > section { padding: var(--term-modal-pad) !important; }
-        .raspberry-login-intro > div { padding-top: clamp(24px, 9dvh, 64px) !important; }
-        .raspberry-login-intro h1 { font-size: clamp(16px, 4dvh, 22px) !important; margin-top:4px !important; }
+
       }
+      .terminal-receiving .terminal-receiving-setup-card { padding:10px !important; }
+      .terminal-receiving-setup-actions { margin-top:0 !important; }
+      .terminal-receiving-expected-box { padding:10px !important; }
+      .terminal-receiving-capture-shell { background:transparent !important; border:0 !important; padding:0 !important; box-shadow:none !important; }
+      .terminal-receiving-scan-card, .terminal-receiving-capture-actions { border:1px solid #d5e2dc; border-radius:14px; padding:14px; background:white; box-shadow:0 2px 3px #18302a10; }
+      .terminal-receiving-dimensions { border-top:1px solid #e6eeea; margin-top:16px; padding:28px 8% 10px; column-gap:10%; }
+      .terminal-receiving-capture-actions { flex-wrap:nowrap; }
+      .terminal-receiving-capture-actions > button:first-child { margin-left:auto; }
+      .terminal-receiving-submit { width:84px; flex:none; }
+      .terminal-receiving-dispatch > div:first-child p { display:none; }
+      .terminal-receiving-dispatch button small { display:none; }
+      .terminal-receiving-dispatch > div:first-child h3 { font-size:14px; }
+      .terminal-receiving-dispatch label { margin-top:12px; }
       @media (max-width:640px) {
+        .terminal-receiving-dimensions { padding:18px 0 6px; column-gap:8px; }
+        .terminal-receiving-capture-actions { flex-wrap:wrap; }
+      }
+      .terminal-login-header { height:52px; }
+      .terminal-login-body { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:36px 24px; }
+      .terminal-login .raspberry-login-card { grid-template-columns:41% 59%; width:100%; max-width:1040px; height:100%; max-height:540px; }
+      .terminal-login .raspberry-login-intro { padding:16px; }
+      .terminal-login-scene { position:absolute; width:94%; right:-7.6%; top:0; transform:translateY(-5.5%); }
+      .terminal-login-brand { padding-top:0; }
+      .terminal-login-brand h1 { font-size:20px; margin-top:14px; line-height:28px; }
+      .terminal-login-controls { padding:16px; overflow-y:auto; }
+      .terminal-login-scan { height:100%; display:flex; flex-direction:column; }
+      .terminal-login-scan-box { flex:1; min-height:0; }
+      @media (max-width:640px) {
+        .terminal-login-body { padding:16px; overflow-y:auto; align-items:flex-start; }
+        .terminal-login .raspberry-login-card { height:auto; max-height:none; }
+        .terminal-login .raspberry-login-intro { min-height:290px; }
+        .terminal-login-scene { width:80%; right:0; }
+        .terminal-login-brand { padding-top:190px; }
+        .terminal-login-scan-box { min-height:220px; }
+
         .raspberry-login-card { grid-template-columns:1fr !important; }
         .raspberry-workspace-header .terminal-header-brand { display:none !important; }
         .raspberry-station-selector { overflow-y:auto !important; }

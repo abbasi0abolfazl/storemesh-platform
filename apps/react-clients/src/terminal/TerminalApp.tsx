@@ -6,7 +6,7 @@ import { TsMark } from '../shared/BrandMark';
 import { TerminalSharedScaleBar } from '../shared/ScaleConsole';
 import { ActionButton, ModalDialog, NoticeBanner } from '../shared/UIPrimitives';
 import { RecentDeliveriesPanel } from './RecentDeliveriesPanel';
-import { TERMINAL_STATIONS, type TerminalStationId } from './stations';
+import { TERMINAL_STATIONS, TEST_TERMINAL_STATIONS, type TerminalStationId } from './stations';
 import { StationSelector } from './StationSelector';
 import { TerminalLogin } from './TerminalLogin';
 import { cycleTerminalSelect, RaspberryTerminalStyles, TerminalAutoFit } from './TerminalTouchShell';
@@ -77,6 +77,7 @@ function TerminalWorkspace() {
   };
 
   const handleSelectStation = (next: TerminalStationId, scanCode = '') => {
+    if (!TEST_TERMINAL_STATIONS.includes(next)) return;
     const def = TERMINAL_STATIONS.find((s) => s.id === next);
     const stationCode = def?.scalePurpose || '';
     setActiveStation(stationCode);
@@ -155,7 +156,7 @@ function TerminalWorkspace() {
               <span className="terminal-header-divider hidden h-7 w-px bg-white/15 sm:block" aria-hidden="true" />
               <div className="terminal-workspace-title min-w-0">
                 <small className="block text-[12px] text-[#9fc4b6]">
-                  {recentOpen ? 'بخش جداگانه' : `ایستگاه ${String(stationIdx).padStart(2, '0')} از ۱۳`}
+                  {recentOpen ? 'بخش جداگانه' : `ایستگاه ${String(stationIdx).padStart(2, '0')} از ${TERMINAL_STATIONS.length}`}
                 </small>
                 <b className="block truncate text-[17px] text-white">
                   {recentOpen ? 'تحویل‌های اخیر' : selectedDef?.label}
@@ -232,9 +233,7 @@ function TerminalWorkspace() {
       )}
 
       {!token ? (
-        <TerminalAutoFit stationKey="login" center>
-          <TerminalLogin />
-        </TerminalAutoFit>
+        <TerminalLogin />
       ) : recentOpen ? (
         <RecentDeliveriesPanel onEdit={(id) => { setEditDeliveryId(id); handleSelectStation('receiving'); }} />
       ) : !station ? (

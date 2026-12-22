@@ -818,3 +818,31 @@ Append new dated entries; do not rewrite historical evidence.
 - Warehouse illustration in sender green header.
 - Sender login labels fixed.
 - Sender header like reference design.
+
+
+## 2026-12-15 — Terminal login screenshot layout
+
+- Matched the supplied login reference in the official terminal: full-height layout, 52px status header, 41/59 split card, large cropped warehouse scene, bottom brand block and full-height scan area. Removed login auto-scaling to keep the 800×480 layout readable. Account navigation and device setup retain the existing entry points.
+- Browser verification at 800×480 confirmed the card at x24/y88, 752×356, with scan/account navigation working. Mobile layout stacks the sections. The reference Hub control is omitted because this product has direct client entry points and no Hub destination.
+- TypeScript and terminal build passed after the final explanatory-text spacing adjustment. A 390×844 browser check confirmed no horizontal overflow. Full backend regression was outside this visual change. The existing parity attestation requires review for the changed source.
+
+## 2026-12-15 — Hide open-delivery summary on terminal
+
+- At the owner's screenshot request, hid the retained open-delivery summary card and its resume/expected-weight actions in terminal receiving setup. The shared Web receiving view keeps its controls. The terminal setup form remains the normal path to resume weighing.
+- Validation: TypeScript and terminal build passed. Browser navigation from weighing back to setup confirmed the summary card and its two actions are absent, while the shipment form remains visible.
+
+## 2026-12-15 — Receiving layout aligned with supplied six screenshots
+
+- Updated terminal shipment setup to a full-width supplier/count form and optional grade weights. Capture now has separate scan/details and action cards. Added a centered QR result and regenerate action, a compact transfer screen, and a nine-cell completion summary using server data. The shared scale component was not edited.
+- Restored the transfer entry point from the basket list and advance after the expected final successful capture. Hardware scans are ignored outside capture, while busy, or while receiving dialogs are open. Preserved existing backend validation and operational Web screens.
+- Browser checked setup/capture, created real test container C-LOCAL-000011 and displayed its QR, opened transfer from the basket list, and verified the cold-room checkbox enables transfer. No final stock transfer was executed, so the completion screen was compile-checked only.
+- Exact reference differences remain: single-use API accepts capacity with no tare/type variant, receiving transfer has no optional QC flag, and individual scan transfer remains unsupported. These were not implemented as cosmetic functional controls. Missing gross weight/QC data renders as a dash.
+- Validation results and existing client-suite limitation are recorded in the user report. Changes remain local and require UI parity review.
+
+## 2026-12-15 — Owner-requested receiving separation and closure
+
+- Owner confirmed that Fruit and Truffle were both valid and must be received separately, then requested all open receiving deliveries and tasks be closed. Took a full database clone backup (storemesh_backup_20261215) plus serialized operational snapshots. Rehearsed the repair on storemesh_repair_test_20261215 before applying to LOCAL with the backend stopped.
+- Used StoreMesh.run with audit context to split DR-LOCAL-000001 by product/harvest period, preserving basket identities, product, weight, harvest period, container and measurement history. Corrected PostgresRepository delivery-basket upserts to persist reassigned delivery_id and sequence_no. Completed DR-LOCAL-000001 (Fruit, 6 baskets, 102.44 kg) and DR-LOCAL-000003 (Truffle, 5 baskets, 77.38 kg). Cancelled empty DR-LOCAL-000002 and a subsequently opened empty DR-LOCAL-000004. No physical stock transfer was recorded.
+- Owner requested closure of all tasks. Closed 13 remaining test tasks as FAILED with reason 'توقف کار آزمایشی به درخواست مالک' and appended state-history/audit entries. Verified zero open deliveries and zero active tasks after persistence/reload.
+- Frontend now keeps the product fixed after the first basket for new captures, prevents mixed-product transfer, and translates DELIVERY_PRODUCT_MIXED into Persian. Existing mixed deliveries can be inspected/edited; the one-time authorized repair script is kept outside tracked source.
+- Validation: PostgreSQL 17 Site Server 578/578, Cloud 12/12, both zero skips. TypeScript and terminal build passed. Client suite 33/34, with the pre-existing loginBadge/PIN assertion conflicting with the previously published passwordless login. Updated the obsolete QR landscape source assertion for the requested centered QR design. Parity review still pending.

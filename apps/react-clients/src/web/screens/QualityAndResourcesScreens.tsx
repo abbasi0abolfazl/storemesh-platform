@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../core/auth';
 import { dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
-import { ContainerQrModal, QrCodeImage } from '../../shared/QrCode';
+import { ContainerQrModal, QrCodeImage, downloadQrPdf } from '../../shared/QrCode';
 import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatCard, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
 import { QualityStation } from '../../terminal/stations/QualityTransferConsumablesStations';
 
@@ -98,13 +98,13 @@ export function WebQualityScreen() {
 }
 
 export function WebContainersScreen() {
-  const { api, ensureSession } = useAuth();
+  const { api } = useAuth();
   const [containers, setContainers] = useState<any[]>([]);
   const [zones, setZones] = useState<any[]>([]);
   const [tab, setTab] = useState<'ACTIVE' | 'DAMAGED' | 'SINGLE_USE'>('ACTIVE');
   const [zoneFilter, setZoneFilter] = useState('');
   const [type, setType] = useState('BASKET');
-  const [types, setTypes] = useState<string[]>(['BASKET']);
+  const [containerTypes, setContainerTypes] = useState<any[]>([]);
   const [createZones, setCreateZones] = useState<string[]>(['RECEIVING']);
   const [capacityKg, setCapacityKg] = useState('25');
   const [tareWeightKg, setTareWeightKg] = useState('1.28');
@@ -122,13 +122,15 @@ export function WebContainersScreen() {
   const [newTypeName, setNewTypeName] = useState('');
 
   const load = useCallback(async () => {
-    const [cont, zn, sut, bt] = await Promise.all([
+    const [cont, zn, sut, catalog] = await Promise.all([
       api.containers(),
       api.allMasterData('zones').catch(() => []),
       api.masterData('singleUseTypes').catch(() => []),
-      api.masterData('packageTypes').catch(() => []),
+      api.masterData('containerTypes'),
     ]);
-    setBasketTypes(bt);
+    const activeTypes = catalog.filter((item: any) => item.status === 'ACTIVE' && !item.deleted);
+    setContainerTypes(activeTypes);
+    setType((previous) => activeTypes.some((item: any) => item.code === previous) ? previous : activeTypes[0]?.code || '');
     setSingleUseTypes(sut.filter((x: any) => x.status === 'ACTIVE' && x.name !== 'ظرف یک‌بارمصرف' && x.name !== 'ظرف یکبار مصرف'));
     setContainers(cont);
     setZones(zn.filter((z: any) => z.status === 'ACTIVE' && !z.deleted));
@@ -143,16 +145,14 @@ export function WebContainersScreen() {
     setBusy(true);
     setNotice(null);
     try {
-      let created: any = null;
-      for (const t of types) {
-        created = await api.createContainer({
-          type: t,
-          capacityKg: Number(capacityKg),
-          tareWeightKg: t === 'SINGLE_USE' ? undefined : Number(tareWeightKg),
-          zone: createZones[0] || zone,
-          designatedZones: createZones.length ? createZones : [zone],
-        });
-      }
+      if (!containerTypes.some((item) => item.code === type)) throw new Error('نوع سبد یا ظرف فعال در دادهٔ پایه انتخاب نشده است.');
+      const created = await api.createContainer({
+        type,
+        capacityKg: Number(capacityKg),
+        tareWeightKg: type === 'SINGLE_USE' ? undefined : Number(tareWeightKg),
+        zone: createZones[0] || zone,
+        designatedZones: createZones.length ? createZones : [zone],
+      });
       setLastCreated(created);
       setNotice({ tone: 'success', text: `ظرف ${created.code || ''} در رجیستری ثبت شد.` });
       await load();
@@ -271,8 +271,9 @@ export function WebContainersScreen() {
       <Card className="p-5">
         <h2 className="mb-3 text-[18px] font-extrabold text-[#17342d]">تعریف کانتینر / ظرف جدید</h2>
         <form onSubmit={handleCreate} className="grid gap-2 sm:grid-cols-5">
-          <select value={type} onChange={(e) => { setType(e.target.value); setTypes([e.target.value]); }} className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
-{basketTypes.map((t: any) => (<option key={t.code} value={t.code}>{t.name || t.code}</option>))}
+          <select value={type} onChange={(e) => setType(e.target.value)} aria-label="نوع سبد یا ظرف" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
+            {containerTypes.length === 0 && <option value="">نوع فعالی در دادهٔ پایه نیست</option>}
+            {containerTypes.map((item) => <option key={item.id} value={item.code}>{item.name} ({item.code})</option>)}
           </select>
           <input type="number" step="0.1" value={capacityKg} onChange={(e) => setCapacityKg(e.target.value)} placeholder="ظرفیت (kg)" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
           <input type="number" step="0.01" value={tareWeightKg} onChange={(e) => setTareWeightKg(e.target.value)} disabled={type === 'SINGLE_USE'} placeholder="تار (kg)" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px] disabled:opacity-40" />
@@ -289,7 +290,7 @@ export function WebContainersScreen() {
               })}
             </div>
           </div>
-          <ActionButton type="submit" disabled={busy || createZones.length === 0}>＋ ایجاد ظرف</ActionButton>
+          <ActionButton type="submit" disabled={busy || !type || createZones.length === 0}>＋ ایجاد ظرف</ActionButton>
         </form>
         {lastCreated?.code && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#c8e1d7] bg-[#edf8f3] p-3 text-[14px]">
@@ -300,10 +301,13 @@ export function WebContainersScreen() {
               <div>
                 <span>آخرین ظرف ساخته‌شده: </span>
                 <b className="font-mono text-[#176b50]">{lastCreated.code}</b>
-                <small className="block text-[#5c726b]">برای نمایش بزرگ یا چاپ روی QR کلیک کنید</small>
+                <small className="block text-[#5c726b]">برای نمایش بزرگ روی QR کلیک کنید</small>
               </div>
             </div>
-            <ActionButton secondary onClick={() => setQrView(lastCreated)}>مشاهده / چاپ QR</ActionButton>
+            <div className="flex gap-2">
+              <ActionButton secondary onClick={() => setQrView(lastCreated)}>مشاهده QR</ActionButton>
+              <ActionButton secondary onClick={() => downloadQrPdf(lastCreated.code, 'QR ظرف')}>چاپ PDF</ActionButton>
+            </div>
           </div>
         )}
       </Card>
@@ -351,7 +355,7 @@ export function WebContainersScreen() {
                     <QrCodeImage value={c.code} size={42} />
                   </button>
                   <div>
-                    <b className="font-mono">{c.code}</b> · {c.type} · زون {c.zone}{' '}
+                    <b className="font-mono">{c.code}</b> · {containerTypes.find((item) => item.code === c.modelCode)?.name || c.modelCode || c.type} · زون {c.zone}{' '}
                     <StatusBadge text={statusLabel(c.status)} tone={c.status === 'AVAILABLE' ? 'good' : isDamaged(c) ? 'bad' : 'neutral'} />
                     <div className="mt-1 text-[13px] leading-5 text-[#718079]">
                       ظرفیت: {faKg(c.capacityKg)} kg · تار: {c.tareWeightKg != null ? `${faKg(c.tareWeightKg)} kg` : 'ندارد'}
@@ -385,14 +389,10 @@ export function WebContainersScreen() {
                   )}
                   <button
                     type="button"
-                    onClick={async () => {
-                      const sessionId = await ensureSession();
-                      await api.requestContainerLabel(c.id, { sessionId });
-                      setNotice({ tone: 'success', text: `لیبل برای ${c.code} صف شد.` });
-                    }}
+                    onClick={() => downloadQrPdf(c.code, 'QR ظرف')}
                     className="rounded border border-[#cbd8d2] bg-white px-2.5 py-1 text-[13px] font-bold text-[#174237]"
                   >
-                    درخواست لیبل
+                    چاپ PDF
                   </button>
                 </div>
               </div>
@@ -411,15 +411,6 @@ export function WebContainersScreen() {
             : undefined
         }
         onClose={() => setQrView(null)}
-        onQueueLabel={
-          qrView
-            ? async () => {
-                const sessionId = await ensureSession();
-                await api.requestContainerLabel(qrView.id, { sessionId });
-                setNotice({ tone: 'success', text: `لیبل برای ${qrView.code} به صف چاپ ارسال شد.` });
-              }
-            : undefined
-        }
       />
 
       <ModalDialog
@@ -694,34 +685,23 @@ export function WebTasksScreen() {
 }
 
 export function WebPrintingScreen() {
-  const { api, ensureSession } = useAuth();
-  const [jobs, setJobs] = useState<any[]>([]);
+  const { api } = useAuth();
   const [objectType, setObjectType] = useState('CONTAINER');
   const [objectId, setObjectId] = useState('');
-  const [reason, setReason] = useState('');
   const [notice, setNotice] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      setJobs(await api.printJobs());
-    } catch (err) {
-      setNotice({ tone: 'error', text: translateOperationalError(err) });
-    }
-  }, [api]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const handleReprint = async (e: React.FormEvent) => {
+  const handlePdf = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const sessionId = await ensureSession();
-      await api.reprintLabel({ objectType, objectId, reason, sessionId });
-      setObjectId('');
-      setReason('');
-      setNotice({ tone: 'success', text: 'درخواست چاپ مجدد ثبت شد.' });
-      await load();
+      const items = objectType === 'CONTAINER' ? await api.containers() : objectType === 'BATCH' ? await api.inventory() : await api.packages();
+      const query = objectId.trim().toUpperCase();
+      const item = items.find((entry: any) => String(entry.id).toUpperCase() === query || String(entry.code).toUpperCase() === query);
+      if (!item?.code) {
+        setNotice({ tone: 'error', text: 'کد یا شناسهٔ موردنظر پیدا نشد.' });
+        return;
+      }
+      downloadQrPdf(item.code, objectType);
+      setNotice({ tone: 'success', text: `PDF کد ${item.code} آماده شد. هیچ درخواستی به چاپگر ارسال نشد.` });
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     }
@@ -731,42 +711,16 @@ export function WebPrintingScreen() {
     <div className="space-y-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
-        <h3 className="mb-3 text-[17px] font-extrabold text-[#17342d]">چاپ مجدد برچسب</h3>
-        <form onSubmit={handleReprint} className="flex flex-wrap gap-2">
+        <h3 className="mb-3 text-[17px] font-extrabold text-[#17342d]">چاپ QR به صورت PDF</h3>
+        <form onSubmit={handlePdf} className="flex flex-wrap gap-2">
           <select value={objectType} onChange={(e) => setObjectType(e.target.value)} className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
             <option value="CONTAINER">CONTAINER</option>
             <option value="PACKAGE">PACKAGE</option>
             <option value="BATCH">BATCH</option>
           </select>
-          <input value={objectId} onChange={(e) => setObjectId(e.target.value)} required placeholder="شناسه (UUID)" dir="ltr" className="h-11 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
-          <input value={reason} onChange={(e) => setReason(e.target.value)} required placeholder="علت چاپ مجدد" className="h-11 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
-          <ActionButton type="submit">ارسال به صف چاپ</ActionButton>
+          <input value={objectId} onChange={(e) => setObjectId(e.target.value)} required placeholder="کد یا شناسهٔ ظرف، بچ یا بسته" dir="ltr" className="h-11 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
+          <ActionButton type="submit">دریافت PDF</ActionButton>
         </form>
-      </Card>
-      <Card className="p-5">
-        <h2 className="mb-3 text-[18px] font-extrabold text-[#17342d]">صف چاپ لیبل ({faKg(jobs.length)})</h2>
-        {jobs.length === 0 ? (
-          <EmptyState>کار چاپی در صف نیست.</EmptyState>
-        ) : (
-          <div className="space-y-2">
-            {jobs.map((j) => (
-              <div key={j.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3 text-[14px]">
-                <div>
-                  <b className="font-mono">{j.code || j.entityId}</b> · {j.entityType}
-                  <StatusBadge text={statusLabel(j.status)} tone={j.status === 'COMPLETED' ? 'good' : j.status === 'FAILED' ? 'bad' : 'warn'} />
-                </div>
-                <div className="flex gap-1.5">
-                  {j.status === 'PENDING' && (
-                    <ActionButton secondary onClick={async () => { const s = await ensureSession(); await api.printJobAction(j.id, 'claim', { sessionId: s }); await load(); }}>دریافت</ActionButton>
-                  )}
-                  {j.status === 'CLAIMED' && (
-                    <ActionButton onClick={async () => { const s = await ensureSession(); await api.printJobAction(j.id, 'complete', { sessionId: s }); await load(); }}>چاپ شد</ActionButton>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </Card>
     </div>
   );

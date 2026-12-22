@@ -38,9 +38,10 @@ test('BrandMark exports TsMark and all 13 station-icons + warehouse-scene.svg ex
   }
 });
 
-test('QrCode.tsx uses qrcode-generator and exports QR card, modals, and print portals', () => {
+test('QR helper uses qrcode-generator and QrCode.tsx exports cards, modals, and print portals', () => {
   const qrSrc = fs.readFileSync(path.join(srcDir, 'shared', 'QrCode.tsx'), 'utf8');
-  assert.match(qrSrc, /from 'qrcode-generator'/);
+  const qrHelperSrc = fs.readFileSync(path.join(srcDir, 'core', 'qr.ts'), 'utf8');
+  assert.match(qrHelperSrc, /from 'qrcode-generator'/);
   assert.match(qrSrc, /export function QrCodeImage/);
   assert.match(qrSrc, /export function OperatorQrCard/);
   assert.match(qrSrc, /export function OperatorQrPrintPortal/);
@@ -117,7 +118,7 @@ test('Station-scoped sessions and 800x400 compact terminal layout rules are wire
   assert.match(receivingSrc, /ensureSession\(undefined,\s*'RECEIVING'\)/);
 });
 
-test('Universal viewport-adaptive terminal tokens, auto-fit ModalDialog, and landscape Single-Use QR modal are wired', () => {
+test('Universal viewport-adaptive terminal tokens, auto-fit ModalDialog, and Single-Use QR creation/printing are wired', () => {
   const touchSrc = fs.readFileSync(path.join(srcDir, 'terminal', 'TerminalTouchShell.tsx'), 'utf8');
   const uiSrc = fs.readFileSync(path.join(srcDir, 'shared', 'UIPrimitives.tsx'), 'utf8');
   const receivingSrc = fs.readFileSync(path.join(srcDir, 'terminal', 'stations', 'ReceivingStation.tsx'), 'utf8');
@@ -129,7 +130,7 @@ test('Universal viewport-adaptive terminal tokens, auto-fit ModalDialog, and lan
   assert.equal(/window\.innerWidth\s*<=\s*1024\s*&&\s*window\.innerHeight\s*<=\s*620/.test(touchSrc), false);
   assert.match(uiSrc, /createPortal/);
   assert.match(uiSrc, /ResizeObserver/);
-  assert.match(receivingSrc, /sm:grid-cols-\[auto_1fr\]/);
+  assert.match(receivingSrc, /QrCodeImage value=\{createdSingleUse\.code\}/);
   assert.match(selectorSrc, /sm:auto-rows-fr/);
   assert.match(appSrc, /h-\[100dvh\]/);
 });

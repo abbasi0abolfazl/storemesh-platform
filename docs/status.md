@@ -128,3 +128,13 @@ Related unresolved technical decisions preserved from the infrastructure checkpo
 - **Files:** updated `SKILL.md`, `agents/openai.yaml`, `scripts/preflight.py`; added read-only `scripts/branch-audit.py`, seven focused reference guides and local policy tests. Aligned `AGENTS.md`, `CONTRIBUTING.md`, `docs/agent.md`, `docs/instructure.md` and added DEC-GIT-002. The existing skill name and path are preserved.
 - **Safety:** branch audit is read-only and records unique commits against both permanent branches, all remotes and worktrees. No branch, worktree, remote, tag, commit, push, merge or deploy was changed. Current legacy branches remain untouched for Delivery 2.
 - **Validation:** Python compilation and Skill policy unit tests are run and recorded in the completion report. Preflight is intentionally expected to block in the current transitional `integration/mvp-consolidation` worktree; it must not be used as Contributor-ready evidence.
+
+## 2026-12-15 — Local terminal login layout
+
+Implemented the owner-supplied login screenshot layout in the official React terminal, locally and pending review. Desktop browser checked at 800×480 with account navigation. Existing parity attestation is stale after these UI edits. Hub navigation is absent from the single-frontend architecture.
+
+- Local UI follow-up: the screenshot's retained open-delivery summary is hidden in terminal receiving setup, pending review.
+
+- Terminal receiving screenshot update is implemented locally for setup/capture/QR/transfer/completion layout, preserving the shared scale. Browser verified through transfer confirmation controls. Full completion was not executed. Open backend limitations for exact reference parity remain single-use tare/type selection, optional QC on transfer, and per-container transfer. A test SINGLE_USE container C-LOCAL-000011 was created during QR verification.
+
+- Owner-authorized receiving repair complete on LOCAL: DR-LOCAL-000001 and DR-LOCAL-000003 completed separately by product, empty DR-LOCAL-000002/000004 cancelled, 13 tasks stopped as FAILED, zero active tasks/open deliveries at verification. Total 179.820 kg and all 11 basket identities/products/periods/container assignments preserved. Database backup and isolated rehearsal retained. Site 578/578 and Cloud 12/12 tests passed on PostgreSQL 17 with zero skips. Client 33/34 due to the existing passwordless-login test mismatch. No physical transfer was recorded.

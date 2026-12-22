@@ -47,6 +47,7 @@ export function dtTehran(value: string | number | Date | undefined | null): stri
 }
 
 export const OPERATIONAL_ERROR_MESSAGES: Record<string, string> = {
+  DELIVERY_PRODUCT_MIXED: 'سبدهای این تحویل محصول یا دوره برداشت متفاوت دارند. ابتدا آن‌ها را در تحویل‌های جداگانه ثبت کنید.',
   PACKAGE_NOT_READY_TO_SHIP: 'کارتن آماده ارسال نیست',
   FRESH_SHIPPING_BOX_NOT_READY: 'جعبه Fresh آماده ارسال نیست',
   SHIPMENT_QC_APPROVAL_REQUIRED: 'QC قلم تأیید نشده است',
@@ -83,6 +84,8 @@ export const OPERATIONAL_ERROR_MESSAGES: Record<string, string> = {
   SORT_WEIGHT_INVALID: 'مجموع وزن خروجی‌ها از وزن ورودی بیشتر است.',
   CONTAINER_CAPACITY_EXCEEDED: 'وزن خروجی از ظرفیت سبد انتخاب‌شده بیشتر است.',
   EXCEPTION_DESTINATION_ZONE_INVALID: 'مقصد استثنا باید یکی از زون‌های موجود باشد؛ اول آن را در تب «زون‌ها» بسازید.',
+  EXCEPTION_DESTINATION_MISMATCH: 'این سبد نشان استثنا دارد و فقط در مقصد ثبت‌شده قابل اسکن است.',
+  DELIVERY_CONTAINER_DESTINATION_CONFLICT: 'سبدهای داخل یک ظرف مقصدهای استثنای متفاوت دارند.',
   SENDER_DECLARATION_ROWS_INVALID: 'دست‌کم یک گرید با وزن وارد کنید.',
   SENDER_DECLARATION_GRADE_DUPLICATE: 'هر گرید فقط یک بار می‌تواند ثبت شود.',
   SENDER_DECLARATION_ALREADY_USED: 'این ارسال قبلاً در دریافت استفاده شده است.',

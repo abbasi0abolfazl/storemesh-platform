@@ -77,15 +77,23 @@ export function TerminalLogin() {
 
 
   return (
-    <main className="grid w-full place-items-center bg-[#eef4f1] p-3" dir="rtl">
+    <main className="terminal-login flex min-h-0 flex-1 flex-col bg-[#eef4f1]" dir="rtl">
+      <header className="terminal-login-header flex shrink-0 items-center gap-2 bg-[#0f382f] px-2 text-white">
+        <span className="h-10 w-10 shrink-0"><TsMark className="h-full w-full" /></span>
+        <div>
+          <b className="block text-[15px]">ترمینال ایستگاهی TStock</b>
+          <span className="block text-[12px] text-[#a9c9bd]">{deviceId} · در انتظار ورود</span>
+        </div>
+      </header>
+      <div className="terminal-login-body">
       <div className="raspberry-login-card grid w-full max-w-[1040px] overflow-hidden rounded-3xl border border-[#cdded7] bg-white shadow-xl lg:grid-cols-[1fr_1.1fr]">
         <section className="raspberry-login-intro relative flex flex-col justify-between overflow-hidden bg-[#0f382f] p-7 text-white">
           <img
             src={warehouseScene}
             alt=""
-            className="pointer-events-none relative mx-auto block w-[68%] max-w-none object-contain"
+            className="terminal-login-scene pointer-events-none max-w-none object-contain"
           />
-          <div className="relative mt-auto pt-4">
+          <div className="terminal-login-brand relative mt-auto">
             <div dir="ltr" className="flex items-center justify-center gap-3">
               <span className="block h-[52px] w-12 shrink-0 drop-shadow-lg">
                 <TsMark className="h-full w-full" />
@@ -101,7 +109,7 @@ export function TerminalLogin() {
           </div>
         </section>
 
-        <section className="p-8">
+        <section className="terminal-login-controls">
           {!deviceId.trim() && (
             <label className="mb-4 block text-[14px] font-bold text-[#425b52]">
               کد دستگاه ثبت‌شده
@@ -126,12 +134,12 @@ export function TerminalLogin() {
           )}
 
           {mode === 'QR' ? (
-            <div className="space-y-3.5">
-              <div className="grid min-h-[168px] place-items-center rounded-2xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] p-5 text-center">
+            <div className="terminal-login-scan space-y-3.5">
+              <div className="terminal-login-scan-box grid min-h-[168px] place-items-center rounded-2xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] p-5 text-center">
                 <div>
                   <div className="text-[48px] leading-none text-[#176b50]">⌗</div>
                   <p className="mt-3 text-[17px] font-extrabold text-[#18302a]">کارت یا QR اپراتور را اسکن کنید</p>
-                  <p className="mt-1 text-[13px] leading-5 text-[#718079]">
+                  <p className="mx-auto mt-3 max-w-[360px] text-[13px] leading-6 text-[#718079]">
                     به‌محض اسکن، ورود به‌صورت خودکار انجام می‌شود؛ نیازی به وارد کردن چیزی نیست.
                   </p>
                 </div>
@@ -188,6 +196,7 @@ export function TerminalLogin() {
             </div>
           )}
         </section>
+      </div>
       </div>
     </main>
   );

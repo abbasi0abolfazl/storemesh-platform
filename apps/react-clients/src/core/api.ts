@@ -199,20 +199,20 @@ export function createSiteApi(
     },
 
     // Reference & Inventory
-    masterData: async (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes' | 'exceptionDestinations') =>
+    masterData: async (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'containerTypes' | 'singleUseTypes' | 'exceptionDestinations') =>
       ((await get<{ items?: any[] }>(`/api/master-data/${type}`)).items ?? []).filter((x: any) => x.status === 'ACTIVE' && !x.deleted),
-    allMasterData: async (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes' | 'exceptionDestinations') =>
+    allMasterData: async (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'containerTypes' | 'singleUseTypes' | 'exceptionDestinations') =>
       (await get<{ items?: any[] }>(`/api/master-data/${type}`)).items ?? [],
-    createMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes' | 'exceptionDestinations', payload: any) =>
+    createMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'containerTypes' | 'singleUseTypes' | 'exceptionDestinations', payload: any) =>
       post<any>(`/api/master-data/${type}`, payload),
-    updateMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes' | 'exceptionDestinations', id: string, payload: any) =>
+    updateMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'containerTypes' | 'singleUseTypes' | 'exceptionDestinations', id: string, payload: any) =>
       post<any>(`/api/master-data/${type}/${encodeURIComponent(id)}/update`, payload),
     harvestPeriods: async () => (await get<{ items?: any[] }>('/api/harvest-periods')).items ?? [],
     createHarvestPeriod: (payload: { code: string; label: string; startDate: string; endDate: string }) =>
       post<any>('/api/harvest-periods', payload),
     updateHarvestPeriod: (id: string, payload: any) =>
       post<any>(`/api/harvest-periods/${encodeURIComponent(id)}/update`, payload),
-    deleteMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'singleUseTypes' | 'exceptionDestinations', id: string) =>
+    deleteMasterData: (type: 'products' | 'suppliers' | 'grades' | 'sizes' | 'zones' | 'packageTypes' | 'containerTypes' | 'singleUseTypes' | 'exceptionDestinations', id: string) =>
       del<any>(`/api/master-data/${type}/${encodeURIComponent(id)}`),
     deleteHarvestPeriod: (id: string) => del<any>(`/api/harvest-periods/${encodeURIComponent(id)}`),
     devices: async () => (await get<{ items?: any[] }>('/api/devices')).items ?? [],

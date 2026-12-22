@@ -17,6 +17,27 @@ test('one delivery accepts repeated scanned baskets then creates one aggregate b
   assert.throws(()=>app.completeDelivery(delivery.id,{sessionId:session.id},'again'),e=>e.code==='DELIVERY_NOT_OPEN');
 });
 
+test('a receiving exception keeps its basket at the registered destination after final delivery movement',()=>{
+  const app=new StoreMesh({clock:()=> '2026-06-24T10:00:00.000Z'}),session=app.openSession('receiver','TEST-DEVICE');
+  const delivery=app.startDelivery({supplierCode:'S',sessionId:session.id},'exception-delivery');
+  const containers=[app.createContainer({capacityKg:20},'exception-c1'),app.createContainer({capacityKg:20},'exception-c2')];
+  const batches=containers.map((container,i)=>app.receive({deliveryId:delivery.id,sessionId:session.id,containerId:container.id,supplier:'S',product:'T',grade:'A',size:'L',weightKg:5+i},`exception-receive-${i}`));
+  app.applyExceptionalBatchOverride(batches[0].id,{actorId:'receiver',actorRoles:['ADMIN'],route:{targetZone:'SORTING'},reason:'test route'},'exception-route');
+  app.completeDelivery(delivery.id,{sessionId:session.id},'exception-complete');
+  app.moveDeliveryContainers(delivery.id,{sessionId:session.id,zone:'COLD_ROOM_DIRTY'},'exception-final-move');
+  assert.equal(containers[0].zone,'SORTING');
+  assert.equal(batches[0].zone,'SORTING');
+  assert.equal(containers[1].zone,'COLD_ROOM_DIRTY');
+  assert.equal(batches[1].zone,'COLD_ROOM_DIRTY');
+  assert.equal(batches[0].exceptionalOverrides.length,1);
+  const exceptionItem=app.inventory().find(item=>item.id===batches[0].id);
+  assert.equal(exceptionItem.deliveryId,delivery.id);
+  assert.equal(exceptionItem.exceptionalOverrides.at(-1).after.zone,'SORTING');
+  assert.throws(()=>app.containerForOperation('WASH',{sessionId:session.id,containerId:containers[0].id},[batches[0].id]),error=>error.code==='EXCEPTION_DESTINATION_MISMATCH');
+  assert.throws(()=>app.moveContainer(containers[0].id,'COLD_ROOM_DIRTY',session.id,'wrong-exception-zone'),error=>error.code==='EXCEPTION_DESTINATION_MISMATCH');
+  assert.equal(app.containerForOperation('SORT',{sessionId:session.id,containerId:containers[0].id},[batches[0].id]).id,containers[0].id);
+});
+
 test('receiving uses configured harvest period and ignores forged scalar code',()=>{const app=new StoreMesh({clock:()=> '2026-06-24T10:00:00.000Z'}),session=app.openSession('receiver','TEST-DEVICE'),container=app.createContainer({capacityKg:20},'container');app.state.harvestPeriods=[];const period=app.createHarvestPeriod({code:'REAL',label:'Configured',startDate:'2026-06-01',endDate:'2026-06-30'},'period'),batch=app.receive({sessionId:session.id,containerId:container.id,supplier:'S',product:'T',grade:'A',size:'L',weightKg:5,harvestPeriod:'FAKE-CLIENT'},'receive');assert.equal(batch.harvestPeriod,'REAL');assert.equal(batch.harvestPeriodId,period.id)});
 test('harvest period dates are editable but active ranges cannot overlap',()=>{const app=new StoreMesh();app.state.harvestPeriods=[];const first=app.createHarvestPeriod({code:'H1',label:'First',startDate:'2026-01-01',endDate:'2026-01-31'},'h1'),second=app.createHarvestPeriod({code:'H2',label:'Second',startDate:'2026-02-01',endDate:'2026-02-28'},'h2');const updated=app.updateHarvestPeriod(first.id,{label:'Updated',startDate:'2026-01-05',endDate:'2026-01-25'},'edit');assert.equal(updated.label,'Updated');assert.equal(updated.startDate,'2026-01-05');assert.throws(()=>app.updateHarvestPeriod(second.id,{startDate:'2026-01-20'},'overlap'),e=>e.code==='HARVEST_PERIOD_OVERLAP')});
 

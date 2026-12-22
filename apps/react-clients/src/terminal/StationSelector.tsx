@@ -1,5 +1,5 @@
 import React from 'react';
-import { isStationAllowedInTestMode, TERMINAL_STATIONS, type TerminalStationId } from './stations';
+import { TERMINAL_STATIONS, TEST_TERMINAL_STATIONS, type TerminalStationId } from './stations';
 
 import receivingIcon from './station-icons/receiving.png';
 import sortingEntryIcon from './station-icons/sorting-entry.png';
@@ -57,7 +57,7 @@ export function StationSelector({
               </button>
             )}
             {TERMINAL_STATIONS.map((station) => {
-              const locked = !isStationAllowedInTestMode(station.id);
+              const locked = !TEST_TERMINAL_STATIONS.includes(station.id);
               return (
               <button
                 key={station.id}

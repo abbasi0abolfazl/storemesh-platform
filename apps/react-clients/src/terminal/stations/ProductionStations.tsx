@@ -86,6 +86,11 @@ export function SortingEntryStation() {
       setNotice({ tone: 'error', text: `سبد یا بچ ${code} در موجودی قابل ورود به سورتینگ یافت نشد.` });
       return;
     }
+    const exceptionTarget = match.exceptionalOverrides?.findLast((item: any) => item.after?.zone && item.after.zone !== item.before?.zone)?.after.zone;
+    if (exceptionTarget && exceptionTarget !== 'SORTING') {
+      setNotice({ tone: 'error', text: `این سبد نشان استثنا دارد و فقط در مقصد ${zoneLabel(exceptionTarget)} قابل اسکن است.` });
+      return;
+    }
     if (stagedIds.includes(match.id)) {
       setNotice({ tone: 'warn', text: `سبد ${code} قبلاً به لیست اضافه شده است.` });
       return;

@@ -67,6 +67,36 @@ test('exceptional override can change origin, route/stage, and destination direc
   assert.ok(app.state.audit.some(x => x.type === 'EXCEPTIONAL_BATCH_OVERRIDE' && x.result === 'SUCCESS'));
 });
 
+test('receiving exception routes only the selected basket to the selected section', () => {
+  const { app, session, batch, container, supplierA } = setupSite();
+  const secondContainer = app.createContainer({ capacityKg: 30, zone: 'RECEIVING' }, key());
+  const second = app.receive({
+    sessionId: session.id,
+    containerId: secondContainer.id,
+    supplier: supplierA,
+    product: batch.product,
+    grade: batch.grade,
+    size: batch.size,
+    weightKg: 5,
+  }, key());
+  const secondZone = second.zone;
+
+  const result = app.applyExceptionalBatchOverride(batch.id, {
+    actorId: 'sup-1',
+    actorRoles: ['SUPERVISOR'],
+    route: { targetZone: 'WASHING' },
+    reason: 'سبد نیازمند بررسی',
+  }, key());
+
+  assert.equal(result.mode, 'APPLIED');
+  assert.equal(batch.zone, 'WASHING');
+  assert.equal(container.zone, 'WASHING');
+  assert.equal(second.zone, secondZone);
+  assert.equal(secondContainer.zone, secondZone);
+  assert.equal(batch.exceptionalOverrides.length, 1);
+  assert.equal(second.exceptionalOverrides?.length ?? 0, 0);
+});
+
 test('Admin EXCEPTIONAL_OVERRIDES policy controls reason requirement, roles, two-step approval, exception alert, and report visibility', async () => {
   const { app, auth, batch } = setupSite();
 

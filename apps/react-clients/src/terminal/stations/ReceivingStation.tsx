@@ -81,10 +81,13 @@ export function ReceivingStation({
   const [postConfirmReweigh, setPostConfirmReweigh] = useState(true);
   const [postConfirmManualKg, setPostConfirmManualKg] = useState('');
   const [overrideBasket, setOverrideBasket] = useState<any>(null);
-  const [overrideDest, setOverrideDest] = useState('WASHING');
-  const [exceptionOpen, setExceptionOpen] = useState(false);
-  const [exceptionMode, setExceptionMode] = useState<'batch' | 'single'>('batch');
+  const [overrideDest, setOverrideDest] = useState('');
+  const [exceptionScope, setExceptionScope] = useState<'single' | 'delivery'>('single');
   const [exceptionDestinations, setExceptionDestinations] = useState<Array<[string, string]>>([]);
+  const [exceptionReason, setExceptionReason] = useState('');
+  const [exceptionResult, setExceptionResult] = useState<{ count: number; destination: string; pending: boolean } | null>(null);
+  const [exceptionError, setExceptionError] = useState('');
+  const [exceptionReturnToList, setExceptionReturnToList] = useState(false);
   const [viewingDeliveryStep, setViewingDeliveryStep] = useState(false);
 
   // Touch-friendly terminal basket paged modal & single-use container creation
@@ -92,7 +95,7 @@ export function ReceivingStation({
   const [basketPage, setBasketPage] = useState(0);
   const [singleUseOpen, setSingleUseOpen] = useState(false);
   const [singleUseCapacityKg, setSingleUseCapacityKg] = useState(25);
-  const [singleUseType, setSingleUseType] = useState('');
+  const [singleUseType, setSingleUseType] = useState(() => readSingleUseTypes()[0] || '');
   const [singleUseTypeOptions, setSingleUseTypeOptions] = useState<string[]>(() => readSingleUseTypes());
   const [createdSingleUse, setCreatedSingleUse] = useState<any>(null);
 
@@ -192,16 +195,16 @@ export function ReceivingStation({
   }, [loadAll]);
 
   useEffect(() => {
-    if (!overrideBasket && !exceptionOpen) return;
+    if (!overrideBasket) return;
     api.masterData('exceptionDestinations').then((items: any[]) => {
-      const fa: Record<string, string> = { WASHING: 'شست‌وشو', SORTING: 'سورتینگ', COLD_ROOM_DIRTY: 'سردخانه', QUARANTINE: 'قرنطینه', DRY_WAREHOUSE: 'انبار خشک', PACKAGING: 'بسته‌بندی', WASTE: 'ضایعات' };
-      const options = items.filter((x: any) => x.status === 'ACTIVE').map((x: any) => [x.code, x.name === x.code && fa[x.code] ? fa[x.code] : x.name] as [string, string]);
-      if (options.length) {
-        setExceptionDestinations(options);
-        setOverrideDest((prev) => (options.some(([code]) => code === prev) ? prev : options[0][0]));
-      }
-    }).catch(() => undefined);
-  }, [overrideBasket, exceptionOpen, api]);
+      const options = items.filter((x: any) => x.status === 'ACTIVE').map((x: any) => [x.code, x.name || x.code] as [string, string]);
+      setExceptionDestinations(options);
+      setOverrideDest((prev) => options.some(([code]) => code === prev) ? prev : options[0]?.[0] || '');
+    }).catch(() => {
+      setExceptionDestinations([]);
+      setOverrideDest('');
+    });
+  }, [overrideBasket, api]);
 
 
   // Shortage notice shows once on entering receiving; leaving the setup
@@ -269,6 +272,13 @@ export function ReceivingStation({
     return inventory.filter((item) => item.deliveryId === currentShownDelivery.id || ids.has(item.id));
   }, [currentShownDelivery, inventory]);
 
+  const deliveryProduct = deliveryBaskets[0]?.product || '';
+  const mixedProducts = new Set(deliveryBaskets.map((basket) => basket.product)).size > 1;
+
+  useEffect(() => {
+    if (terminalMode && deliveryProduct && !editingBasketId) setProduct(deliveryProduct);
+  }, [terminalMode, deliveryProduct, editingBasketId]);
+
   useEffect(() => {
     if (!onRegisterStepBack) return;
     onRegisterStepBack(() => {
@@ -286,6 +296,9 @@ export function ReceivingStation({
       }
       if (overrideBasket) {
         setOverrideBasket(null);
+        setExceptionReason('');
+        if (exceptionReturnToList) setShowBasketList(true);
+        setExceptionReturnToList(false);
         return true;
       }
       if (editingExpected) {
@@ -323,6 +336,7 @@ export function ReceivingStation({
     showBasketList,
     postConfirmBasket,
     overrideBasket,
+    exceptionReturnToList,
     editingExpected,
     editingBasketId,
     completedDelivery,
@@ -556,6 +570,9 @@ export function ReceivingStation({
         setEditingBasketId('');
         scanner.clear(true);
       } else {
+        if (deliveryProduct && product !== deliveryProduct) {
+          throw new Error('برای ثبت محصول متفاوت، یک تحویل جداگانه شروع کنید.');
+        }
         if (!scannedCode && (!scanner.scanVerified || !scanner.value.trim())) {
           throw new Error('اسکن سخت‌افزاری QR سبد الزامی است');
         }
@@ -586,6 +603,7 @@ export function ReceivingStation({
           size,
         });
         scanner.clear(true);
+        if (terminalMode && deliveryBaskets.length + 1 >= expectedContainerCount) setStage('dispatch');
       }
       await loadAll();
     } catch (err) {
@@ -597,7 +615,7 @@ export function ReceivingStation({
 
   // Hardware scan registers the basket immediately, like the prototype.
   useEffect(() => {
-    if (!terminalMode || !activeDelivery || editingBasketId) return;
+    if (!terminalMode || !activeDelivery || editingBasketId || busy || singleUseOpen || showBasketList || stage !== 'capture' || viewingDeliveryStep) return;
     let buffer = '';
     let lastAt = 0;
     let startedAt = 0;
@@ -777,29 +795,37 @@ export function ReceivingStation({
 
   const handleExceptionalOverride = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targets = exceptionMode === 'batch' ? deliveryBaskets : overrideBasket ? [overrideBasket] : [];
-    if (!targets.length) return;
+    if (!overrideBasket || !overrideDest) return;
     setBusy(true);
     setNotice(null);
+    setExceptionError('');
+    let appliedCount = 0;
     try {
       const sid = await ensureSession(undefined, 'RECEIVING');
-      for (const targetBasket of targets) await api.applyExceptionalBatchOverride(targetBasket.id, {
-        sessionId: sid,
-        // Backend moves the basket only via route.targetZone; a top-level
-        // targetStatus is ignored and destination alone leaves zone unchanged.
-        route: {
-          targetZone: overrideDest,
-          ...(overrideDest === 'QUARANTINE' ? { targetStatus: 'QUARANTINED' } : {}),
-          ...(overrideDest === 'PACKAGING' ? { targetStatus: 'READY_FOR_PACKAGING' } : {}),
-        },
-        destination: overrideDest,
-        reason: `انتقال استثنایی به ${overrideDest}`,
-      });
-      setOverrideBasket(null);
-      setExceptionOpen(false);
+      const selectedLabel = exceptionDestinations.find(([code]) => code === overrideDest)?.[1] || overrideDest;
+      const reason = `استثنا به ${selectedLabel}${exceptionReason.trim() ? `: ${exceptionReason.trim()}` : ''}`;
+      const targets = exceptionScope === 'delivery'
+        ? deliveryBaskets.filter((basket: any) => basket.status !== 'CANCELLED')
+        : [overrideBasket];
+      let pendingApproval = false;
+      for (const basket of targets) {
+        const result = await api.applyExceptionalBatchOverride(basket.id, {
+          sessionId: sid,
+          route: {
+            targetZone: overrideDest,
+            ...(overrideDest === 'QUARANTINE' ? { targetStatus: 'QUARANTINED' } : {}),
+            ...(overrideDest === 'PACKAGING' ? { targetStatus: 'READY_FOR_PACKAGING' } : {}),
+          },
+          reason,
+        });
+        pendingApproval ||= result?.mode === 'PENDING_APPROVAL';
+        appliedCount++;
+      }
       await loadAll();
+      setExceptionResult({ count: appliedCount, destination: selectedLabel, pending: pendingApproval });
     } catch (err) {
-      setNotice({ tone: 'error', text: translateOperationalError(err) });
+      await loadAll().catch(() => {});
+      setExceptionError(`${appliedCount ? `${faKg(appliedCount)} سبد ثبت شد؛ بقیه ثبت نشدند. ` : ''}${translateOperationalError(err)}`);
     } finally {
       setBusy(false);
     }
@@ -836,7 +862,7 @@ export function ReceivingStation({
   }
 
   return (
-    <div className={terminalMode ? 'mx-auto max-w-[1280px] space-y-2 p-2' : 'mx-auto max-w-[1280px] space-y-4 p-4'} dir="rtl">
+    <div className={terminalMode ? 'terminal-receiving mx-auto max-w-[1280px] space-y-4 p-4' : 'mx-auto max-w-[1280px] space-y-4 p-4'} dir="rtl">
       {notice && <NoticeBanner key={notice.id} tone={notice.tone}>{notice.text}</NoticeBanner>}
 
       {shortageAlerts.length > 0 && stage === 'setup' && !shortageSeen && (
@@ -847,7 +873,7 @@ export function ReceivingStation({
       )}
 
       {completedDelivery && (stage === 'done' || completedDelivery.coldStorageMovedAt) ? (
-        <Card className={terminalMode ? 'p-3' : 'p-6'}>
+        <Card className={terminalMode ? 'terminal-receiving-done p-4' : 'p-6'}>
           <div className={terminalMode ? 'flex items-center justify-center gap-3' : 'text-center'}>
             <div className={`${terminalMode ? 'h-12 w-11 text-[24px]' : 'mx-auto mb-3 h-[60px] w-14 text-[30px]'} flex shrink-0 items-center justify-center rounded-full bg-[#176b50] text-white`}>
               ✓
@@ -864,6 +890,27 @@ export function ReceivingStation({
             </div>
           </div>
 
+          {terminalMode ? (
+            <div className="my-4 grid grid-cols-3 gap-2 text-[12px]">
+              {[
+                ['تعداد ظروف', faKg(deliveryBaskets.length)],
+                ['روش انتقال', 'کل بچ یکجا'],
+                ['موقعیت فعلی', zones.find((z) => z.code === (completedDelivery.coldStorageZone || coldDestination))?.name || completedDelivery.coldStorageZone || coldDestination],
+                ['تأمین‌کننده', completedDelivery.supplierName || completedDelivery.supplierCode],
+                ['زمان ثبت', dtTehran(completedDelivery.completedAt || completedDelivery.startedAt)],
+                ['محصول', [...new Set(deliveryBaskets.map((b) => [b.product, b.grade, b.size].filter(Boolean).join(' · ')))].join('، ') || '—'],
+                ['کنترل کیفیت', [...new Set(deliveryBaskets.map((b) => b.qcStatus).filter(Boolean))].map(statusLabel).join('، ') || '—'],
+                ['مجموع ناخالص (kg)', deliveryBaskets.every((b) => b.grossWeightKg != null) ? faKg(deliveryBaskets.reduce((sum, b) => sum + Number(b.grossWeightKg), 0)) : '—'],
+                ['مجموع خالص (kg)', faKg(deliveryBaskets.reduce((sum, b) => sum + Number(b.weightKg || 0), 0))],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-xl bg-[#f1f6f3] px-3 py-2.5 text-center">
+                  <span className="text-[#718079]">{label}: </span>
+                  <b className="text-[#18302a]">{value}</b>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <>
           <div className={`grid grid-cols-3 gap-2 ${terminalMode ? 'my-3' : 'my-5'}`}>
             <div className="rounded-xl bg-[#f1f6f3] p-2.5 text-center">
               <small className="block text-[12px] text-[#718079]">تعداد ظروف</small>
@@ -888,14 +935,18 @@ export function ReceivingStation({
             <div><small className="text-[#718079]">زمان ثبت: </small><b>{dtTehran(completedDelivery.completedAt || completedDelivery.startedAt)}</b></div>
           </div>
 
+            </>
+          )}
+
           {deliveryBaskets.length > 0 && (
             <div className="mb-4 flex flex-wrap items-center gap-1.5 text-right">
               <span className="py-1 text-[13px] font-bold text-[#718079]">سبدها:</span>
               {deliveryBaskets.map((b) => {
                 const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || b.code;
                 return (
-                  <span key={b.id} className="rounded-full bg-[#eef5f1] px-2.5 py-1 text-[12px]">
-                    <b className="font-mono">{containerCode}</b> · {faKg(b.weightKg)} kg
+                  <span key={b.id} className={`rounded-full px-2.5 py-1 text-[12px] ${b.exceptionalOverrides?.length ? 'bg-[#fff3d6] text-[#8a5d0c]' : 'bg-[#eef5f1]'}`}>
+                    <b className="font-mono">{containerCode}{b.exceptionalOverrides?.length ? ' 🔸' : ''}</b> · {faKg(b.weightKg)} kg
+                    {b.exceptionalOverrides?.length ? ` · استثنا: ${zones.find((zone) => zone.code === b.exceptionalOverrides.at(-1)?.after?.zone)?.name || b.exceptionalOverrides.at(-1)?.after?.zone || 'مقصد ثبت‌شده'}` : ''}
                   </span>
                 );
               })}
@@ -926,7 +977,7 @@ export function ReceivingStation({
           </div>
         </Card>
       ) : stage === 'dispatch' && (activeDelivery || completedDelivery) ? (
-        <Card className={terminalMode ? 'p-4' : 'p-5'}>
+        <Card className={terminalMode ? 'terminal-receiving-dispatch p-4' : 'p-5'}>
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="text-[18px] font-extrabold text-[#18302a]">۴. محل فیزیکی و تحویل محموله</h3>
@@ -971,6 +1022,11 @@ export function ReceivingStation({
             </button>
           </div>
 
+          {mixedProducts && (
+            <NoticeBanner tone="error">
+              این تحویل شامل چند محصول است. سبدها باید در تحویل‌های جداگانه ثبت شوند.
+            </NoticeBanner>
+          )}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
             <label
               className={`flex h-12 cursor-pointer items-center gap-2 rounded-lg border-2 px-4 text-[14px] ${
@@ -999,23 +1055,24 @@ export function ReceivingStation({
               >
                 بازگشت
               </button>
-              <ActionButton disabled={busy || !coldDestination || !coldRoomOn} onClick={handleCompleteAndMoveToCold}>
+              <ActionButton disabled={busy || mixedProducts || !coldDestination || !coldRoomOn} onClick={handleCompleteAndMoveToCold}>
                 {busy ? 'در حال انتقال...' : 'انتقال و تکمیل کل بچ'}
               </ActionButton>
             </div>
           </div>
 
           {completedDelivery && deliveryBaskets.length > 0 && (
-            <div className="mt-4 space-y-2 border-t border-[#edf2ef] pt-3">
+            <div className="terminal-receiving-dispatch-baskets mt-4 space-y-2 border-t border-[#edf2ef] pt-3">
               <h4 className="text-[14px] font-extrabold text-[#17342d]">سبدهای این تحویل ({faKg(deliveryBaskets.length)})</h4>
               {deliveryBaskets.map((b) => {
                 const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || '—';
                 return (
                   <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] px-3 py-2 text-[13px]">
                     <div>
-                      <b className="font-mono text-[#17342d]">{b.rootBatchCode || b.code}</b>
+                      <b className="font-mono text-[#17342d]">{b.rootBatchCode || b.code}{b.exceptionalOverrides?.length ? <span aria-label="استثنا" title="استثنا" className="mr-1">🔸</span> : null}</b>
                       <span className="mx-2 text-[#718079]">ظرف: {containerCode}</span>
                       <StatusBadge text={statusLabel(b.status)} tone={b.status === 'CANCELLED' ? 'bad' : 'good'} />
+                      {b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[11px] font-bold text-[#8a5d0c]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}
                     </div>
                     <div className="flex items-center gap-2">
                       <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
@@ -1037,7 +1094,7 @@ export function ReceivingStation({
                       {completedDelivery && (
                         <button
                           type="button"
-                          onClick={() => { setOverrideDest('WASHING'); setExceptionMode('single'); setOverrideBasket(b); }}
+                          onClick={() => { setExceptionReturnToList(false); setExceptionReason(''); setExceptionScope('single'); setOverrideBasket(b); }}
                           className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-0.5 text-[12px] font-bold text-[#8a5d0c]"
                         >
                           تصمیم استثنایی
@@ -1127,9 +1184,10 @@ export function ReceivingStation({
 
         </div>
       ) : (
-        <div className={terminalMode ? 'space-y-2' : 'grid gap-4 lg:grid-cols-[1.05fr_1fr]'}>
-          <Card className={terminalMode ? 'p-3' : 'p-5'}>
-            <form onSubmit={handleReceiveOrUpdateBasket} className="mt-4 space-y-3">
+        <div className={terminalMode ? 'terminal-receiving-capture space-y-4' : 'grid gap-4 lg:grid-cols-[1.05fr_1fr]'}>
+          <Card className={terminalMode ? 'terminal-receiving-capture-shell' : 'p-5'}>
+            <form onSubmit={handleReceiveOrUpdateBasket} className={terminalMode ? "space-y-4" : "mt-4 space-y-3"}>
+              <div className={terminalMode ? "terminal-receiving-scan-card" : "space-y-3"}>
               <div className="relative flex items-center justify-center">
                 <span className="absolute left-0 rounded-full bg-[#dff3e9] px-2.5 py-1 text-[13px] font-bold text-[#176b50]">
                   {faKg(deliveryBaskets.length + 1)}{expectedContainerCount > 0 ? ` / ${faKg(expectedContainerCount)}` : ''}
@@ -1139,11 +1197,12 @@ export function ReceivingStation({
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className={terminalMode ? "terminal-receiving-dimensions grid grid-cols-3 gap-2" : "grid grid-cols-3 gap-2"}>
                 <label className="text-[13px] font-bold text-[#425b52]">
                   محصول
                   <select
                     value={product}
+                    disabled={terminalMode && Boolean(deliveryProduct) && !editingBasketId}
                     onChange={(e) => setProduct(e.target.value)}
                     className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
                   >
@@ -1153,7 +1212,7 @@ export function ReceivingStation({
                   </select>
                 </label>
                 <label className="text-[13px] font-bold text-[#425b52]">
-                  گرید
+                  {terminalMode ? 'گرید اولیه' : 'گرید'}
                   <select
                     value={grade}
                     onChange={(e) => setGrade(e.target.value)}
@@ -1165,7 +1224,7 @@ export function ReceivingStation({
                   </select>
                 </label>
                 <label className="text-[13px] font-bold text-[#425b52]">
-                  اندازه
+                  {terminalMode ? 'اندازه اولیه' : 'اندازه'}
                   <select
                     value={size}
                     onChange={(e) => setSize(e.target.value)}
@@ -1178,6 +1237,7 @@ export function ReceivingStation({
                 </label>
               </div>
 
+              </div>
               <div className="terminal-receiving-capture-actions flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
@@ -1220,7 +1280,7 @@ export function ReceivingStation({
                     مشاهده لیست و اصلاح ({faKg(deliveryBaskets.length)})
                   </button>
                 )}
-                <div className="min-w-[180px] flex-1">
+                <div className={terminalMode ? "terminal-receiving-submit" : "min-w-[180px] flex-1"}>
                   {terminalMode && !editingBasketId ? (
                     <ActionButton
                       type="button"
@@ -1302,9 +1362,10 @@ export function ReceivingStation({
                     <div key={b.id} className="rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <b className="font-mono text-[15px] text-[#17342d]">{b.rootBatchCode || b.code}</b>
+                          <b className="font-mono text-[15px] text-[#17342d]">{b.rootBatchCode || b.code}{b.exceptionalOverrides?.length ? <span aria-label="استثنا" title="استثنا" className="mr-1">🔸</span> : null}</b>
                           <span className="mx-2 text-[13px] text-[#718079]">ظرف: {containerCode}</span>
                           <StatusBadge text={statusLabel(b.status)} tone={b.status === 'CANCELLED' ? 'bad' : 'good'} />
+                          {b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[11px] font-bold text-[#8a5d0c]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}
                         </div>
                         <b className="font-mono text-[16px] text-[#176b50]">{faKg(b.weightKg)} kg</b>
                       </div>
@@ -1323,7 +1384,7 @@ export function ReceivingStation({
                           >
                             ویرایش
                           </button>
-                          {receivingPolicy.canPostEdit && (
+                          {completedDelivery && (
                             <button
                               type="button"
                               onClick={() => {
@@ -1335,12 +1396,12 @@ export function ReceivingStation({
                               }}
                               className="rounded border border-[#cbd8d2] bg-white px-2 py-1 text-[13px] font-bold text-[#176b50]"
                             >
-                              ویرایش پس از تأیید
+                              اصلاح
                             </button>
                           )}
                           <button
                             type="button"
-                            onClick={() => { setOverrideDest('WASHING'); setExceptionMode('single'); setOverrideBasket(b); }}
+                            onClick={() => { setExceptionReturnToList(false); setExceptionReason(''); setExceptionScope('single'); setOverrideBasket(b); }}
                             className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-1 text-[13px] font-bold text-[#8a5d0c]"
                           >
                             تصمیم استثنایی
@@ -1415,45 +1476,47 @@ export function ReceivingStation({
       </ModalDialog>
 
       <ModalDialog
-        open={exceptionOpen || Boolean(overrideBasket)}
-        title="استثنا"
-        onClose={() => { setExceptionOpen(false); setOverrideBasket(null); }}
+        open={Boolean(overrideBasket)}
+        title={exceptionResult ? 'نتیجهٔ ثبت استثنا' : 'ثبت نشان استثنا'}
+        onClose={() => { setOverrideBasket(null); setExceptionReason(''); setExceptionResult(null); setExceptionError(''); if (exceptionReturnToList) setShowBasketList(true); setExceptionReturnToList(false); }}
       >
-        <form onSubmit={handleExceptionalOverride} className="space-y-4">
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setExceptionMode('batch')} className={`h-12 rounded-xl border-2 text-[15px] font-bold ${exceptionMode === 'batch' ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-white text-[#5c726b]'}`}>کل بچ</button>
-            <button type="button" onClick={() => { setExceptionMode('single'); if (!overrideBasket && deliveryBaskets[0]) setOverrideBasket(deliveryBaskets[0]); }} className={`h-12 rounded-xl border-2 text-[15px] font-bold ${exceptionMode === 'single' ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-white text-[#5c726b]'}`}>تک‌تک</button>
+        {exceptionResult ? (
+          <div className="space-y-4 text-center">
+            <div className={`rounded-xl border p-5 ${exceptionResult.pending ? 'border-[#ead995] bg-[#fff8e3]' : 'border-[#b9dfca] bg-[#eaf6f0]'}`}>
+              <div className="text-4xl" aria-hidden="true">{exceptionResult.pending ? '◷' : '✓'}</div>
+              <b className="mt-2 block text-[19px] text-[#17342d]">{exceptionResult.pending ? 'درخواست استثنا ثبت شد و منتظر تأیید است' : 'استثنا با موفقیت ثبت شد 🔸'}</b>
+              <p className="mt-2 text-[14px] text-[#425b52]">{faKg(exceptionResult.count)} سبد · مقصد: {exceptionResult.destination}</p>
+              <p className="mt-1 text-[13px] text-[#5c726b]">{exceptionResult.pending ? 'نشان 🔸 پس از تأیید روی سبدها ظاهر می‌شود.' : 'نشان 🔸 کنار کد سبدهای استثناگرفته دیده می‌شود.'}</p>
+            </div>
+            <ActionButton type="button" fullWidth onClick={() => { setOverrideBasket(null); setExceptionResult(null); setExceptionReason(''); if (exceptionReturnToList) setShowBasketList(true); setExceptionReturnToList(false); }}>مشاهدهٔ سبدها</ActionButton>
           </div>
-          {exceptionMode === 'single' && (
-            <label className="block text-[14px] font-bold text-[#425b52]">
-              سبد
-              <select value={overrideBasket?.id || ''} onChange={(e) => setOverrideBasket(deliveryBaskets.find((b) => b.id === e.target.value) || null)} className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 text-[14px]">
-                {deliveryBaskets.map((b) => {
-                  const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || b.code;
-                  return <option key={b.id} value={b.id}>{containerCode} · {faKg(b.weightKg)} kg</option>;
-                })}
-              </select>
-            </label>
-          )}
+        ) : (
+        <form onSubmit={handleExceptionalOverride} className="space-y-4">
+          {exceptionError && <NoticeBanner tone="error">{exceptionError}</NoticeBanner>}
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setExceptionScope('delivery')} className={`h-12 rounded-xl border-2 font-bold ${exceptionScope === 'delivery' ? 'border-[#176b50] bg-[#eaf6f0]' : 'border-[#cbd9d3] bg-white'}`}>کل بچ</button>
+            <button type="button" onClick={() => setExceptionScope('single')} className={`h-12 rounded-xl border-2 font-bold ${exceptionScope === 'single' ? 'border-[#176b50] bg-[#eaf6f0]' : 'border-[#cbd9d3] bg-white'}`}>تک‌تک سبدها</button>
+          </div>
+          <p className="text-[14px] text-[#425b52]">{exceptionScope === 'delivery' ? 'همهٔ سبدهای این تحویل به مقصد انتخاب‌شده می‌روند و نشان استثنا می‌گیرند.' : 'فقط همین سبد به مقصد انتخاب‌شده می‌رود و نشان استثنا می‌گیرد.'}</p>
           <div>
-            <b className="mb-2 block text-[14px] text-[#425b52]">{exceptionMode === 'batch' ? 'کل بچ کجا برود؟' : 'این سبد کجا برود؟'}</b>
+            <b className="mb-2 block text-[14px] text-[#425b52]">بخش استثنا</b>
             <div className="flex flex-wrap gap-2">
               {exceptionDestinations.map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setOverrideDest(value)}
-                  className={`h-12 rounded-xl border px-4 text-[15px] font-bold ${overrideDest === value ? 'border-[#176b50] bg-[#176b50] text-white' : 'border-[#cbd9d3] bg-white text-[#425b52]'}`}
-                >
+                <button key={value} type="button" onClick={() => setOverrideDest(value)} className={`h-12 rounded-xl border px-4 text-[15px] font-bold ${overrideDest === value ? 'border-[#176b50] bg-[#176b50] text-white' : 'border-[#cbd9d3] bg-white text-[#425b52]'}`}>
                   {label}
                 </button>
               ))}
             </div>
           </div>
-          <ActionButton type="submit" disabled={busy} fullWidth>
+          <label className="block text-[14px] font-bold text-[#425b52]">
+            دلیل استثنا
+            <input value={exceptionReason} onChange={(e) => setExceptionReason(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 text-[14px]" />
+          </label>
+          <ActionButton type="submit" disabled={busy || !overrideDest} fullWidth>
             ثبت استثنا
           </ActionButton>
         </form>
+        )}
       </ModalDialog>
 
       <PagedModal
@@ -1468,9 +1531,6 @@ export function ReceivingStation({
         headerCols={['#', 'کد سبد', 'محصول / گرید', 'وزن خالص', 'عملیات']}
         gridTemplate=".35fr 1.1fr 1.2fr .8fr 1.55fr"
       >
-        <div className="flex justify-end px-4 py-2">
-          <button type="button" disabled={deliveryBaskets.length === 0} onClick={() => { setExceptionMode('batch'); setOverrideDest('WASHING'); setShowBasketList(false); setExceptionOpen(true); }} className="h-11 rounded-lg border border-[#e6d1a5] bg-[#fffaf0] px-4 text-[13px] font-bold text-[#8a5d0c] disabled:opacity-40">استثنا</button>
-        </div>
         {deliveryBaskets.slice(basketPage * 4, (basketPage + 1) * 4).map((b, idx) => {
           const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || '—';
           return (
@@ -1480,8 +1540,8 @@ export function ReceivingStation({
               style={{ gridTemplateColumns: '.35fr 1.1fr 1.2fr .8fr 1.55fr' }}
             >
               <span>{basketPage * 4 + idx + 1}</span>
-              <b className="font-mono">{containerCode}</b>
-              <span>{b.product} · {b.grade} · {b.size}{(b.exceptionalOverrides?.length || (b.zone && b.zone !== 'RECEIVING')) ? <span title={`استثنا: ${b.zone || ''}`} className="mr-1 rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[11px] font-bold text-[#8a5d0c]">⚠ {b.zone}</span> : null}</span>
+              <b className="font-mono">{containerCode}{b.exceptionalOverrides?.length ? <span aria-label="استثنا" title="استثنا" className="mr-1">🔸</span> : null}</b>
+              <span>{b.product} · {b.grade} · {b.size}{b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[11px] font-bold text-[#8a5d0c]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}</span>
               <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
               <div className="flex flex-wrap gap-1">
                 {!completedDelivery && (
@@ -1518,9 +1578,9 @@ export function ReceivingStation({
                 <button
                   type="button"
                   onClick={() => {
-                    setOverrideDest('WASHING');
-                    setExceptionMode('single');
-                    setOverrideBasket(b);
+                    setExceptionReturnToList(true);
+                    setExceptionReason('');
+                    setExceptionScope('single'); setOverrideBasket(b);
                     setShowBasketList(false);
                   }}
                   className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 text-[12px] font-bold text-[#8a5d0c]"
@@ -1547,24 +1607,27 @@ export function ReceivingStation({
           setSingleUseOpen(false);
           setCreatedSingleUse(null);
         }}
-        maxWidthClass={createdSingleUse ? 'max-w-[580px]' : 'max-w-[440px]'}
+        maxWidthClass="max-w-[440px]"
       >
         {!createdSingleUse ? (
           <div className="space-y-3">
-            <label className="block text-[14px] font-bold text-[#425b52]">
+            <div className="block text-[14px] font-bold text-[#425b52]">
               نوع ظرف یک‌بارمصرف
-              <select
-                value={singleUseType}
-                onChange={(e) => setSingleUseType(e.target.value)}
-                className="mt-1.5 h-12 w-full rounded-lg border border-[#d9e3de] bg-white px-3 text-[14px]"
+              <button
+                type="button"
+                aria-label="تغییر نوع ظرف یک‌بارمصرف"
+                disabled={singleUseTypeOptions.length < 2}
+                onClick={() => setSingleUseType((current) => {
+                  const index = singleUseTypeOptions.indexOf(current);
+                  return singleUseTypeOptions[(index + 1) % singleUseTypeOptions.length];
+                })}
+                className="mt-1.5 flex h-12 w-full items-center rounded-lg border border-[#d9e3de] bg-white px-3 text-right text-[14px] text-[#18302a] disabled:cursor-default"
               >
-                {singleUseTypeOptions.map((t) => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
-              </select>
-            </label>
+                {singleUseType || singleUseTypeOptions[0] || 'نوعی ثبت نشده است'}
+              </button>
+            </div>
             <label className="block text-[14px] font-bold text-[#425b52]">
-              ظرفیت مجاز ظرف یک‌بارمصرف (kg)
+              ظرفیت مجاز (kg)
               <div className="mt-1.5 grid h-12 grid-cols-[48px_1fr_48px] overflow-hidden rounded-lg border border-[#d9e3de] bg-white">
                 <button
                   type="button"
@@ -1589,18 +1652,18 @@ export function ReceivingStation({
               برای ظرف یک‌بارمصرف در سرور شناسه یکتا ساخته می‌شود و QR آن برای چاپ و اسکن آماده می‌گردد.
             </div>
             <ActionButton fullWidth disabled={busy} onClick={handleCreateSingleUse}>
-              {busy ? 'در حال ثبت...' : 'ایجاد ظرف یک‌بارمصرف و QR'}
+              {busy ? 'در حال ثبت...' : 'ایجاد شناسه و چاپ QR'}
             </ActionButton>
           </div>
         ) : (
-          <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[auto_1fr]">
-            <div className="mx-auto w-fit rounded-xl border border-[#b9ddce] bg-[#edf8f3] p-2.5">
+          <div className="receiving-single-use-result space-y-4">
+            <div className="rounded-t-xl border border-b-0 border-[#b9ddce] bg-[#edf8f3] pt-3 flex justify-center">
               <div className="border-4 border-[#18302a] bg-white p-1.5">
                 <QrCodeImage value={createdSingleUse.code} size={112} />
               </div>
             </div>
             <div className="flex flex-col justify-between gap-3">
-              <div className="rounded-xl border border-[#b9ddce] bg-[#edf8f3] p-3 text-center sm:text-right">
+              <div className="-mt-4 rounded-b-xl border border-t-0 border-[#b9ddce] bg-[#edf8f3] p-3 text-center">
                 <small className="block text-[13px] text-[#4d6b60]">شناسه ظرف در سرور ثبت شد</small>
                 <b className="my-1 block font-mono text-[22px] text-[#133a31]" dir="ltr">
                   {createdSingleUse.code}

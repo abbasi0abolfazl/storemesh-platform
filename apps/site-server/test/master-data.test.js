@@ -4,3 +4,38 @@ const add=(app,type,code)=>app.createReference(type,{code,name:code},key(type));
 test('strict master data rejects uncatalogued and inactive operational codes',()=>{const app=new StoreMesh({seedDemoReferences:false});for(const[type,code]of[['zones','RECEIVING'],['products','TRUFFLE'],['suppliers','SUP-1'],['grades','A'],['sizes','L'],['packageTypes','CARTON']])add(app,type,code);app.createHarvestPeriod({code:'H',label:'Harvest',startDate:'2000-01-01',endDate:'2099-12-31'},key('period'));app.registerDevice({code:'DEVICE-01',type:'TERMINAL'},key('device'));const session=app.openSession('operator','DEVICE-01'),container=app.createContainer({capacityKg:10},key('container'));assert.throws(()=>app.receive({sessionId:session.id,containerId:container.id,supplier:'SUP-1',product:'TRUFLE',grade:'A',size:'L',weightKg:1},key('typo')),e=>e.code==='MASTER_DATA_REFERENCE_INVALID'&&e.status===400);const batch=app.receive({sessionId:session.id,containerId:container.id,supplier:'SUP-1',product:'TRUFFLE',grade:'A',size:'L',weightKg:1},key('valid'));assert.equal(batch.productId,app.reference('products','TRUFFLE').id);const zone=app.reference('zones','RECEIVING');app.updateReference('zones',zone.id,{status:'INACTIVE'},key('retire'));assert.throws(()=>app.createContainer({capacityKg:5},key('blocked')),e=>e.code==='MASTER_DATA_REFERENCE_INVALID')});
 test('master-data codes are unique and immutable while names/status are managed',()=>{const app=new StoreMesh({seedDemoReferences:false}),item=add(app,'products','P-1');assert.throws(()=>add(app,'products','P-1'),e=>e.code==='MASTER_DATA_CODE_DUPLICATE');const updated=app.updateReference('products',item.id,{name:'Premium product',status:'INACTIVE'},key('update'));assert.equal(updated.name,'Premium product');assert.equal(updated.status,'INACTIVE')});
 test('master-data update rejects a blank name without mutating the stored item',()=>{const app=new StoreMesh({seedDemoReferences:false}),item=add(app,'products','P-2');assert.throws(()=>app.updateReference('products',item.id,{name:'   '},key('blank-name')),e=>e.code==='MASTER_DATA_FIELDS_INVALID'&&e.status===400);assert.equal(item.name,'P-2')});
+test('container creation follows the active container-type catalog',()=>{
+  const app=new StoreMesh({seedDemoReferences:false});
+  add(app,'zones','RECEIVING');
+  const basket=app.reference('containerTypes','BASKET');
+  app.updateReference('containerTypes',basket.id,{name:'سبد پلاستیکی',status:'INACTIVE'},key('disable-basket'));
+  assert.throws(()=>app.createContainer({type:'BASKET',capacityKg:25},key('blocked-basket')),error=>error.code==='MASTER_DATA_REFERENCE_INVALID');
+  app.updateReference('containerTypes',basket.id,{status:'ACTIVE'},key('enable-basket'));
+  assert.equal(app.createContainer({type:'BASKET',capacityKg:25},key('new-basket')).type,'BASKET');
+  assert.throws(()=>add(app,'containerTypes','UNSUPPORTED'),error=>error.code==='CONTAINER_TYPE_INVALID');
+});
+test('deleted container type can be restored with the same code',()=>{
+  const app=new StoreMesh({seedDemoReferences:false});
+  add(app,'zones','RECEIVING');
+  const basket=app.reference('containerTypes','BASKET');
+  app.deleteReference('containerTypes',basket.id,key('delete-basket'));
+  assert.throws(()=>app.createContainer({type:'BASKET',capacityKg:25},key('blocked-deleted-basket')),error=>error.code==='MASTER_DATA_REFERENCE_INVALID');
+  const restored=app.createReference('containerTypes',{code:'BASKET',name:'سبد نو'},key('restore-basket'));
+  assert.equal(restored.id,basket.id);
+  assert.equal(restored.name,'سبد نو');
+  assert.equal(restored.status,'ACTIVE');
+  assert.equal(restored.deleted,false);
+  assert.equal(app.createContainer({type:'BASKET',capacityKg:25},key('restored-basket')).type,'BASKET');
+});
+test('a custom basket model creates an operational basket and keeps its model code',()=>{
+  const app=new StoreMesh({seedDemoReferences:false});
+  add(app,'zones','RECEIVING');
+  const model=app.createReference('containerTypes',{code:'BASKET_LARGE',name:'سبد بزرگ'},key('basket-model'));
+  assert.equal(model.code,'BASKET_LARGE');
+  const basket=app.createContainer({type:model.code,capacityKg:30,tareWeightKg:1},key('model-basket'));
+  assert.equal(basket.type,'BASKET');
+  assert.equal(basket.modelCode,model.code);
+  app.updateReference('containerTypes',model.id,{status:'INACTIVE'},key('disable-model'));
+  assert.throws(()=>app.createContainer({type:model.code,capacityKg:30},key('inactive-model')),error=>error.code==='MASTER_DATA_REFERENCE_INVALID');
+  assert.throws(()=>add(app,'containerTypes','UNSUPPORTED'),error=>error.code==='CONTAINER_TYPE_INVALID');
+});

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { apiRequest, newIdempotencyKey, resolveApiBase } from '../core/api';
 import { TsMark } from '../shared/BrandMark';
 import { TrashIcon } from '../shared/UIPrimitives';
-import warehouseImg from './warehouse.png';
+import warehouseImg from './warehouse-vector.svg';
 
 interface OptionItem { code: string; name: string; productCodes?: string[] }
 
@@ -119,26 +119,26 @@ export function SenderApp() {
   };
 
   return (
-    <main className="mx-auto flex min-h-[100dvh] w-full max-w-[480px] flex-col justify-center px-3 py-5" dir="rtl">
-      <header className="mb-4 overflow-hidden rounded-2xl bg-[#0f382f] text-white">
-        <img src={warehouseImg} alt="" className="block h-56 w-full object-cover object-top" />
-        <div className="flex items-center gap-3 p-4 pt-2">
-          <div className="h-14 w-14 shrink-0"><TsMark className="h-full w-full" /></div>
-          <div className="flex-1">
-            <h1 className="text-[20px] font-extrabold">ثبت ارسال بار</h1>
-            <p className="text-[13px] text-[#c6a45c]">TStock · ULTRUFFLE WAREHOUSE</p>
+    <main className="mx-auto min-h-[100dvh] w-full max-w-[716px] bg-[#f2f7f5] px-5 pb-16 pt-8 sm:pt-20" dir="rtl">
+      <header className="relative mb-7 h-[300px] overflow-hidden rounded-[26px] bg-[#0f382f] text-white sm:h-[462px]">
+        <img src={warehouseImg} alt="" className="absolute right-0 top-0 h-auto w-[62%] sm:w-[55%]" />
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 sm:p-7">
+          <div className="h-14 w-14 shrink-0 sm:h-[104px] sm:w-[104px]"><TsMark className="h-full w-full" /></div>
+          <div className="min-w-0 flex-1 text-right">
+            <h1 className="text-[22px] font-extrabold sm:text-[32px]">ثبت ارسال بار</h1>
+            <p className="text-[12px] text-[#d4b455] sm:text-[19px]">TStock · ULTRUFFLE WAREHOUSE</p>
           </div>
-          {loggedIn && (<button type="button" onClick={() => { setLoggedIn(false); setSupplierCode(''); setDoneCode(''); }} className="h-12 rounded-lg border border-white/40 px-4 text-[14px] font-bold text-white">خروج از حساب</button>)}
+          {loggedIn && (<button type="button" onClick={() => { setLoggedIn(false); setSupplierCode(''); setDoneCode(''); }} className="h-11 rounded-lg border border-white/40 px-3 text-[13px] font-bold text-white">خروج</button>)}
         </div>
       </header>
 
       {!loggedIn ? (
-        <form onSubmit={async (e) => { e.preventDefault(); setError(''); try { const res = await apiRequest<any>(resolveApiBase(), '/api/auth/login', null, { method: 'POST', body: { username: loginUser.trim(), password: loginPass } }); if (!res.supplierCode) { setError('این حساب تأمین‌کننده ندارد؛ در وب بخش کاربران برایش تأمین‌کننده ثبت کنید.'); return; } setSupplierCode(res.supplierCode); setLoggedIn(true); } catch { setError('نام کاربری یا رمز نادرست است.'); } }} className="space-y-4 rounded-2xl border border-[#d9e3de] bg-white p-4 sm:p-5">
-          <b className="block text-[16px]">ورود ارسال‌کننده</b>
+        <form onSubmit={async (e) => { e.preventDefault(); setError(''); try { const res = await apiRequest<any>(resolveApiBase(), '/api/auth/login', null, { method: 'POST', body: { username: loginUser.trim(), password: loginPass } }); if (!res.supplierCode) { setError('این حساب تأمین‌کننده ندارد؛ در وب بخش کاربران برایش تأمین‌کننده ثبت کنید.'); return; } setSupplierCode(res.supplierCode); setLoggedIn(true); } catch { setError('نام کاربری یا رمز نادرست است.'); } }} className="space-y-5 rounded-[26px] border border-[#d9e3de] bg-white p-5 sm:p-7">
+          <b className="block text-[19px] sm:text-[24px]">ورود ارسال‌کننده</b>
           {error && <div className="rounded-lg bg-[#fdecec] px-3 py-2 text-[14px] font-bold text-[#a33]" role="alert">{error}</div>}
-          <label className={`${labelClass} block`}>نام کاربری<input value={loginUser} onChange={(e) => setLoginUser(e.target.value)} required dir="ltr" className={inputClass} /></label>
-          <label className={`${labelClass} block`}>رمز عبور<input type="password" value={loginPass} onChange={(e) => setLoginPass(e.target.value)} required dir="ltr" className={inputClass} /></label>
-          <button type="submit" className="h-12 w-full rounded-lg bg-[#176b50] text-[15px] font-bold text-white">ورود</button>
+          <label className="block text-[15px] font-bold text-[#435a52] sm:text-[18px]">نام کاربری<input value={loginUser} onChange={(e) => setLoginUser(e.target.value)} required dir="ltr" className={`${inputClass} h-14 sm:h-[78px]`} /></label>
+          <label className="block text-[15px] font-bold text-[#435a52] sm:text-[18px]">رمز عبور<input type="password" value={loginPass} onChange={(e) => setLoginPass(e.target.value)} required dir="ltr" className={`${inputClass} h-14 sm:h-[78px]`} /></label>
+          <button type="submit" className="h-14 w-full rounded-xl bg-[#176b50] text-[17px] font-bold text-white sm:h-[78px] sm:text-[21px]">ورود</button>
         </form>
       ) : doneCode ? (
         <section className="rounded-2xl border border-[#d9e3de] bg-white p-6 text-center">
