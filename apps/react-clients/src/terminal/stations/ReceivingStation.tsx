@@ -1123,17 +1123,20 @@ export function ReceivingStation({
               </p>
             )}
             {senderDeclarations.length > 0 && (
-              <div className={terminalMode ? 'mt-2' : 'mt-4'}>
+              <div className={terminalMode ? 'mt-1.5' : 'mt-4'}>
                 <div className="flex items-center justify-between gap-2">
-                  <b className="text-[14px] font-extrabold text-[#17342d]">
+                  <b className="text-[13px] font-extrabold text-[#17342d]">
                     ارسال‌های ثبت‌شده ({senderDeclarations.length.toLocaleString('fa-IR')})
                   </b>
-                  <span className="text-[12px] font-bold text-[#176b50]">برای پر شدن خودکار روی کارت بزنید</span>
+                  <span className="text-[11px] font-bold text-[#176b50]">برای پر شدن خودکار روی کارت بزنید</span>
                 </div>
-                <div className={`mt-2 grid gap-2.5 ${terminalMode ? 'max-h-[210px] grid-cols-2 overflow-y-auto pr-0.5' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                <div className={`mt-1.5 grid gap-2 ${terminalMode ? 'grid-cols-3' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
                   {senderDeclarations.slice(0, 6).map((d) => {
                     const isSelected = selectedDeclarationId === d.id;
                     const gradeItems = Array.isArray(d.expectedGradeWeights) ? d.expectedGradeWeights : [];
+                    const gradeNames = gradeItems
+                      .map((g: any) => grades.find((x) => x.code === g.grade)?.name || g.grade)
+                      .filter(Boolean);
                     const timeLabel = d.createdAt
                       ? new Date(d.createdAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
                       : '';
@@ -1143,55 +1146,37 @@ export function ReceivingStation({
                         type="button"
                         onClick={() => applySenderDeclaration(d)}
                         aria-pressed={isSelected}
-                        className={`group flex cursor-pointer flex-col justify-between gap-2 rounded-2xl border-2 border-r-[6px] p-3 text-right transition-all active:scale-[0.98] ${
+                        className={`group flex cursor-pointer flex-col justify-between gap-1.5 rounded-xl border-2 border-r-[5px] p-2 text-right transition-all active:scale-[0.98] ${
                           isSelected
-                            ? 'border-[#176b50] border-r-[#0f382f] bg-[#e4f4ec] shadow-[0_6px_16px_rgba(23,107,80,0.18)] ring-2 ring-[#176b50]/20'
-                            : 'border-[#c5dad2] border-r-[#176b50] bg-white shadow-[0_3px_10px_rgba(15,56,47,0.08)] hover:border-[#176b50] hover:bg-[#f6fbf8]'
+                            ? 'border-[#176b50] border-r-[#0f382f] bg-[#e4f4ec] shadow-[0_4px_12px_rgba(23,107,80,0.18)] ring-2 ring-[#176b50]/20'
+                            : 'border-[#c5dad2] border-r-[#176b50] bg-white shadow-[0_2px_8px_rgba(15,56,47,0.08)] hover:border-[#176b50] hover:bg-[#f6fbf8]'
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="truncate text-[17px] font-extrabold text-[#17342d]">
-                              {d.supplierName || d.supplierCode}
-                            </div>
-                            <div className="mt-0.5 text-[14px] font-bold text-[#425b52]">
-                              {d.productName || d.productCode}
-                              {(d.sizeName || d.sizeCode) ? ` · ${d.sizeName || d.sizeCode}` : ''}
-                            </div>
-                          </div>
-                          <span className="shrink-0 rounded-xl bg-[#0f382f] px-2.5 py-1 font-mono text-[16px] font-extrabold text-[#f2d06b]">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="truncate text-[15px] font-extrabold text-[#17342d]">
+                            {d.supplierName || d.supplierCode}
+                          </span>
+                          <span className="shrink-0 rounded-lg bg-[#0f382f] px-2 py-0.5 font-mono text-[13px] font-extrabold text-[#f2d06b]" dir="ltr">
                             {faKg(d.expectedTotalKg)} kg
                           </span>
                         </div>
 
-                        {gradeItems.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {gradeItems.slice(0, 3).map((g: any, idx: number) => (
-                              <span
-                                key={`${g.grade || idx}`}
-                                className="rounded-lg border border-[#d6e5df] bg-[#f4f9f7] px-2 py-0.5 text-[12px] font-bold text-[#2b4c42]"
-                              >
-                                گرید {g.grade}: <b className="font-mono">{faKg(g.weightKg)}</b> kg
-                              </span>
-                            ))}
-                            {gradeItems.length > 3 && (
-                              <span className="rounded-lg bg-[#eef4f1] px-2 py-0.5 text-[12px] font-bold text-[#5c726b]">
-                                +{(gradeItems.length - 3).toLocaleString('fa-IR')}
-                              </span>
-                            )}
-                          </div>
-                        )}
+                        <div className="flex flex-wrap items-center gap-1 text-[12px] font-bold text-[#425b52]">
+                          <span>{d.productName || d.productCode}</span>
+                          {(d.sizeName || d.sizeCode) && <span>· {d.sizeName || d.sizeCode}</span>}
+                          {gradeNames.length > 0 && (
+                            <span className="rounded bg-[#eef5f2] px-1.5 py-0.5 text-[11px] font-extrabold text-[#176b50]">
+                              گرید {gradeNames.join('، ')}
+                            </span>
+                          )}
+                        </div>
 
-                        {d.note && (
-                          <p className="truncate text-[12px] text-[#5c726b]">{d.note}</p>
-                        )}
-
-                        <div className="flex items-center justify-between gap-2 border-t border-[#e1ece7] pt-1.5">
-                          <span className="font-mono text-[12px] font-bold text-[#5c726b]" dir="ltr">
+                        <div className="flex items-center justify-between gap-1 border-t border-[#e1ece7] pt-1">
+                          <span className="truncate font-mono text-[11px] font-bold text-[#5c726b]" dir="ltr">
                             {d.code}{timeLabel ? ` · ${timeLabel}` : ''}
                           </span>
                           <span
-                            className={`rounded-lg px-2.5 py-1 text-[12px] font-extrabold ${
+                            className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
                               isSelected
                                 ? 'bg-[#176b50] text-white'
                                 : 'bg-[#eaf3ef] text-[#176b50] group-hover:bg-[#176b50] group-hover:text-white'
@@ -1207,8 +1192,8 @@ export function ReceivingStation({
               </div>
             )}
 
-            <form onSubmit={handleStartDelivery} className={terminalMode ? 'mt-2 space-y-2.5' : 'mt-4 space-y-4'}>
-              <div className="terminal-receiving-setup-actions mt-4 flex justify-end gap-3">
+            <form onSubmit={handleStartDelivery} className={terminalMode ? 'mt-2 space-y-2' : 'mt-4 space-y-4'}>
+              <div className={`terminal-receiving-setup-actions flex justify-end gap-3 ${terminalMode ? 'mt-2' : 'mt-4'}`}>
                 <button
                   type="submit"
                   disabled={busy || (!activeDelivery && (!selectedDeclarationId || !supplierCode))}
