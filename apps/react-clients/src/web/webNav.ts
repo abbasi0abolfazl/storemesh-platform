@@ -91,7 +91,7 @@ export function isSectionAllowed(item: string): boolean {
 }
 
 // Inside settings only these screens are active; the rest are disabled.
-export const SETTINGS_ALLOWED_SCREENS: WebScreen[] = ['master-data', 'containers', 'users'];
+export const SETTINGS_ALLOWED_SCREENS: WebScreen[] = ['master-data', 'containers', 'users', 'system'];
 
 export function isScreenAllowed(screen: WebScreen): boolean {
   const section = getActiveSidebarSection(screen);
