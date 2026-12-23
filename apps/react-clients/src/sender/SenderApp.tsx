@@ -131,11 +131,11 @@ export function SenderApp() {
     >
       {!loggedIn ? (
         <section className="overflow-hidden rounded-[28px] border border-[#d4e2dc] bg-white shadow-[0_18px_48px_rgba(15,56,47,0.12)]">
-          <header className="relative h-[220px] overflow-hidden bg-gradient-to-br from-[#164b3e] via-[#0f382f] to-[#08221c] text-white sm:h-[300px]">
+          <header className="relative h-[270px] overflow-hidden bg-gradient-to-br from-[#164b3e] via-[#0f382f] to-[#08221c] text-white sm:h-[360px]">
             <div className="pointer-events-none absolute -left-12 -top-12 h-52 w-52 rounded-full bg-[#d4b455]/15 blur-2xl" />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#08221c]/90 via-[#08221c]/40 to-transparent" />
-            <img src={warehouseImg} alt="" className="pointer-events-none absolute right-0 top-0 h-auto w-[66%] sm:w-[56%]" />
-            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 sm:p-7">
+            <img src={warehouseImg} alt="" className="pointer-events-none absolute right-0 top-0 h-auto w-[54%] sm:w-[48%]" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#08221c] via-[#08221c]/90 to-transparent" />
+            <div className="relative z-10 flex h-full items-end justify-between gap-3 p-5 sm:p-7">
               <div className="h-14 w-14 shrink-0 rounded-2xl shadow-[0_6px_18px_rgba(0,0,0,0.22)] sm:h-[76px] sm:w-[76px]">
                 <TsMark className="h-full w-full" />
               </div>
