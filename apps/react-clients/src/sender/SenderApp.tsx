@@ -55,7 +55,7 @@ export function SenderApp() {
         }
       })
       .catch(() => setError('دریافت فهرست تأمین‌کننده و محصول ممکن نشد؛ اتصال را بررسی و صفحه را تازه کنید.'));
-  }, []);
+  }, [loggedIn]);
 
   const totalKg = useMemo(
     () => rows.reduce((sum, r) => sum + (Number(r.weightKg) > 0 ? Number(r.weightKg) : 0), 0),

@@ -12,10 +12,9 @@ import { enqueueMutation, flushQueue, loadQueue, queueIdentity, removeQueued, ty
 type PDAScreen = 'scan' | 'tasks' | 'inventory' | 'shipping' | 'consumables' | 'transfer' | 'queue';
 
 function PDALogin() {
-  const { login, loginBadge, deviceId, setDeviceId } = useAuth();
+  const { login, loginBadge } = useAuth();
   const showLocalHint = isLocalTestHost();
   const [tab, setTab] = useState<'password' | 'badge'>('password');
-  const [showDeviceInput, setShowDeviceInput] = useState(!deviceId.trim());
   const [username, setUsername] = useState(showLocalHint ? 'operator' : '');
   const [password, setPassword] = useState(showLocalHint ? 'operator-demo' : '');
   const badgeScanner = useScannerField('');
@@ -77,33 +76,6 @@ function PDALogin() {
               کارت پرسنلی
             </button>
           </div>
-
-          <div className="mb-3 flex items-center justify-between rounded-xl border border-[#d8e4df] bg-[#f7faf8] px-3 py-1.5 text-[13px]">
-            <span className="text-[#425b52]">
-              دستگاه: <b className="font-mono text-[#17342d]" dir="ltr">{deviceId || 'تنظیم‌نشده'}</b>
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowDeviceInput((v) => !v)}
-              className="font-bold text-[#176b50]"
-            >
-              {showDeviceInput ? 'بستن' : 'تغییر'}
-            </button>
-          </div>
-
-          {showDeviceInput && (
-            <label className="mb-3 block text-[13px] font-bold text-[#425b52]">
-              کد دستگاه ثبت‌شده
-              <input
-                value={deviceId}
-                onChange={(e) => setDeviceId(e.target.value)}
-                required
-                placeholder="مثال: LOCAL-PDA-01"
-                dir="ltr"
-                className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 font-mono text-[14px]"
-              />
-            </label>
-          )}
 
           {error && <div className="mb-3"><NoticeBanner tone="error">{error}</NoticeBanner></div>}
 

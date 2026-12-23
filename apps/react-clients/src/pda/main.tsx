@@ -2,7 +2,6 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import '../styles/index.css';
 import { AuthProvider } from '../core/auth';
-import { isLocalTestHost } from '../core/env';
 import { PDAApp } from './PDAApp';
 
 // Retire only the classic PDA worker when replacing it on the same origin.
@@ -24,7 +23,7 @@ if ('serviceWorker' in navigator) {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <AuthProvider storageKey="storemesh_pda_token" defaultDeviceId={isLocalTestHost() ? 'LOCAL-PDA-01' : ''}>
+    <AuthProvider storageKey="storemesh_pda_token" defaultDeviceId="LOCAL-PDA-01">
       <PDAApp />
     </AuthProvider>
   </React.StrictMode>,

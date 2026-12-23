@@ -34,7 +34,7 @@ import {
 import { getActiveSidebarSection, isScreenAllowed, isSectionAllowed, SIDEBAR_SECTIONS, WEB_SCREEN_LABELS, type WebScreen } from './webNav';
 
 function WebLogin() {
-  const { login, deviceId, setDeviceId } = useAuth();
+  const { login } = useAuth();
   const showLocalHint = isLocalTestHost();
   const [username, setUsername] = useState(showLocalHint ? 'admin' : '');
   const [password, setPassword] = useState(showLocalHint ? 'storemesh-demo' : '');
@@ -68,17 +68,6 @@ function WebLogin() {
         </div>
         {error && <div className="mb-3"><NoticeBanner tone="error">{error}</NoticeBanner></div>}
         <form onSubmit={handleSubmit} className="space-y-3">
-          <label className="block text-[14px] font-bold text-[#3a554c]">
-            کد دستگاه ثبت‌شده
-            <input
-              value={deviceId}
-              onChange={(e) => setDeviceId(e.target.value)}
-              required
-              placeholder="مثال: LOCAL-WEB-01"
-              dir="ltr"
-              className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 font-mono text-[14px]"
-            />
-          </label>
           <label className="block text-[14px] font-bold text-[#3a554c]">
             نام کاربری
             <input

@@ -6,9 +6,8 @@ import { TsMark } from '../shared/BrandMark';
 import warehouseScene from './warehouse-scene.svg';
 
 export function TerminalLogin() {
-  const { api, loginTerminal, deviceId, setDeviceId } = useAuth();
+  const { api, loginTerminal, deviceId } = useAuth();
   const [mode, setMode] = useState<'QR' | 'PASSWORD'>('QR');
-  const [showDeviceInput, setShowDeviceInput] = useState(!deviceId.trim());
   const [busy, setBusy] = useState(false);
   const [accounts, setAccounts] = useState<any[]>(() => {
     try { return JSON.parse(localStorage.getItem('tstock.terminal.accounts') || '[]'); } catch { return []; }
@@ -110,20 +109,6 @@ export function TerminalLogin() {
         </section>
 
         <section className="terminal-login-controls">
-          {!deviceId.trim() && (
-            <label className="mb-4 block text-[14px] font-bold text-[#425b52]">
-              کد دستگاه ثبت‌شده
-              <input
-                value={deviceId}
-                onChange={(e) => setDeviceId(e.target.value)}
-                required
-                dir="ltr"
-                placeholder="مثال: LOCAL-RECEIVING-TERMINAL"
-                className="mt-1.5 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-left font-mono text-[14px] outline-none focus:border-[#176b50]"
-              />
-            </label>
-          )}
-
           {error && (
             <p
               role="alert"
