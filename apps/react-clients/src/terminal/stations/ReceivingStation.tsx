@@ -346,6 +346,38 @@ export function ReceivingStation({
     terminalMode,
   ]);
 
+  // Ensure reaching the "done" summary screen never leaves the current delivery OPEN
+  // unless the operator explicitly clicks "مشاهده / اصلاح محموله".
+  const closingDoneRef = useRef<string>('');
+  useEffect(() => {
+    if (stage !== 'done') {
+      closingDoneRef.current = '';
+      return;
+    }
+    if (!activeDelivery || activeDelivery.status !== 'OPEN' || busy) return;
+    if (closingDoneRef.current === activeDelivery.id) return;
+    closingDoneRef.current = activeDelivery.id;
+    let cancelled = false;
+    (async () => {
+      try {
+        const sid = await ensureSession(undefined, 'RECEIVING');
+        await api.completeDelivery(activeDelivery.id, { sessionId: sid });
+        if (cancelled) return;
+        setActiveDeliveryId('');
+        setCompletedDeliveryId(activeDelivery.id);
+        await loadAll();
+      } catch (err) {
+        if (!cancelled) {
+          closingDoneRef.current = '';
+          setNotice({ tone: 'error', text: translateOperationalError(err) });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [stage, activeDelivery, busy]);
+
   const availableReceivingBaskets = useMemo(
     () =>
       containers.filter(
@@ -643,7 +675,7 @@ export function ReceivingStation({
   });
 
   const handleCompleteAndMoveToCold = async () => {
-    const target = completedDelivery || activeDelivery;
+    const target = activeDelivery?.status === 'OPEN' ? activeDelivery : (completedDelivery || activeDelivery);
     if (!target || !coldDestination || !coldRoomOn) return;
     setBusy(true);
     setNotice(null);
@@ -723,11 +755,16 @@ export function ReceivingStation({
     setNotice(null);
     try {
       const sid = await ensureSession(undefined, 'RECEIVING');
+      if (deliveryTarget.status === 'OPEN') {
+        await api.completeDelivery(deliveryTarget.id, { sessionId: sid });
+      }
       await api.moveDeliveryToColdStorage(deliveryTarget.id, {
         sessionId: sid,
         destination: coldDestination,
         zone: coldDestination,
       });
+      setActiveDeliveryId('');
+      setCompletedDeliveryId(deliveryTarget.id);
       setColdRoomOn(false);
       setStage('done');
       await loadAll();
