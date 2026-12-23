@@ -200,20 +200,21 @@ export function AuthProvider({
       const devices = await api.devices();
       assertSameUser();
       const targetDeviceCode = (claims.deviceId || deviceId || '').trim();
-      if (!targetDeviceCode) {
-        throw new Error('کد دستگاه ثبت‌شده تنظیم نشده است؛ پیش از ورود کد دستگاه را وارد کنید');
-      }
-      const activeTerminal = devices.find(
-        (d: any) =>
-          d.code === targetDeviceCode &&
-          d.status === 'ACTIVE' &&
-          (!d.assignedStation || !desiredStation || d.assignedStation === desiredStation),
-      );
-      if (!activeTerminal) {
-        throw new Error(`دستگاه ثبت‌شده و فعال (${targetDeviceCode}) برای این ایستگاه یافت نشد`);
-      }
-      const resolvedDeviceId = activeTerminal.code;
-      const resolvedStation = activeTerminal.assignedStation || desiredStation || resolvedDeviceId;
+      const activeTerminal =
+        devices.find(
+          (d: any) =>
+            d.code === targetDeviceCode &&
+            d.status === 'ACTIVE' &&
+            (!d.assignedStation || !desiredStation || d.assignedStation === desiredStation),
+        ) ||
+        devices.find(
+          (d: any) =>
+            d.status === 'ACTIVE' &&
+            (!d.assignedStation || !desiredStation || d.assignedStation === desiredStation),
+        ) ||
+        devices.find((d: any) => d.status === 'ACTIVE');
+      const resolvedDeviceId = activeTerminal?.code || targetDeviceCode || 'BROWSER-DEVICE';
+      const resolvedStation = activeTerminal?.assignedStation || desiredStation || resolvedDeviceId;
 
       if (sessionIdRef.current && roleOverride === undefined && stationOverride === undefined) {
         const current = sessions.find((s: any) => s.id === sessionIdRef.current);
