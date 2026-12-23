@@ -1,26 +1,31 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
-const clientNames = ['web', 'terminal', 'pda'];
-const selected = args.length === 0 ? 'all' : args[0].startsWith('--client=') ? args[0].slice(9) : '';
+const clientNames = ['web', 'terminal', 'pda', 'sender'];
+const lanFlag = args.includes('--lan');
+const positional = args.filter((a) => a !== '--lan');
+const selected = positional.length === 0 ? 'all' : positional[0].startsWith('--client=') ? positional[0].slice(9) : '';
 if (args.includes('--help') && args.length === 1) {
-  console.log('Usage: node launcher.mjs [--client=web|terminal|pda|all]\nStart the selected operational frontend service(s) against an already-running Site API. Default: all.');
+  console.log('Usage: node launcher.mjs [--client=web|terminal|pda|sender|all] [--lan]\nStart the selected operational frontend service(s) against an already-running Site API. Default: all.');
   process.exit(0);
 }
-if (args.length > 1 || !['all', ...clientNames].includes(selected)) {
-  console.error('Usage: node launcher.mjs [--client=web|terminal|pda|all]');
+if (positional.length > 1 || !['all', ...clientNames].includes(selected)) {
+  console.error('Usage: node launcher.mjs [--client=web|terminal|pda|sender|all] [--lan]');
   process.exit(1);
 }
+const listenHost = (lanFlag ? '0.0.0.0' : (process.env.HOST || '127.0.0.1')).trim();
 const sitePort = Number(process.env.SITE_PORT || process.env.STOREMESH_API_PORT || process.env.PORT || 3000);
 const targets = [
   ['web', Number(process.env.WEB_PORT || 8080)],
   ['terminal', Number(process.env.TERMINAL_PORT || 8081)],
   ['pda', Number(process.env.PDA_PORT || 8082)],
+  ['sender', Number(process.env.SENDER_PORT || 8083)],
 ].filter(([name]) => selected === 'all' || selected === name);
 for (const [label, port] of [['Site API', sitePort], ...targets]) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -52,6 +57,18 @@ function proxy(req, res) {
   upstream.on('error', () => { if (!res.headersSent) res.writeHead(502, { 'content-type': 'application/json' }); res.end(JSON.stringify({ errorCode: 'SITE_API_UNAVAILABLE', message: 'Site API unavailable' })); });
   req.pipe(upstream);
 }
+function lanAddresses() {
+  const result = [];
+  for (const [iface, entries] of Object.entries(os.networkInterfaces())) {
+    if (/loopback|vethernet|wsl|docker|vmware/i.test(iface)) continue;
+    for (const entry of entries || []) {
+      if (entry.family === 'IPv4' && !entry.internal && !entry.address.startsWith('169.254.')) {
+        result.push(entry.address);
+      }
+    }
+  }
+  return result;
+}
 async function serve(dir, port, name) {
   const server = http.createServer(async (req, res) => {
     if (req.url?.startsWith('/api/') || ['/health', '/ready'].includes((req.url || '').split('?')[0])) return proxy(req, res);
@@ -73,9 +90,12 @@ async function serve(dir, port, name) {
       res.end(req.method === 'HEAD' ? undefined : content);
     } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('Not found'); }
   });
-  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, listenHost, resolve); });
   servers.push(server);
   console.log(`${name}: http://127.0.0.1:${port}/`);
+  if (listenHost === '0.0.0.0') {
+    for (const ip of lanAddresses()) console.log(`${name} (LAN): http://${ip}:${port}/`);
+  }
 }
 async function requireSiteReady() {
   for (const endpoint of ['/health', '/ready']) {
