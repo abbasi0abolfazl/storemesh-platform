@@ -1124,22 +1124,85 @@ export function ReceivingStation({
             )}
             {senderDeclarations.length > 0 && (
               <div className={terminalMode ? 'mt-2' : 'mt-4'}>
-                <b className="text-[13px] font-bold text-[#435a52]">ارسال‌های ثبت‌شده از ارسال‌کننده — برای پر شدن خودکار انتخاب کنید</b>
-                <div className="mt-1.5 flex gap-2 overflow-x-auto pb-1">
-                  {senderDeclarations.slice(0, 6).map((d) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      onClick={() => applySenderDeclaration(d)}
-                      aria-pressed={selectedDeclarationId === d.id}
-                      className={`min-h-[48px] shrink-0 rounded-lg border px-3 py-1.5 text-right text-[13px] ${selectedDeclarationId === d.id ? 'border-[#176b50] bg-[#dff3e9]' : 'border-[#d9e3de] bg-white'}`}
-                    >
-                      <b className="text-[#18302a]">{d.supplierName || d.supplierCode}</b>
-                      <span className="mx-1 text-[#5c726b]">{d.productName || d.productCode}</span>
-                      <span className="font-mono font-bold text-[#176b50]">{faKg(d.expectedTotalKg)} kg</span>
-                      <span className="block font-mono text-[11px] text-[#718079]" dir="ltr">{d.code}</span>
-                    </button>
-                  ))}
+                <div className="flex items-center justify-between gap-2">
+                  <b className="text-[14px] font-extrabold text-[#17342d]">
+                    ارسال‌های ثبت‌شده ({senderDeclarations.length.toLocaleString('fa-IR')})
+                  </b>
+                  <span className="text-[12px] font-bold text-[#176b50]">برای پر شدن خودکار روی کارت بزنید</span>
+                </div>
+                <div className={`mt-2 grid gap-2.5 ${terminalMode ? 'max-h-[210px] grid-cols-2 overflow-y-auto pr-0.5' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                  {senderDeclarations.slice(0, 6).map((d) => {
+                    const isSelected = selectedDeclarationId === d.id;
+                    const gradeItems = Array.isArray(d.expectedGradeWeights) ? d.expectedGradeWeights : [];
+                    const timeLabel = d.createdAt
+                      ? new Date(d.createdAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
+                      : '';
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => applySenderDeclaration(d)}
+                        aria-pressed={isSelected}
+                        className={`group flex cursor-pointer flex-col justify-between gap-2 rounded-2xl border-2 border-r-[6px] p-3 text-right transition-all active:scale-[0.98] ${
+                          isSelected
+                            ? 'border-[#176b50] border-r-[#0f382f] bg-[#e4f4ec] shadow-[0_6px_16px_rgba(23,107,80,0.18)] ring-2 ring-[#176b50]/20'
+                            : 'border-[#c5dad2] border-r-[#176b50] bg-white shadow-[0_3px_10px_rgba(15,56,47,0.08)] hover:border-[#176b50] hover:bg-[#f6fbf8]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="truncate text-[17px] font-extrabold text-[#17342d]">
+                              {d.supplierName || d.supplierCode}
+                            </div>
+                            <div className="mt-0.5 text-[14px] font-bold text-[#425b52]">
+                              {d.productName || d.productCode}
+                              {(d.sizeName || d.sizeCode) ? ` · ${d.sizeName || d.sizeCode}` : ''}
+                            </div>
+                          </div>
+                          <span className="shrink-0 rounded-xl bg-[#0f382f] px-2.5 py-1 font-mono text-[16px] font-extrabold text-[#f2d06b]">
+                            {faKg(d.expectedTotalKg)} kg
+                          </span>
+                        </div>
+
+                        {gradeItems.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {gradeItems.slice(0, 3).map((g: any, idx: number) => (
+                              <span
+                                key={`${g.grade || idx}`}
+                                className="rounded-lg border border-[#d6e5df] bg-[#f4f9f7] px-2 py-0.5 text-[12px] font-bold text-[#2b4c42]"
+                              >
+                                گرید {g.grade}: <b className="font-mono">{faKg(g.weightKg)}</b> kg
+                              </span>
+                            ))}
+                            {gradeItems.length > 3 && (
+                              <span className="rounded-lg bg-[#eef4f1] px-2 py-0.5 text-[12px] font-bold text-[#5c726b]">
+                                +{(gradeItems.length - 3).toLocaleString('fa-IR')}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {d.note && (
+                          <p className="truncate text-[12px] text-[#5c726b]">{d.note}</p>
+                        )}
+
+                        <div className="flex items-center justify-between gap-2 border-t border-[#e1ece7] pt-1.5">
+                          <span className="font-mono text-[12px] font-bold text-[#5c726b]" dir="ltr">
+                            {d.code}{timeLabel ? ` · ${timeLabel}` : ''}
+                          </span>
+                          <span
+                            className={`rounded-lg px-2.5 py-1 text-[12px] font-extrabold ${
+                              isSelected
+                                ? 'bg-[#176b50] text-white'
+                                : 'bg-[#eaf3ef] text-[#176b50] group-hover:bg-[#176b50] group-hover:text-white'
+                            }`}
+                          >
+                            {isSelected ? '✓ انتخاب شد' : 'انتخاب ←'}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
