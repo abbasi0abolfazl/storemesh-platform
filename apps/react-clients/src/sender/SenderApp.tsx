@@ -68,11 +68,13 @@ export function SenderApp() {
 
   const changeProduct = (next: string) => {
     setProductCode(next);
-    const nextSuppliers = forProduct(suppliers, next);
-    setSupplierCode((prev) => (nextSuppliers.some((x) => x.code === prev) ? prev : nextSuppliers[0]?.code || ''));
     const nextGrades = forProduct(grades, next);
-    setRows((prev) => prev.map((r) => ({ ...r, grade: nextGrades.some((x) => x.code === r.grade) ? r.grade : '', size: forProduct(sizes, next).some((x) => x.code === r.size) ? r.size : forProduct(sizes, next)[0]?.code || '' })));
     const nextSizes = forProduct(sizes, next);
+    setRows((prev) => prev.map((r, i) => ({
+      ...r,
+      grade: nextGrades.some((x) => x.code === r.grade) ? r.grade : (i === 0 ? nextGrades[0]?.code || '' : ''),
+      size: nextSizes.some((x) => x.code === r.size) ? r.size : nextSizes[0]?.code || '',
+    })));
     setSizeCode((prev) => (nextSizes.some((x) => x.code === prev) ? prev : nextSizes[0]?.code || ''));
   };
 
