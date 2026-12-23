@@ -867,7 +867,7 @@ export function WebUsersScreen() {
                   >
                     QR ورود
                   </button>)}
-                  {usersTab === 'users' && knownBadge && <button type="button" onClick={() => downloadQrPdf(knownBadge, u.username)} className="flex-1 rounded-lg border border-[#176b50] bg-white px-3 py-2 text-[14px] font-bold text-[#176b50]">چاپ PDF</button>}
+                  {usersTab === 'users' && knownBadge && <button type="button" onClick={() => downloadQrPdf(knownBadge, u.username, { kind: 'user', label: u.username })} className="flex-1 rounded-lg border border-[#176b50] bg-white px-3 py-2 text-[14px] font-bold text-[#176b50]">چاپ PDF</button>}
                 </div>
               </article>
             );
@@ -1097,7 +1097,7 @@ export function WebUsersScreen() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => downloadQrPdf(qrUser.badgeCode, qrUser.user.username)}
+                    onClick={() => downloadQrPdf(qrUser.badgeCode, qrUser.user.username, { kind: 'user', label: qrUser.user.username })}
                     className="flex-1 rounded-xl bg-[#176b50] py-3 text-[14px] font-bold text-white"
                   >
                     چاپ PDF

@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { buildQrPdf, createQrCode } from '../core/qr';
+import { buildQrPdf, createQrCode, type QrPdfOptions } from '../core/qr';
 import { ModalDialog } from './UIPrimitives';
 
 /**
@@ -172,9 +172,9 @@ export function ContainerQrModal({
 }
 
 /** Download a one-page PDF containing the exact QR payload shown in the web UI. */
-export function downloadQrPdf(value: string, title = '') {
+export function downloadQrPdf(value: string, title = '', options: QrPdfOptions = {}) {
   if (!value) return;
-  const blob = new Blob([buildQrPdf(value)], { type: 'application/pdf' });
+  const blob = new Blob([buildQrPdf(value, options)], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   const safeName = (title || 'qr').replace(/[\\/:*?"<>|]/g, '-');
