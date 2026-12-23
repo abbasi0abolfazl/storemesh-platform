@@ -33,6 +33,8 @@ export function SenderApp() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [loginUser, setLoginUser] = useState('');
   const [loginPass, setLoginPass] = useState('');
+  const [showPass, setShowPass] = useState(false);
+  const [loginBusy, setLoginBusy] = useState(false);
 
   useEffect(() => {
     apiRequest<{ suppliers: OptionItem[]; products: OptionItem[]; grades: OptionItem[]; sizes?: OptionItem[] }>(
@@ -121,28 +123,137 @@ export function SenderApp() {
   };
 
   return (
-    <main className="mx-auto min-h-[100dvh] w-full max-w-[716px] bg-[#f2f7f5] px-5 pb-16 pt-8 sm:pt-20" dir="rtl">
-      {!loggedIn && (
-        <header className="relative mb-7 h-[300px] overflow-hidden rounded-[26px] bg-[#0f382f] text-white sm:h-[462px]">
-          <img src={warehouseImg} alt="" className="absolute right-0 top-0 h-auto w-[62%] sm:w-[55%]" />
-          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 sm:p-7">
-            <div className="h-14 w-14 shrink-0 sm:h-[104px] sm:w-[104px]"><TsMark className="h-full w-full" /></div>
-            <div className="min-w-0 flex-1 text-right">
-              <h1 className="text-[22px] font-extrabold sm:text-[32px]">ثبت ارسال بار</h1>
-              <p className="text-[12px] text-[#d4b455] sm:text-[19px]">TStock · ULTRUFFLE WAREHOUSE</p>
-            </div>
-          </div>
-        </header>
-      )}
-
+    <main
+      className={`mx-auto min-h-[100dvh] w-full max-w-[680px] bg-[#f2f7f5] px-4 sm:px-5 ${
+        !loggedIn ? 'flex flex-col justify-center py-6 sm:py-10' : 'pb-16 pt-8 sm:pt-14'
+      }`}
+      dir="rtl"
+    >
       {!loggedIn ? (
-        <form onSubmit={async (e) => { e.preventDefault(); setError(''); try { const res = await apiRequest<any>(resolveApiBase(), '/api/auth/login', null, { method: 'POST', body: { username: loginUser.trim(), password: loginPass } }); if (!res.supplierCode) { setError('این حساب تأمین‌کننده ندارد؛ در وب بخش کاربران برایش تأمین‌کننده ثبت کنید.'); return; } setSupplierCode(res.supplierCode); setLoggedIn(true); } catch { setError('نام کاربری یا رمز نادرست است.'); } }} className="space-y-5 rounded-[26px] border border-[#d9e3de] bg-white p-5 sm:p-7">
-          <b className="block text-[19px] sm:text-[24px]">ورود ارسال‌کننده</b>
-          {error && <div className="rounded-lg bg-[#fdecec] px-3 py-2 text-[14px] font-bold text-[#a33]" role="alert">{error}</div>}
-          <label className="block text-[15px] font-bold text-[#435a52] sm:text-[18px]">نام کاربری<input value={loginUser} onChange={(e) => setLoginUser(e.target.value)} required dir="ltr" className={`${inputClass} h-14 sm:h-[78px]`} /></label>
-          <label className="block text-[15px] font-bold text-[#435a52] sm:text-[18px]">رمز عبور<input type="password" value={loginPass} onChange={(e) => setLoginPass(e.target.value)} required dir="ltr" className={`${inputClass} h-14 sm:h-[78px]`} /></label>
-          <button type="submit" className="h-14 w-full rounded-xl bg-[#176b50] text-[17px] font-bold text-white sm:h-[78px] sm:text-[21px]">ورود</button>
-        </form>
+        <section className="overflow-hidden rounded-[28px] border border-[#d4e2dc] bg-white shadow-[0_18px_48px_rgba(15,56,47,0.12)]">
+          <header className="relative h-[220px] overflow-hidden bg-gradient-to-br from-[#164b3e] via-[#0f382f] to-[#08221c] text-white sm:h-[300px]">
+            <div className="pointer-events-none absolute -left-12 -top-12 h-52 w-52 rounded-full bg-[#d4b455]/15 blur-2xl" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#08221c]/90 via-[#08221c]/40 to-transparent" />
+            <img src={warehouseImg} alt="" className="pointer-events-none absolute right-0 top-0 h-auto w-[66%] sm:w-[56%]" />
+            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 sm:p-7">
+              <div className="h-14 w-14 shrink-0 rounded-2xl shadow-[0_6px_18px_rgba(0,0,0,0.22)] sm:h-[76px] sm:w-[76px]">
+                <TsMark className="h-full w-full" />
+              </div>
+              <div className="min-w-0 flex-1 text-right">
+                <h1 className="text-[22px] font-extrabold tracking-tight sm:text-[30px]">ثبت ارسال بار</h1>
+                <p className="mt-0.5 text-[12px] font-semibold tracking-wide text-[#e0c164] sm:text-[15px]">
+                  TStock · ULTRUFFLE WAREHOUSE
+                </p>
+              </div>
+            </div>
+          </header>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setError('');
+              setLoginBusy(true);
+              try {
+                const res = await apiRequest<any>(resolveApiBase(), '/api/auth/login', null, {
+                  method: 'POST',
+                  body: { username: loginUser.trim(), password: loginPass },
+                });
+                if (!res.supplierCode) {
+                  setError('این حساب تأمین‌کننده ندارد؛ در وب بخش کاربران برایش تأمین‌کننده ثبت کنید.');
+                  return;
+                }
+                setSupplierCode(res.supplierCode);
+                setLoggedIn(true);
+              } catch {
+                setError('نام کاربری یا رمز نادرست است.');
+              } finally {
+                setLoginBusy(false);
+              }
+            }}
+            className="space-y-4 p-5 sm:space-y-5 sm:p-7"
+          >
+            <div>
+              <h2 className="text-[19px] font-extrabold text-[#17342d] sm:text-[23px]">ورود ارسال‌کننده</h2>
+              <p className="mt-1 text-[13px] text-[#647a72]">برای ثبت بار جدید وارد حساب تأمین‌کننده شوید.</p>
+            </div>
+
+            {error && (
+              <div className="rounded-xl border border-[#f5c7c7] bg-[#fdecec] px-3.5 py-2.5 text-[13px] font-bold text-[#a33]" role="alert">
+                {error}
+              </div>
+            )}
+
+            <label className="block text-[14px] font-bold text-[#3c564e]">
+              نام کاربری
+              <div className="relative mt-1.5">
+                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6e857d]" aria-hidden="true">
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </span>
+                <input
+                  value={loginUser}
+                  onChange={(e) => setLoginUser(e.target.value)}
+                  required
+                  dir="ltr"
+                  autoComplete="username"
+                  placeholder="username"
+                  className="h-13 w-full rounded-xl border border-[#cfdcd6] bg-[#fbfdfc] pl-3.5 pr-11 text-[15px] text-[#18302a] outline-none transition focus:border-[#176b50] focus:bg-white focus:ring-3 focus:ring-[#176b50]/15 sm:h-14"
+                />
+              </div>
+            </label>
+
+            <label className="block text-[14px] font-bold text-[#3c564e]">
+              رمز عبور
+              <div className="relative mt-1.5">
+                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6e857d]" aria-hidden="true">
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  value={loginPass}
+                  onChange={(e) => setLoginPass(e.target.value)}
+                  required
+                  dir="ltr"
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  className="h-13 w-full rounded-xl border border-[#cfdcd6] bg-[#fbfdfc] pl-11 pr-11 text-[15px] text-[#18302a] outline-none transition focus:border-[#176b50] focus:bg-white focus:ring-3 focus:ring-[#176b50]/15 sm:h-14"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((v) => !v)}
+                  aria-label={showPass ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
+                  className="absolute left-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#6e857d] transition hover:bg-[#edf4f1] hover:text-[#17342d]"
+                >
+                  {showPass ? (
+                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  ) : (
+                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </label>
+
+            <button
+              type="submit"
+              disabled={loginBusy}
+              className="h-13 w-full rounded-xl bg-[#176b50] text-[16px] font-extrabold text-white shadow-[0_6px_18px_rgba(23,107,80,0.28)] transition hover:bg-[#135942] active:scale-[0.99] disabled:opacity-60 sm:h-14 sm:text-[18px]"
+            >
+              {loginBusy ? 'در حال ورود...' : 'ورود به سامانه'}
+            </button>
+          </form>
+        </section>
       ) : doneCode ? (
         <section className="rounded-2xl border border-[#d9e3de] bg-white p-6 text-center">
           <p className="text-[17px] font-extrabold text-[#176b50]">ارسال شما ثبت شد ✓</p>
