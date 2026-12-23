@@ -1128,7 +1128,7 @@ export function ReceivingStation({
                   <b className="text-[13px] font-extrabold text-[#17342d]">
                     ارسال‌های ثبت‌شده ({senderDeclarations.length.toLocaleString('fa-IR')})
                   </b>
-                  <span className="text-[11px] font-bold text-[#176b50]">برای پر شدن خودکار روی کارت بزنید</span>
+                  <span className="text-[11px] font-bold text-[#176b50]">یک محموله را انتخاب کنید</span>
                 </div>
                 <div className={`mt-1.5 grid gap-2 ${terminalMode ? 'grid-cols-3' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
                   {senderDeclarations.slice(0, 6).map((d) => {
