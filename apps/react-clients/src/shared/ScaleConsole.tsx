@@ -1,5 +1,4 @@
 import React from 'react';
-import { isLocalTestHost } from '../core/env';
 import { useLiveScale } from '../core/scale';
 
 const fmt3 = (v: number) => (Number.isFinite(v) ? v.toFixed(3) : '0.000');
@@ -30,7 +29,7 @@ export function TerminalSharedScaleBar({
     tare,
   } = useLiveScale();
 
-  const allowLocalTestInput = isLocalTestHost() && !hardwareConnected;
+  const allowLocalTestInput = !hardwareConnected;
 
   return (
     <section
@@ -194,7 +193,7 @@ export function ProductionScaleBanner({
   testWeights?: number[];
 }) {
   const { hardwareConnected, selectedScale } = useLiveScale();
-  const allowLocalTest = isLocalTestHost() && !hardwareConnected;
+  const allowLocalTest = !hardwareConnected;
   const isEntry = mode === 'ENTRY';
   const gross = Math.round((net + tare) * 1000) / 1000;
 
