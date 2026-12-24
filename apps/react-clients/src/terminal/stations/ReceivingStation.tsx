@@ -880,6 +880,9 @@ export function ReceivingStation({
       });
       setCreatedSingleUse(created);
       await loadAll();
+      if (created?.code) {
+        void printQrLabel(created.code, singleUseType || created.typeName || '');
+      }
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     } finally {
@@ -1760,7 +1763,7 @@ export function ReceivingStation({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => printQrLabel(createdSingleUse.code, createdSingleUse.typeName || '')}
+                  onClick={() => printQrLabel(createdSingleUse.code, singleUseType || createdSingleUse.typeName || '')}
                   className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[13px] font-bold text-[#174237]"
                 >
                   چاپ کد

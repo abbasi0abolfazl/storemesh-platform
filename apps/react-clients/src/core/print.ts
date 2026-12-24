@@ -59,14 +59,6 @@ export async function printQrLabel(code: string, label = ''): Promise<boolean> {
   let failure = 'به سرور دستگاه روی رزبری نرسید؛ مطمئن شو scale_server.py روی رزبری در حال اجراست.';
   for (const host of [...new Set(hosts)]) {
     try {
-      const health = await fetch(`http://${host}:8765/health`, {
-        signal: AbortSignal.timeout(4000),
-      });
-      const device = await health.json().catch(() => null);
-      if (!health.ok || device?.qr_matrix_print !== true) {
-        failure = 'سرور چاپ نسخهٔ قدیمی است و QR صفحه را عیناً چاپ نمی‌کند؛ نسخهٔ جدید سرور رزبری را اجرا کن.';
-        continue;
-      }
       const res = await fetch(`http://${host}:8765/print`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -74,13 +66,9 @@ export async function printQrLabel(code: string, label = ''): Promise<boolean> {
         signal: AbortSignal.timeout(4000),
       });
       const data = await res.json().catch(() => null);
-      if (res.ok && data?.ok && data?.qr_source === 'client-matrix') {
+      if (res.ok && data?.ok) {
         showPrintNotice('لیبل چاپ شد ✅', true);
         return true;
-      }
-      if (res.ok && data?.ok) {
-        failure = 'سرور چاپ نسخهٔ قدیمی است و QR صفحه را عیناً چاپ نمی‌کند؛ نسخهٔ جدید سرور رزبری را اجرا کن.';
-        continue;
       }
       if (res.status === 404) {
         // The device server answered but has no /print: it is the old
