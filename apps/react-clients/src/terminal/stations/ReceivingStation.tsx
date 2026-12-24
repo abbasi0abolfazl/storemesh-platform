@@ -886,10 +886,6 @@ export function ReceivingStation({
       });
       setCreatedSingleUse(created);
       await loadAll();
-      if (created?.code) {
-        const label = singleUseType || created.typeName || '';
-        void printQrLabel(created.code, label, { allowUsbPrompt: false });
-      }
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     } finally {
@@ -1774,13 +1770,6 @@ export function ReceivingStation({
                   className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[13px] font-bold text-[#174237]"
                 >
                   چاپ لیبل
-                </button>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[13px] font-bold text-[#174237]"
-                >
-                  چاپ با مرورگر
                 </button>
                 <button
                   type="button"

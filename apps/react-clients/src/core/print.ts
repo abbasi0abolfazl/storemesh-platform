@@ -39,16 +39,16 @@ function showPrintNotice(text: string, ok: boolean) {
   setTimeout(() => el.remove(), 6000);
 }
 
-function buildZpl(code: string, label = ''): Uint8Array {
+function buildZpl(code: string, _label = ''): Uint8Array {
   const safeCode = String(code).replace(/[\^~]/g, '');
-  const safeLabel = String(label || '').replace(/[\^~]/g, '').slice(0, 32);
+  // Zebra ZD220 (203 dpi, 8 dots/mm): 10 cm wide (800 dots) x 15 cm tall (1200 dots),
+  // large centered QR code with basket code text underneath and no Persian text.
   const lines = [
     '^XA',
-    '^PW400',
-    '^LL240',
-    `^FO30,20^BQN,2,5^FDLA,${safeCode}^FS`,
-    `^FO195,45^A0N,26,26^FD${safeCode}^FS`,
-    ...(safeLabel ? [`^FO195,85^A0N,22,22^FD${safeLabel}^FS`] : []),
+    '^PW800',
+    '^LL1200',
+    `^FO180,220^BQN,2,14^FDLA,${safeCode}^FS`,
+    `^FO0,760^FB800,1,0,C^A0N,72,72^FD${safeCode}^FS`,
     '^XZ',
   ];
   return new TextEncoder().encode(lines.join('\n') + '\n');
