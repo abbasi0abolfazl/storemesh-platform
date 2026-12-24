@@ -1772,7 +1772,14 @@ export function ReceivingStation({
                   onClick={() => printQrLabel(createdSingleUse.code, singleUseType || createdSingleUse.typeName || '')}
                   className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[13px] font-bold text-[#174237]"
                 >
-                  چاپ کد
+                  چاپ لیبل
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="flex-1 rounded-lg border border-[#cbd8d2] bg-white py-2 text-[13px] font-bold text-[#174237]"
+                >
+                  چاپ با مرورگر
                 </button>
                 <button
                   type="button"
