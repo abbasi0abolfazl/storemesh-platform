@@ -39,7 +39,57 @@ function showPrintNotice(text: string, ok: boolean) {
   setTimeout(() => el.remove(), 6000);
 }
 
-export async function printQrLabel(code: string, label = ''): Promise<boolean> {
+function buildZpl(code: string, label = ''): Uint8Array {
+  const safeCode = String(code).replace(/[\^~]/g, '');
+  const safeLabel = String(label || '').replace(/[\^~]/g, '').slice(0, 32);
+  const lines = [
+    '^XA',
+    '^PW400',
+    '^LL240',
+    `^FO30,20^BQN,2,5^FDLA,${safeCode}^FS`,
+    `^FO195,45^A0N,26,26^FD${safeCode}^FS`,
+    ...(safeLabel ? [`^FO195,85^A0N,22,22^FD${safeLabel}^FS`] : []),
+    '^XZ',
+  ];
+  return new TextEncoder().encode(lines.join('\n') + '\n');
+}
+
+async function tryWebUsbPrint(code: string, label: string, allowPrompt: boolean): Promise<'printed' | 'unavailable' | 'failed'> {
+  const usb = typeof navigator !== 'undefined' ? (navigator as any).usb : null;
+  if (!usb) return 'unavailable';
+  try {
+    const devices: any[] = await usb.getDevices();
+    let device = devices.find((d: any) => d.vendorId === 0x0a5f) || devices[0];
+    if (!device && allowPrompt) {
+      device = await usb.requestDevice({
+        filters: [{ vendorId: 0x0a5f }, { classCode: 7 }],
+      });
+    }
+    if (!device) return 'unavailable';
+    if (!device.opened) await device.open();
+    if (!device.configuration) await device.selectConfiguration(1);
+    const iface =
+      device.configuration.interfaces.find((i: any) =>
+        i.alternates.some((a: any) => a.interfaceClass === 7),
+      ) || device.configuration.interfaces[0];
+    if (!iface) return 'failed';
+    await device.claimInterface(iface.interfaceNumber);
+    const alt = iface.alternates.find((a: any) => a.endpoints?.some((e: any) => e.direction === 'out')) || iface.alternates[0];
+    const endpoint = alt?.endpoints?.find((e: any) => e.direction === 'out');
+    if (!endpoint) return 'failed';
+    await device.transferOut(endpoint.endpointNumber, buildZpl(code, label));
+    return 'printed';
+  } catch {
+    return 'failed';
+  }
+}
+
+export async function printQrLabel(
+  code: string,
+  label = '',
+  options: { allowUsbPrompt?: boolean } = {},
+): Promise<boolean> {
+  const allowUsbPrompt = options.allowUsbPrompt !== false;
   let matrix: string[];
   try {
     matrix = qrMatrix(code);
@@ -73,12 +123,18 @@ export async function printQrLabel(code: string, label = ''): Promise<boolean> {
         showPrintNotice('چاپگر زبرا روی رزبری پیدا نشد؛ کابل USB چاپگر به رزبری و روشن بودنش را چک کن.', false);
         return false;
       }
-    } catch { /* no local print server on 8765; fall back to browser print */ }
+    } catch { /* no local print server on 8765; try WebUSB */ }
   }
-  if (typeof window !== 'undefined' && typeof window.print === 'function') {
-    window.print();
+
+  const usbResult = await tryWebUsbPrint(code, label, allowUsbPrompt);
+  if (usbResult === 'printed') {
+    showPrintNotice('لیبل چاپ شد ✅', true);
     return true;
   }
-  showPrintNotice('چاپ در این مرورگر در دسترس نیست.', false);
+  if (usbResult === 'unavailable' && !allowUsbPrompt) {
+    showPrintNotice('برای اتصال اولیه چاپگر USB، دکمه «چاپ لیبل» را بزنید.', false);
+    return false;
+  }
+  showPrintNotice('چاپگر USB پیدا نشد یا متصل نیست؛ کابل USB چاپگر و دسترسی مرورگر را بررسی کنید.', false);
   return false;
 }
