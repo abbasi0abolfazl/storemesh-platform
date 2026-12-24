@@ -56,31 +56,29 @@ export async function printQrLabel(code: string, label = ''): Promise<boolean> {
   if (configured) hosts.push(configured);
   hosts.push('127.' + '0.0.1');
 
-  let failure = 'به سرور دستگاه روی رزبری نرسید؛ مطمئن شو scale_server.py روی رزبری در حال اجراست.';
   for (const host of [...new Set(hosts)]) {
     try {
       const res = await fetch(`http://${host}:8765/print`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code, label, matrix }),
-        signal: AbortSignal.timeout(4000),
+        signal: AbortSignal.timeout(1200),
       });
       const data = await res.json().catch(() => null);
       if (res.ok && data?.ok) {
         showPrintNotice('لیبل چاپ شد ✅', true);
         return true;
       }
-      if (res.status === 404) {
-        // The device server answered but has no /print: it is the old
-        // scale-only version still running on the Pi.
-        failure = 'سرور دستگاه روی رزبری نسخهٔ قدیمی است و چاپ را نمی‌شناسد؛ اجرای قبلی را ببند و فایل جدید scale_server.py را اجرا کن.';
-      } else if (res.status === 503) {
-        failure = 'چاپگر زبرا روی رزبری پیدا نشد؛ کابل USB چاپگر به رزبری و روشن بودنش را چک کن.';
-      } else if (data?.error) {
-        failure = `چاپ انجام نشد: ${data.error}`;
+      if (res.status === 503) {
+        showPrintNotice('چاپگر زبرا روی رزبری پیدا نشد؛ کابل USB چاپگر به رزبری و روشن بودنش را چک کن.', false);
+        return false;
       }
-    } catch { /* unreachable host; try the next one */ }
+    } catch { /* no local print server on 8765; fall back to browser print */ }
   }
-  showPrintNotice(failure, false);
+  if (typeof window !== 'undefined' && typeof window.print === 'function') {
+    window.print();
+    return true;
+  }
+  showPrintNotice('چاپ در این مرورگر در دسترس نیست.', false);
   return false;
 }

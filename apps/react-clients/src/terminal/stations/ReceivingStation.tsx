@@ -887,7 +887,10 @@ export function ReceivingStation({
       setCreatedSingleUse(created);
       await loadAll();
       if (created?.code) {
-        void printQrLabel(created.code, singleUseType || created.typeName || '');
+        const label = singleUseType || created.typeName || '';
+        setTimeout(() => {
+          void printQrLabel(created.code, label);
+        }, 80);
       }
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
