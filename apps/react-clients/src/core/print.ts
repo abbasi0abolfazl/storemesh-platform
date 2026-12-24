@@ -39,16 +39,23 @@ function showPrintNotice(text: string, ok: boolean) {
   setTimeout(() => el.remove(), 6000);
 }
 
-function buildZpl(code: string, _label = ''): Uint8Array {
+function buildZpl(code: string, _label = '', modules = 25): Uint8Array {
   const safeCode = String(code).replace(/[\^~]/g, '');
-  // Zebra ZD220 (203 dpi, 8 dots/mm): 10 cm wide (800 dots) x 15 cm tall (1200 dots),
-  // large centered QR code with basket code text underneath and no Persian text.
+  // Zebra ZD220 (203 dpi, 8 dots/mm): 10 cm wide (800 dots) x 15 cm tall (1200 dots).
+  // Scale QR ~70% larger (~600 dots) and keep basket code text safely inside 760 dots.
+  const count = Math.max(21, modules || 25);
+  const mag = Math.max(14, Math.min(26, Math.floor(620 / count)));
+  const qrSize = count * mag;
+  const qrX = Math.max(20, Math.round((800 - qrSize) / 2));
+  const qrY = 140;
+  const fontH = Math.min(84, Math.max(40, Math.floor(720 / Math.max(1, safeCode.length * 0.62))));
+  const textY = qrY + qrSize + 70;
   const lines = [
     '^XA',
     '^PW800',
     '^LL1200',
-    `^FO180,220^BQN,2,14^FDLA,${safeCode}^FS`,
-    `^FO0,760^FB800,1,0,C^A0N,72,72^FD${safeCode}^FS`,
+    `^FO${qrX},${qrY}^BQN,2,${mag}^FDLA,${safeCode}^FS`,
+    `^FO20,${textY}^FB760,1,0,C^A0N,${fontH},${fontH}^FD${safeCode}^FS`,
     '^XZ',
   ];
   return new TextEncoder().encode(lines.join('\n') + '\n');
@@ -58,6 +65,7 @@ async function tryWebUsbPrint(
   code: string,
   label: string,
   allowPrompt: boolean,
+  modules = 25,
 ): Promise<{ status: 'printed' | 'unavailable' | 'failed'; reason?: string }> {
   const usb = typeof navigator !== 'undefined' ? (navigator as any).usb : null;
   if (!usb) return { status: 'unavailable' };
@@ -87,7 +95,7 @@ async function tryWebUsbPrint(
           if (alt.alternateSetting !== iface.alternate?.alternateSetting && device.selectAlternateInterface) {
             await device.selectAlternateInterface(iface.interfaceNumber, alt.alternateSetting);
           }
-          await device.transferOut(endpoint.endpointNumber, buildZpl(code, label));
+          await device.transferOut(endpoint.endpointNumber, buildZpl(code, label, modules));
           return { status: 'printed' };
         } catch (err: any) {
           lastErr = err?.message || String(err);
@@ -143,7 +151,7 @@ export async function printQrLabel(
     } catch { /* no local print server on 8765; try WebUSB */ }
   }
 
-  const usbResult = await tryWebUsbPrint(code, label, allowUsbPrompt);
+  const usbResult = await tryWebUsbPrint(code, label, allowUsbPrompt, matrix.length);
   if (usbResult.status === 'printed') {
     showPrintNotice('لیبل چاپ شد ✅', true);
     return true;
