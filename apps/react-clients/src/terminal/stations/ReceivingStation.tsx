@@ -872,11 +872,17 @@ export function ReceivingStation({
     setBusy(true);
     setNotice(null);
     try {
+      const activeZones = zones.filter((z: any) => !z.status || z.status === 'ACTIVE');
+      const targetZone =
+        activeZones.find((z: any) => z.code === 'RECEIVING')?.code ||
+        activeZones.find((z: any) => /receiv|دریافت/i.test(`${z.code} ${z.name}`))?.code ||
+        activeZones[0]?.code ||
+        'RECEIVING';
       const created = await api.createContainer({
         type: 'SINGLE_USE',
         capacityKg: Math.max(1, Number(singleUseCapacityKg || 25)),
-        zone: 'RECEIVING',
-        designatedZones: ['RECEIVING'],
+        zone: targetZone,
+        designatedZones: [targetZone],
       });
       setCreatedSingleUse(created);
       await loadAll();
