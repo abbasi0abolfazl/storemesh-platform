@@ -30,6 +30,17 @@ export function SenderApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [doneCode, setDoneCode] = useState('');
+  const [doneSummary, setDoneSummary] = useState<{
+    code: string;
+    supplierName: string;
+    productName: string;
+    createdAt: string;
+    totalKg: number;
+    senderName?: string;
+    phone?: string;
+    note?: string;
+    items: Array<{ gradeName: string; sizeName?: string; weightKg: number }>;
+  } | null>(null);
   const [loggedIn, setLoggedIn] = useState(false);
   const [loginUser, setLoginUser] = useState('');
   const [loginPass, setLoginPass] = useState('');
@@ -93,7 +104,7 @@ export function SenderApp() {
     setBusy(true);
     setError('');
     try {
-      const created = await apiRequest<{ code: string }>(resolveApiBase(), '/api/sender-declarations', null, {
+      const created = await apiRequest<{ code: string; createdAt?: string; expectedTotalKg?: number }>(resolveApiBase(), '/api/sender-declarations', null, {
         method: 'POST',
         idempotencyKey: newIdempotencyKey(),
         body: {
@@ -107,6 +118,21 @@ export function SenderApp() {
         },
       });
       setDoneCode(created.code);
+      setDoneSummary({
+        code: created.code,
+        supplierName: suppliers.find((s) => s.code === supplierCode)?.name || supplierCode,
+        productName: products.find((p) => p.code === productCode)?.name || productCode,
+        createdAt: created.createdAt || new Date().toISOString(),
+        totalKg: Number(created.expectedTotalKg ?? totalKg),
+        senderName: senderName.trim() || undefined,
+        phone: phone.trim() || undefined,
+        note: note.trim() || undefined,
+        items: valid.map((r) => ({
+          gradeName: grades.find((g) => g.code === r.grade)?.name || r.grade,
+          sizeName: r.size ? (sizes.find((s) => s.code === r.size)?.name || r.size) : undefined,
+          weightKg: Number(r.weightKg),
+        })),
+      });
     } catch {
       setError('ثبت ارسال انجام نشد؛ اطلاعات را بررسی و دوباره تلاش کنید.');
     } finally {
@@ -116,6 +142,7 @@ export function SenderApp() {
 
   const reset = () => {
     setDoneCode('');
+    setDoneSummary(null);
     setSenderName('');
     setPhone('');
     setNote('');
@@ -259,15 +286,115 @@ export function SenderApp() {
           </form>
         </section>
       ) : doneCode ? (
-        <section className="rounded-2xl border border-[#d9e3de] bg-white p-6 text-center">
-          <p className="text-[17px] font-extrabold text-[#176b50]">ارسال شما ثبت شد ✓</p>
-          <p className="mt-2 text-[14px] text-[#435a52]">کد پیگیری:</p>
-          <p className="mt-1 font-mono text-[22px] font-bold text-[#18302a]" dir="ltr">{doneCode}</p>
-          <p className="mt-2 text-[13px] text-[#718079]">این کد را نزد خود نگه دارید؛ اطلاعات بار هنگام دریافت در انبار دیده می‌شود.</p>
+        <section className="space-y-5 rounded-[24px] border border-[#d4e2dc] bg-white p-4 shadow-[0_8px_28px_rgba(15,56,47,0.08)] sm:p-6">
+          <div className="flex items-center justify-between gap-3 border-b border-[#e6efeb] pb-3.5">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 shrink-0"><TsMark className="h-full w-full" /></div>
+              <div>
+                <h2 className="text-[17px] font-extrabold text-[#17342d]">رسید ثبت ارسال بار</h2>
+                <p className="text-[12px] font-bold text-[#176b50]">
+                  تأمین‌کننده: {doneSummary?.supplierName || suppliers.find((s) => s.code === supplierCode)?.name || supplierCode}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => { setLoggedIn(false); setSupplierCode(''); setDoneCode(''); setDoneSummary(null); }}
+              className="h-9 rounded-lg border border-[#d4e2dc] bg-[#f7faf8] px-3 text-[13px] font-bold text-[#425b52] transition hover:border-[#b84242] hover:text-[#b84242]"
+            >
+              خروج
+            </button>
+          </div>
+
+          <div className="flex flex-col items-center pt-1 text-center">
+            <div className="grid h-14 w-14 place-items-center rounded-full bg-[#dff3e9] text-[#176b50] shadow-[0_4px_14px_rgba(23,107,80,0.16)]">
+              <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+            <h3 className="mt-3 text-[18px] font-extrabold text-[#17342d]">ارسال شما با موفقیت ثبت شد</h3>
+            <div className="mt-3 inline-flex flex-col items-center rounded-2xl border border-[#cde3d9] bg-[#f3faf6] px-6 py-2.5">
+              <span className="text-[12px] font-bold text-[#527065]">کد پیگیری</span>
+              <b className="mt-0.5 font-mono text-[22px] font-extrabold tracking-wide text-[#176b50]" dir="ltr">{doneCode}</b>
+            </div>
+          </div>
+
+          {doneSummary && (
+            <div className="space-y-3 rounded-2xl border border-[#dce8e2] bg-[#fbfdfc] p-4 text-[13px]">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div>
+                  <span className="text-[#718079]">محصول</span>
+                  <b className="mt-0.5 block text-[14px] text-[#18302a]">{doneSummary.productName}</b>
+                </div>
+                <div>
+                  <span className="text-[#718079]">مجموع وزن</span>
+                  <b className="mt-0.5 block font-mono text-[14px] text-[#176b50]" dir="ltr">
+                    {doneSummary.totalKg.toLocaleString('fa-IR')} kg
+                  </b>
+                </div>
+                <div>
+                  <span className="text-[#718079]">زمان ثبت</span>
+                  <b className="mt-0.5 block text-[14px] text-[#18302a]">
+                    {new Date(doneSummary.createdAt).toLocaleString('fa-IR', {
+                      dateStyle: 'short',
+                      timeStyle: 'short',
+                    })}
+                  </b>
+                </div>
+                {doneSummary.senderName && (
+                  <div>
+                    <span className="text-[#718079]">نام فرستنده</span>
+                    <b className="mt-0.5 block text-[14px] text-[#18302a]">{doneSummary.senderName}</b>
+                  </div>
+                )}
+                {doneSummary.phone && (
+                  <div>
+                    <span className="text-[#718079]">شماره تماس</span>
+                    <b className="mt-0.5 block font-mono text-[14px] text-[#18302a]" dir="ltr">{doneSummary.phone}</b>
+                  </div>
+                )}
+                {doneSummary.note && (
+                  <div className="col-span-2 sm:col-span-3">
+                    <span className="text-[#718079]">توضیح</span>
+                    <b className="mt-0.5 block text-[13px] font-medium text-[#18302a]">{doneSummary.note}</b>
+                  </div>
+                )}
+              </div>
+
+              <div className="border-t border-[#e3ece8] pt-3">
+                <span className="mb-2 block text-[12px] font-bold text-[#527065]">جزئیات گرید و وزن ({doneSummary.items.length.toLocaleString('fa-IR')} ردیف)</span>
+                <div className="space-y-1.5">
+                  {doneSummary.items.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-[#e5eeea] bg-white px-3 py-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-[#18302a]">{item.gradeName}</span>
+                        {item.sizeName && (
+                          <span className="rounded-md bg-[#edf5f1] px-2 py-0.5 text-[12px] font-bold text-[#425b52]">
+                            {item.sizeName}
+                          </span>
+                        )}
+                      </div>
+                      <b className="font-mono text-[14px] text-[#176b50]" dir="ltr">
+                        {item.weightKg.toLocaleString('fa-IR')} kg
+                      </b>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <p className="text-center text-[12px] text-[#718079]">
+            این رسید را نزد خود نگه دارید؛ اطلاعات بار هنگام دریافت در انبار دیده می‌شود.
+          </p>
+
           <button
             type="button"
             onClick={reset}
-            className="mt-5 h-12 rounded-lg bg-[#176b50] px-6 text-[14px] font-bold text-white"
+            className="h-12 w-full rounded-xl bg-[#176b50] text-[15px] font-extrabold text-white shadow-[0_6px_18px_rgba(23,107,80,0.22)] transition hover:bg-[#135942] active:scale-[0.99]"
           >
             ثبت ارسال دیگر
           </button>

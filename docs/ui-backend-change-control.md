@@ -28,7 +28,7 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "1287fae79ff774c77c2557685983e9232f96bc64c44e8259834e267cb3b99a79",
+  "operational_sha256": "df2df0c26527e509d1b5556dac06b1e23df8ca3d66b315aa7632873467bf9c74",
   "scope": "UI-REPLACE-01 limited Receiving / Inventory / Traceability / Users / PDA / Sender pilot scope (unbacked controls & hardware/UAT debts remain explicit in TD-UI-01, TD-PDA-01, TD-UAT-01, B01–B14)",
   "reviewed_by": "Ilia / Abolfazl (pilot UI parity reviewed 2026-12-23)",
   "approval_evidence": "Owner reviewed and approved operational UI parity for the limited pilot scope (2026-12-14); subsequent auth/session and API error-propagation hardening changed no rendered UI surface; Terminal 5-stage Receiving UI-E2E (C-LOCAL-000011 -> B-LOCAL-000012 -> COLD_ROOM_DIRTY), Web Inventory/Traceability/Users, and PDA 390x844 verified in headless Chrome CDP; hardware/offline-UI-replay/B01-B14 remain explicitly deferred.",
