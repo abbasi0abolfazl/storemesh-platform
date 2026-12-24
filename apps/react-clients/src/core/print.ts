@@ -54,33 +54,50 @@ function buildZpl(code: string, label = ''): Uint8Array {
   return new TextEncoder().encode(lines.join('\n') + '\n');
 }
 
-async function tryWebUsbPrint(code: string, label: string, allowPrompt: boolean): Promise<'printed' | 'unavailable' | 'failed'> {
+async function tryWebUsbPrint(
+  code: string,
+  label: string,
+  allowPrompt: boolean,
+): Promise<{ status: 'printed' | 'unavailable' | 'failed'; reason?: string }> {
   const usb = typeof navigator !== 'undefined' ? (navigator as any).usb : null;
-  if (!usb) return 'unavailable';
+  if (!usb) return { status: 'unavailable' };
   try {
     const devices: any[] = await usb.getDevices();
-    let device = devices.find((d: any) => d.vendorId === 0x0a5f) || devices[0];
+    let device: any = devices.find((d: any) => d.vendorId === 0x0a5f) || devices[0] || null;
     if (!device && allowPrompt) {
       device = await usb.requestDevice({
         filters: [{ vendorId: 0x0a5f }, { classCode: 7 }],
       });
     }
-    if (!device) return 'unavailable';
+    if (!device) return { status: 'unavailable' };
     if (!device.opened) await device.open();
     if (!device.configuration) await device.selectConfiguration(1);
-    const iface =
-      device.configuration.interfaces.find((i: any) =>
-        i.alternates.some((a: any) => a.interfaceClass === 7),
-      ) || device.configuration.interfaces[0];
-    if (!iface) return 'failed';
-    await device.claimInterface(iface.interfaceNumber);
-    const alt = iface.alternates.find((a: any) => a.endpoints?.some((e: any) => e.direction === 'out')) || iface.alternates[0];
-    const endpoint = alt?.endpoints?.find((e: any) => e.direction === 'out');
-    if (!endpoint) return 'failed';
-    await device.transferOut(endpoint.endpointNumber, buildZpl(code, label));
-    return 'printed';
-  } catch {
-    return 'failed';
+    const interfaces: any[] = device.configuration?.interfaces || [];
+    const sorted = [
+      ...interfaces.filter((i: any) => i.alternates?.some((a: any) => a.interfaceClass === 7)),
+      ...interfaces.filter((i: any) => !i.alternates?.some((a: any) => a.interfaceClass === 7)),
+    ];
+    let lastErr = '';
+    for (const iface of sorted) {
+      for (const alt of iface.alternates || []) {
+        const endpoint = alt.endpoints?.find((e: any) => e.direction === 'out');
+        if (!endpoint) continue;
+        try {
+          await device.claimInterface(iface.interfaceNumber);
+          if (alt.alternateSetting !== iface.alternate?.alternateSetting && device.selectAlternateInterface) {
+            await device.selectAlternateInterface(iface.interfaceNumber, alt.alternateSetting);
+          }
+          await device.transferOut(endpoint.endpointNumber, buildZpl(code, label));
+          return { status: 'printed' };
+        } catch (err: any) {
+          lastErr = err?.message || String(err);
+        }
+      }
+    }
+    return { status: 'failed', reason: lastErr || 'خروجی چاپ روی دستگاه USB پیدا نشد' };
+  } catch (err: any) {
+    if (err?.name === 'NotFoundError') return { status: 'unavailable' };
+    return { status: 'failed', reason: err?.message || String(err) };
   }
 }
 
@@ -127,14 +144,19 @@ export async function printQrLabel(
   }
 
   const usbResult = await tryWebUsbPrint(code, label, allowUsbPrompt);
-  if (usbResult === 'printed') {
+  if (usbResult.status === 'printed') {
     showPrintNotice('لیبل چاپ شد ✅', true);
     return true;
   }
-  if (usbResult === 'unavailable' && !allowUsbPrompt) {
+  if (usbResult.status === 'unavailable' && !allowUsbPrompt) {
     showPrintNotice('برای اتصال اولیه چاپگر USB، دکمه «چاپ لیبل» را بزنید.', false);
     return false;
   }
-  showPrintNotice('چاپگر USB پیدا نشد یا متصل نیست؛ کابل USB چاپگر و دسترسی مرورگر را بررسی کنید.', false);
+  showPrintNotice(
+    usbResult.reason
+      ? `خطا در چاپ USB: ${usbResult.reason}`
+      : 'چاپگر USB پیدا نشد یا متصل نیست؛ کابل USB چاپگر و دسترسی مرورگر را بررسی کنید.',
+    false,
+  );
   return false;
 }
