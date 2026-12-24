@@ -695,6 +695,9 @@ export function WebUsersScreen() {
   const [search, setSearch] = useState('');
   const [issuedBadges, setIssuedBadges] = useState<Record<string, string>>({});
   const [editingUser, setEditingUser] = useState<any | null>(null);
+  const [editDisplayName, setEditDisplayName] = useState('');
+  const [editSupplier, setEditSupplier] = useState('');
+  const [editStatus, setEditStatus] = useState<'ACTIVE' | 'DISABLED'>('ACTIVE');
   const [resetPwd, setResetPwd] = useState('');
   const [qrUser, setQrUser] = useState<{ user: any; badgeCode: string } | null>(null);
   const [credentialBanner, setCredentialBanner] = useState('');
@@ -854,6 +857,9 @@ export function WebUsersScreen() {
                     type="button"
                     onClick={() => {
                       setEditingUser(u);
+                      setEditDisplayName(u.displayName || u.name || '');
+                      setEditSupplier(u.supplierCode || '');
+                      setEditStatus(u.status === 'DISABLED' ? 'DISABLED' : 'ACTIVE');
                       setResetPwd('');
                     }}
                     className="flex-1 rounded-lg border border-[#176b50] bg-white px-3 py-2 text-[14px] font-bold text-[#176b50] hover:bg-[#f4faf7]"
@@ -929,27 +935,104 @@ export function WebUsersScreen() {
 
       <ModalDialog
         open={Boolean(editingUser)}
-        title={editingUser ? `ویرایش کاربر · ${editingUser.name || editingUser.username}` : 'ویرایش کاربر'}
+        title={
+          editingUser
+            ? `${editingUser.supplierCode || usersTab === 'suppliers' ? 'ویرایش تأمین‌کننده' : 'ویرایش کاربر'} · ${editingUser.name || editingUser.username}`
+            : 'ویرایش کاربر'
+        }
         onClose={() => setEditingUser(null)}
         maxWidthClass="max-w-[640px]"
       >
-        {editingUser && (
+        {editingUser && (() => {
+          const isSupplierEditing = Boolean(editingUser.supplierCode || usersTab === 'suppliers');
+          return (
           <div className="space-y-4 text-[14px]">
-            <NoticeBanner tone="info" inline>
-              ویرایش مشخصات هویتی (نام/تلفن/غیرفعالسازی) در این مرحله غیرفعال است (B01–B03 / TD-UI-01). مدیریت نقش‌ها، کارت ورود، PIN و بازنشانی رمز عبور به API واقعی متصل است.
-            </NoticeBanner>
+            {!isSupplierEditing && (
+              <NoticeBanner tone="info" inline>
+                ویرایش مشخصات هویتی (نام/تلفن/غیرفعالسازی) در این مرحله غیرفعال است (B01–B03 / TD-UI-01). مدیریت نقش‌ها، کارت ورود، PIN و بازنشانی رمز عبور به API واقعی متصل است.
+              </NoticeBanner>
+            )}
 
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
-              <div>
-                <span className="text-[13px] text-[#718079]">نام و نام خانوادگی</span>
-                <b className="mt-0.5 block text-[15px] text-[#18302a]">{editingUser.name || editingUser.username}</b>
+            {isSupplierEditing ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!editSupplier.trim()) return;
+                  setBusy(true);
+                  try {
+                    await api.updateUser(editingUser.id, {
+                      displayName: editDisplayName.trim(),
+                      supplierCode: editSupplier.trim(),
+                      status: editStatus,
+                    });
+                    setNotice({ tone: 'success', text: `اطلاعات تأمین‌کننده ${editingUser.username} ذخیره شد.` });
+                    await load();
+                  } catch (err) {
+                    setNotice({ tone: 'error', text: translateOperationalError(err) });
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                className="space-y-3 rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3.5"
+              >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="block font-bold text-[#425b52]">
+                    نام و نام خانوادگی
+                    <input
+                      value={editDisplayName}
+                      onChange={(e) => setEditDisplayName(e.target.value)}
+                      placeholder="نام تأمین‌کننده"
+                      className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[14px] outline-none focus:border-[#176b50]"
+                    />
+                  </label>
+                  <label className="block font-bold text-[#425b52]">
+                    تأمین‌کننده
+                    <input
+                      value={editSupplier}
+                      onChange={(e) => setEditSupplier(e.target.value)}
+                      required
+                      placeholder="نام یا کد تأمین‌کننده"
+                      className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[14px] outline-none focus:border-[#176b50]"
+                    />
+                  </label>
+                  <label className="block font-bold text-[#425b52]">
+                    وضعیت
+                    <select
+                      value={editStatus}
+                      onChange={(e) => setEditStatus(e.target.value === 'DISABLED' ? 'DISABLED' : 'ACTIVE')}
+                      className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[14px] outline-none focus:border-[#176b50]"
+                    >
+                      <option value="ACTIVE">فعال</option>
+                      <option value="DISABLED">غیرفعال</option>
+                    </select>
+                  </label>
+                  <div>
+                    <span className="block font-bold text-[#425b52]">نام کاربری</span>
+                    <b className="mt-1 flex h-11 items-center rounded-lg border border-[#e3ece8] bg-[#f4f7f5] px-3 font-mono text-[14px] text-[#425b52]" dir="ltr">
+                      {editingUser.username}
+                    </b>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <ActionButton type="submit" disabled={busy || !editSupplier.trim()}>
+                    {busy ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
+                  </ActionButton>
+                </div>
+              </form>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
+                <div>
+                  <span className="text-[13px] text-[#718079]">نام و نام خانوادگی</span>
+                  <b className="mt-0.5 block text-[15px] text-[#18302a]">{editingUser.name || editingUser.username}</b>
+                </div>
+                <div>
+                  <span className="text-[13px] text-[#718079]">نام کاربری</span>
+                  <b className="mt-0.5 block font-mono text-[15px] text-[#18302a]" dir="ltr">{editingUser.username}</b>
+                </div>
               </div>
-              <div>
-                <span className="text-[13px] text-[#718079]">نام کاربری</span>
-                <b className="mt-0.5 block font-mono text-[15px] text-[#18302a]" dir="ltr">{editingUser.username}</b>
-              </div>
-            </div>
+            )}
 
+            {!isSupplierEditing && (
             <div className="rounded-xl border border-[#e3ece8] p-3.5">
               <b className="block text-[15px] text-[#18302a]">نقش‌های کاربر</b>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -1015,9 +1098,13 @@ export function WebUsersScreen() {
                 </ActionButton>
               </div>
             </div>
+            )}
 
             <div className="rounded-xl border border-[#e3ece8] p-3.5 space-y-3">
-              <b className="block text-[15px] text-[#18302a]">اعتبارنامه ورود و ترمینال</b>
+              <b className="block text-[15px] text-[#18302a]">
+                {isSupplierEditing ? 'تغییر رمز عبور' : 'اعتبارنامه ورود و ترمینال'}
+              </b>
+              {!isSupplierEditing && (
               <div className="flex flex-wrap gap-2">
                 <ActionButton secondary disabled={busy} onClick={() => handleIssueAndShowQr(editingUser)}>
                   صدور کارت QR جدید
@@ -1040,6 +1127,7 @@ export function WebUsersScreen() {
                   بازنشانی PIN
                 </ActionButton>
               </div>
+              )}
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -1072,7 +1160,8 @@ export function WebUsersScreen() {
               </form>
             </div>
           </div>
-        )}
+          );
+        })()}
       </ModalDialog>
 
       <ModalDialog
