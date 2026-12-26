@@ -1,4 +1,5 @@
 import React from 'react';
+import { faNumber } from '../core/format';
 import { ActionButton, EmptyState, NoticeBanner, TrashIcon } from './UIPrimitives';
 
 export const pwInputStyle: React.CSSProperties = {
@@ -245,6 +246,7 @@ export function CloseSessionRemainderCard({
 }
 
 export function EntryBasketWeighRow({
+  rowNumber,
   code,
   weightState,
   lastWeightKg,
@@ -255,6 +257,7 @@ export function EntryBasketWeighRow({
   onRemove,
   disableRemove = false,
 }: {
+  rowNumber?: number;
   code: string;
   weightState: 'CAPTURED' | 'PENDING' | 'PREVIOUS' | string;
   lastWeightKg: number;
@@ -272,19 +275,50 @@ export function EntryBasketWeighRow({
         ? { border: '#efbd4e', bg: '#fff9e9', fg: '#9a6420', text: 'در انتظار ثبت وزن' }
         : { border: '#cfd9d5', bg: '#f5f7f6', fg: '#718079', text: 'وزن قبلی انتخاب شد' };
 
+  const gridTemplateColumns =
+    rowNumber !== undefined
+      ? subtitleValue
+        ? '40px 1.05fr 1.15fr 1.2fr 1.1fr .45fr'
+        : '40px 1.15fr 1.25fr 1.2fr .45fr'
+      : subtitleValue
+        ? '1.05fr 1.15fr 1.2fr 1.1fr .45fr'
+        : '1.15fr 1.25fr 1.2fr .45fr';
+
   return (
     <div
       style={{
         display: 'grid',
-        gridTemplateColumns: subtitleValue ? '1.05fr 1.15fr 1.2fr 1.1fr .45fr' : '1.15fr 1.25fr 1.2fr .45fr',
-        gap: 12,
-        padding: '12px 16px',
+        gridTemplateColumns,
+        gap: 10,
+        padding: '11px 14px',
         borderBottom: '1px solid #e6eeea',
         fontSize: 12,
         alignItems: 'center',
         background: isActive ? '#f7fcf9' : 'white',
       }}
     >
+      {rowNumber !== undefined && (
+        <span
+          data-row-number={rowNumber}
+          aria-label={`ردیف ${rowNumber}`}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minWidth: 28,
+            height: 28,
+            padding: '0 6px',
+            borderRadius: 8,
+            background: '#eaf6f0',
+            border: '1px solid #cde3da',
+            color: '#176b50',
+            fontWeight: 800,
+            fontSize: 13,
+          }}
+        >
+          {faNumber(rowNumber)}
+        </span>
+      )}
       <b style={{ fontFamily: 'monospace', fontSize: 13 }}>{code}</b>
       {subtitleValue && (
         <span style={{ border: '1px solid #cde3da', background: '#edf7f3', borderRadius: 9, padding: '6px 9px', textAlign: 'center' }}>
@@ -316,6 +350,8 @@ export function EntryBasketWeighRow({
       </span>
       <button
         type="button"
+        aria-label={`حذف سبد ${code}`}
+        title="حذف"
         disabled={disableRemove}
         onClick={onRemove}
         style={{ border: 0, background: 'transparent', color: '#c23d3d', cursor: disableRemove ? 'not-allowed' : 'pointer' }}

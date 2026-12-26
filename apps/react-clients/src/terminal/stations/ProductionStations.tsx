@@ -4,16 +4,23 @@ import { isLocalTestHost } from '../../core/env';
 import { faKg, faNumber, statusLabel, translateOperationalError } from '../../core/format';
 import {
   allocateParentContributions,
+  buildSortingEntryDraftKey,
+  clearSortingEntryDraft,
   computeNetWeightKg,
   filterProductDimensions,
   groupBasketsByBatch,
   isMixedGradeCode,
+  pruneSortingEntryDraft,
+  readSortingEntryDraft,
   resolveContainerCode,
   validateSortingEntryAddition,
+  writeSortingEntryDraft,
   type SortingBatchGroup,
+  type SortingEntryCapturedWeight,
+  type SortingEntryWeightState,
 } from './sortingHelpers';
 import { useLiveScale } from '../../core/scale';
-import { useScannerField } from '../../core/scanner';
+import { normalizeScannedCode, readScannerKeyChar, useScannerField } from '../../core/scanner';
 import {
   CloseSessionRemainderCard,
   EntryBasketWeighRow,
@@ -46,12 +53,6 @@ function zoneLabel(code: string) {
 }
 
 /* ─── 02. ورود به سورتینگ ─── */
-type EntryWeightState = 'PENDING' | 'CAPTURED' | 'PREVIOUS';
-interface CapturedEntryWeight {
-  netWeightKg: number;
-  grossWeightKg: number;
-  measurementId: string;
-}
 interface EntryConfirmation {
   count: number;
   product: string;
@@ -62,20 +63,31 @@ interface EntryConfirmation {
 }
 
 export function SortingEntryStation() {
-  const { api, ensureSession } = useAuth();
+  const { api, claims, ensureSession } = useAuth();
   const { weightKg, selectedScale, captureMeasurement } = useLiveScale();
+  const draftKey = useMemo(
+    () => buildSortingEntryDraftKey({ site: claims.site, userId: claims.sub || claims.username }),
+    [claims.site, claims.sub, claims.username],
+  );
+  const initialDraft = useMemo(() => readSortingEntryDraft(draftKey), []);
+  const [activeDraftKey, setActiveDraftKey] = useState(draftKey);
   const [inventory, setInventory] = useState<any[]>([]);
   const [containers, setContainers] = useState<any[]>([]);
   const [deliveries, setDeliveries] = useState<any[]>([]);
-  const [stagedIds, setStagedIds] = useState<string[]>([]);
-  const [weightStates, setWeightStates] = useState<Record<string, EntryWeightState>>({});
-  const [capturedWeights, setCapturedWeights] = useState<Record<string, CapturedEntryWeight>>({});
-  const [allowMixedGrades, setAllowMixedGrades] = useState(false);
+  const [inventoryLoaded, setInventoryLoaded] = useState(false);
+  const [stagedIds, setStagedIds] = useState<string[]>(() => initialDraft.stagedIds);
+  const [weightStates, setWeightStates] = useState<Record<string, SortingEntryWeightState>>(
+    () => initialDraft.weightStates,
+  );
+  const [capturedWeights, setCapturedWeights] = useState<Record<string, SortingEntryCapturedWeight>>(
+    () => initialDraft.capturedWeights,
+  );
+  const [allowMixedGrades, setAllowMixedGrades] = useState(() => initialDraft.allowMixedGrades);
   const [batchModalOpen, setBatchModalOpen] = useState(false);
   const [activeBatchGroupKey, setActiveBatchGroupKey] = useState('');
   const [modalSelectedIds, setModalSelectedIds] = useState<string[]>([]);
   const [confirmation, setConfirmation] = useState<EntryConfirmation | null>(null);
-  const [lastScannedCode, setLastScannedCode] = useState('');
+  const [lastScannedCode, setLastScannedCode] = useState(() => initialDraft.lastScannedCode);
   const [weighingBusyId, setWeighingBusyId] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
@@ -85,11 +97,34 @@ export function SortingEntryStation() {
     setInventory(inv.filter((b: any) => !['CANCELLED', 'CONSUMED', 'SCRAPPED', 'SHIPPED'].includes(b.status)));
     setContainers(cont);
     setDeliveries(del);
+    setInventoryLoaded(true);
   }, [api]);
 
   useEffect(() => {
     load().catch((e) => setNotice({ tone: 'error', text: translateOperationalError(e) }));
   }, [load]);
+
+  useEffect(() => {
+    if (activeDraftKey === draftKey) return;
+    const saved = readSortingEntryDraft(draftKey);
+    setStagedIds(saved.stagedIds);
+    setWeightStates(saved.weightStates);
+    setCapturedWeights(saved.capturedWeights);
+    setAllowMixedGrades(saved.allowMixedGrades);
+    setLastScannedCode(saved.lastScannedCode);
+    setActiveDraftKey(draftKey);
+  }, [draftKey, activeDraftKey]);
+
+  useEffect(() => {
+    if (activeDraftKey !== draftKey) return;
+    writeSortingEntryDraft(draftKey, {
+      stagedIds,
+      weightStates,
+      capturedWeights,
+      allowMixedGrades,
+      lastScannedCode,
+    });
+  }, [draftKey, activeDraftKey, stagedIds, weightStates, capturedWeights, allowMixedGrades, lastScannedCode]);
 
   const openDeliveryIds = useMemo(
     () => new Set(deliveries.filter((d: any) => d.status === 'OPEN').map((d: any) => d.id)),
@@ -133,6 +168,26 @@ export function SortingEntryStation() {
     [stagedIds, eligible],
   );
 
+  useEffect(() => {
+    if (!inventoryLoaded || activeDraftKey !== draftKey) return;
+    const eligibleIds = new Set(eligible.map((b) => b.id));
+    const pruned = pruneSortingEntryDraft(
+      { stagedIds, weightStates, capturedWeights, allowMixedGrades, lastScannedCode },
+      eligibleIds,
+    );
+    const idsChanged =
+      pruned.stagedIds.length !== stagedIds.length ||
+      pruned.stagedIds.some((id, idx) => id !== stagedIds[idx]);
+    const weightKeysChanged = Object.keys(pruned.weightStates).length !== Object.keys(weightStates).length;
+    const capturedKeysChanged = Object.keys(pruned.capturedWeights).length !== Object.keys(capturedWeights).length;
+    if (idsChanged || weightKeysChanged || capturedKeysChanged || pruned.lastScannedCode !== lastScannedCode) {
+      setStagedIds(pruned.stagedIds);
+      setWeightStates(pruned.weightStates);
+      setCapturedWeights(pruned.capturedWeights);
+      setLastScannedCode(pruned.lastScannedCode);
+    }
+  }, [inventoryLoaded, activeDraftKey, draftKey, eligible, stagedIds, weightStates, capturedWeights, allowMixedGrades, lastScannedCode]);
+
   const entryBatchGroups = useMemo<SortingBatchGroup[]>(
     () => groupBasketsByBatch(eligible),
     [eligible],
@@ -150,7 +205,7 @@ export function SortingEntryStation() {
       return unique.length ? [...prev, ...unique] : prev;
     });
     setWeightStates((prev) => {
-      const next: Record<string, EntryWeightState> = {};
+      const next: Record<string, SortingEntryWeightState> = {};
       for (const [id, st] of Object.entries(prev)) {
         next[id] = st === 'PENDING' ? 'PREVIOUS' : st;
       }
@@ -166,7 +221,7 @@ export function SortingEntryStation() {
 
   const addBasketByCode = useCallback(
     (rawCode: string) => {
-      const code = String(rawCode || '').trim().toUpperCase();
+      const code = normalizeScannedCode(rawCode);
       if (!code) return;
       const matchesCode = (b: any) =>
         String(findContainerCode(b)).toUpperCase() === code || String(b.code || '').toUpperCase() === code;
@@ -253,12 +308,13 @@ export function SortingEntryStation() {
         buffer = '';
         return;
       }
-      if (event.key.length !== 1) return;
+      const ch = readScannerKeyChar(event);
+      if (!ch) return;
       if (now - lastAt > interKeyMs) {
         buffer = '';
         startedAt = now;
       }
-      buffer += event.key;
+      buffer += ch;
       lastAt = now;
     };
     window.addEventListener('keydown', onKey);
@@ -320,16 +376,22 @@ export function SortingEntryStation() {
   };
 
   const removeStagedBasket = (id: string) => {
-    setStagedIds((prev) => prev.filter((item) => item !== id));
-    setWeightStates((prev) => {
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-    setCapturedWeights((prev) => {
-      const next = { ...prev };
-      delete next[id];
-      return next;
+    const nextStagedIds = stagedIds.filter((item) => item !== id);
+    const nextWeightStates = { ...weightStates };
+    delete nextWeightStates[id];
+    const nextCapturedWeights = { ...capturedWeights };
+    delete nextCapturedWeights[id];
+    const nextLastScannedCode = nextStagedIds.length ? lastScannedCode : '';
+    setStagedIds(nextStagedIds);
+    setWeightStates(nextWeightStates);
+    setCapturedWeights(nextCapturedWeights);
+    if (!nextStagedIds.length) setLastScannedCode('');
+    writeSortingEntryDraft(draftKey, {
+      stagedIds: nextStagedIds,
+      weightStates: nextWeightStates,
+      capturedWeights: nextCapturedWeights,
+      allowMixedGrades,
+      lastScannedCode: nextLastScannedCode,
     });
   };
 
@@ -400,6 +462,7 @@ export function SortingEntryStation() {
         allowMixedGrades: Boolean(res?.allowMixedGrades ?? allowMixedGrades),
         at: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
       });
+      clearSortingEntryDraft(draftKey);
       setStagedIds([]);
       setWeightStates({});
       setCapturedWeights({});
@@ -474,28 +537,52 @@ export function SortingEntryStation() {
           {stagedItems.length === 0 ? (
             <EmptyState>هنوز سبدی برای ورود به سورتینگ اسکن نشده است.</EmptyState>
           ) : (
-            stagedItems.map((b) => {
-              const cCode = findContainerCode(b);
-              const captured = capturedWeights[b.id];
-              const wState = captured ? 'CAPTURED' : weightStates[b.id] || 'PREVIOUS';
-              return (
-                <EntryBasketWeighRow
-                  key={b.id}
-                  code={cCode}
-                  weightState={wState}
-                  lastWeightKg={Number(captured?.netWeightKg ?? b.weightKg ?? 0)}
-                  subtitleLabel="محصول / گرید"
-                  subtitleValue={`${b.product} / ${b.grade}`}
-                  isActive={weighingBusyId === b.id || wState === 'PENDING'}
-                  onSelect={() => {
-                    if (weighingBusyId) return;
-                    void handleWeighToggle(b);
-                  }}
-                  onRemove={() => removeStagedBasket(b.id)}
-                  disableRemove={busy}
-                />
-              );
-            })
+            <>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '40px 1.05fr 1.15fr 1.2fr 1.1fr .45fr',
+                  gap: 10,
+                  padding: '8px 14px',
+                  background: '#eef4f1',
+                  borderBottom: '1px solid #d8e4df',
+                  fontSize: 11,
+                  fontWeight: 800,
+                  color: '#435b52',
+                  alignItems: 'center',
+                }}
+              >
+                <span style={{ textAlign: 'center' }}>#</span>
+                <span>کد سبد</span>
+                <span style={{ textAlign: 'center' }}>محصول / گرید</span>
+                <span style={{ textAlign: 'center' }}>وضعیت وزن</span>
+                <span>آخرین وزن</span>
+                <span style={{ textAlign: 'center' }}>حذف</span>
+              </div>
+              {stagedItems.map((b, index) => {
+                const cCode = findContainerCode(b);
+                const captured = capturedWeights[b.id];
+                const wState = captured ? 'CAPTURED' : weightStates[b.id] || 'PREVIOUS';
+                return (
+                  <EntryBasketWeighRow
+                    key={b.id}
+                    rowNumber={index + 1}
+                    code={cCode}
+                    weightState={wState}
+                    lastWeightKg={Number(captured?.netWeightKg ?? b.weightKg ?? 0)}
+                    subtitleLabel="محصول / گرید"
+                    subtitleValue={`${b.product} / ${b.grade}`}
+                    isActive={weighingBusyId === b.id || wState === 'PENDING'}
+                    onSelect={() => {
+                      if (weighingBusyId) return;
+                      void handleWeighToggle(b);
+                    }}
+                    onRemove={() => removeStagedBasket(b.id)}
+                    disableRemove={busy}
+                  />
+                );
+              })}
+            </>
           )}
         </div>
 
@@ -509,7 +596,7 @@ export function SortingEntryStation() {
 
         <div className="mt-3">
           <ActionButton disabled={busy || Boolean(weighingBusyId) || !stagedItems.length} fullWidth onClick={lockEntry}>
-            {busy ? 'در حال ثبت...' : 'ثبت ورود و قفل نشست سورتینگ'}
+            {busy ? 'در حال ثبت...' : 'ثبت ورود سبدها به سورتینگ'}
           </ActionButton>
         </div>
       </Card>
@@ -783,7 +870,7 @@ export function SortingExitStation() {
 
   const selectOutputContainerByCode = useCallback(
     (rawCode: string) => {
-      const code = String(rawCode || '').trim().toUpperCase();
+      const code = normalizeScannedCode(rawCode);
       if (!code) return;
       const match = emptyContainers.find((c) => String(c.code || '').toUpperCase() === code);
       if (!match) {
@@ -827,12 +914,13 @@ export function SortingExitStation() {
         buffer = '';
         return;
       }
-      if (event.key.length !== 1) return;
+      const ch = readScannerKeyChar(event);
+      if (!ch) return;
       if (now - lastAt > interKeyMs) {
         buffer = '';
         startedAt = now;
       }
-      buffer += event.key;
+      buffer += ch;
       lastAt = now;
     };
     window.addEventListener('keydown', onKey);

@@ -10,6 +10,7 @@ const rootDir = path.resolve(__dirname, '..');
 const productionStationsPath = path.join(rootDir, 'src', 'terminal', 'stations', 'ProductionStations.tsx');
 const scannerInputPath = path.join(rootDir, 'src', 'shared', 'ScannerInput.tsx');
 const helpersPath = path.join(rootDir, 'src', 'terminal', 'stations', 'sortingHelpers.ts');
+const subflowsPath = path.join(rootDir, 'src', 'shared', 'ProductionSubflows.tsx');
 
 test('SortingEntryStation removes manual input box and inline banner, uses global scanner listener, adds batch modal and mixed-grade toggle', () => {
   const src = fs.readFileSync(productionStationsPath, 'utf8');
@@ -79,7 +80,108 @@ test('sortingHelpers.ts contains required pure helpers', () => {
     'validateSortingEntryAddition',
     'filterProductDimensions',
     'allocateParentContributions',
+    'buildSortingEntryDraftKey',
+    'readSortingEntryDraft',
+    'writeSortingEntryDraft',
+    'clearSortingEntryDraft',
+    'pruneSortingEntryDraft',
   ]) {
     assert.match(src, new RegExp(`export function ${name}\\b`));
   }
+});
+
+test('SortingEntryStation persists draft, guards pruning with inventoryLoaded, shows row numbers, and removes session lock copy', () => {
+  const src = fs.readFileSync(productionStationsPath, 'utf8');
+  const entrySlice = src.slice(src.indexOf('export function SortingEntryStation()'), src.indexOf('/* ─── 03. خروج از سورتینگ ─── */'));
+  assert.match(entrySlice, /readSortingEntryDraft\(/);
+  assert.match(entrySlice, /writeSortingEntryDraft\(/);
+  assert.match(entrySlice, /clearSortingEntryDraft\(/);
+  assert.match(entrySlice, /pruneSortingEntryDraft\(/);
+  assert.match(entrySlice, /inventoryLoaded/);
+  assert.match(entrySlice, /rowNumber=\{index \+ 1\}/);
+  assert.match(entrySlice, /ثبت ورود سبدها به سورتینگ/);
+  assert.equal(/قفل نشست/.test(entrySlice), false, 'SortingEntryStation should not show session lock copy');
+
+  const subflowsSrc = fs.readFileSync(subflowsPath, 'utf8');
+  assert.match(subflowsSrc, /rowNumber\?: number/);
+  assert.match(subflowsSrc, /data-row-number=\{rowNumber\}/);
+  assert.match(subflowsSrc, /aria-label=\{`ردیف \$\{rowNumber\}`\}/);
+});
+
+test('sorting entry draft persistence helpers round-trip, update on delete, prune ineligible IDs, and clear', async () => {
+  const {
+    buildSortingEntryDraftKey,
+    readSortingEntryDraft,
+    writeSortingEntryDraft,
+    clearSortingEntryDraft,
+    pruneSortingEntryDraft,
+    validateSortingEntryAddition,
+  } = await import('../src/terminal/stations/sortingHelpers.ts');
+
+  const map = new Map();
+  const mockStorage = {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k),
+  };
+
+  const key = buildSortingEntryDraftKey({ site: 'LOCAL', userId: 'u1' });
+  assert.equal(key, 'storemesh.sorting-entry.draft.v1:LOCAL:u1');
+  assert.deepEqual(readSortingEntryDraft(key, mockStorage), {
+    stagedIds: [],
+    weightStates: {},
+    capturedWeights: {},
+    allowMixedGrades: false,
+    lastScannedCode: '',
+  });
+
+  const draft = {
+    stagedIds: ['b1', 'b2'],
+    weightStates: { b1: 'PREVIOUS', b2: 'CAPTURED' },
+    capturedWeights: { b2: { netWeightKg: 8.5, grossWeightKg: 10, measurementId: 'm-2' } },
+    allowMixedGrades: true,
+    lastScannedCode: 'C-000002',
+  };
+  writeSortingEntryDraft(key, draft, mockStorage);
+  assert.deepEqual(readSortingEntryDraft(key, mockStorage), draft);
+
+  // Deleting b2 removes it and its captured weight from the persisted draft.
+  const pruned = pruneSortingEntryDraft(readSortingEntryDraft(key, mockStorage), new Set(['b1']));
+  assert.deepEqual(pruned.stagedIds, ['b1']);
+  assert.deepEqual(pruned.weightStates, { b1: 'PREVIOUS' });
+  assert.deepEqual(pruned.capturedWeights, {});
+  assert.equal(pruned.allowMixedGrades, true);
+  writeSortingEntryDraft(key, pruned, mockStorage);
+  assert.deepEqual(readSortingEntryDraft(key, mockStorage).stagedIds, ['b1']);
+
+  clearSortingEntryDraft(key, mockStorage);
+  assert.equal(mockStorage.getItem(key), null);
+
+  // Validation wording no longer mentions session lock.
+  const mismatch = validateSortingEntryAddition({
+    candidate: { id: 'b3', product: 'Fruit', grade: 'A', containerCode: 'C-000003' },
+    stagedItems: [{ id: 'b1', product: 'T', grade: 'A', containerCode: 'C-000001' }],
+    allowMixedGrades: false,
+  });
+  assert.equal(mismatch.ok, false);
+  assert.equal(/قفل/.test(mismatch.message), false);
+});
+
+test('scanner normalization maps Persian keyboard layout barcodes to ASCII', async () => {
+  const { normalizeScannedCode, readScannerKeyChar } = await import('../src/core/scanner.ts');
+
+  assert.equal(normalizeScannedCode('ژ-000001'), 'C-000001');
+  assert.equal(normalizeScannedCode('ز-۰۰۰۰۰۲'), 'C-000002');
+  assert.equal(normalizeScannedCode('  ژ-۰۱۲۳۴۵\u200c '), 'C-012345');
+  assert.equal(normalizeScannedCode('بش-٠٩'), 'FA-09');
+
+  assert.equal(readScannerKeyChar({ key: 'ژ', code: 'KeyC', shiftKey: true }), 'C');
+  assert.equal(readScannerKeyChar({ key: '۰', code: 'Digit0' }), '0');
+  assert.equal(readScannerKeyChar({ key: 'ژ' }), 'C');
+  assert.equal(readScannerKeyChar({ key: 'Enter', code: 'Enter' }), '');
+  assert.equal(readScannerKeyChar({ key: 'c', code: 'KeyC', ctrlKey: true }), '');
+
+  const prod = fs.readFileSync(productionStationsPath, 'utf8');
+  assert.match(prod, /normalizeScannedCode/);
+  assert.match(prod, /readScannerKeyChar/);
 });

@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../core/auth';
 import { dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
 import { useLiveScale } from '../../core/scale';
-import { useScannerField } from '../../core/scanner';
+import { readScannerKeyChar, useScannerField } from '../../core/scanner';
 import { readSingleUseTypes } from '../../core/singleUseTypes';
 import { QrCodeImage, SingleUseQrPrintPortal } from '../../shared/QrCode';
 import { ScannerInput } from '../../shared/ScannerInput';
@@ -665,9 +665,10 @@ export function ReceivingStation({
         buffer = '';
         return;
       }
-      if (event.key.length !== 1) return;
+      const ch = readScannerKeyChar(event);
+      if (!ch) return;
       if (now - lastAt > 60) { buffer = ''; startedAt = now; }
-      buffer += event.key;
+      buffer += ch;
       lastAt = now;
     };
     window.addEventListener('keydown', onKey);

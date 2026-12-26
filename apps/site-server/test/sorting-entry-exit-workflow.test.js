@@ -213,3 +213,61 @@ test('real PostgreSQL reload preserves sorting entry, SORTING_OUTPUT measurement
     await repository.close();
   }
 });
+
+test('moveDeliveryContainers releases receiving activeSessionId and enterSorting/sortBatch succeed across distinct active sessions without session lock', () => {
+  const app = new StoreMesh({ site: 'IRAN', seedDemoReferences: true });
+  app.registerDevice({ code: 'REC-DEVICE', type: 'TERMINAL', assignedStation: 'RECEIVING' }, key());
+  app.registerDevice({ code: 'SORT-DEVICE', type: 'TERMINAL', assignedStation: 'SORTING' }, key());
+  const receivingSession = app.openSession('receiver-user', 'REC-DEVICE', 'RECEIVING', 'RECEIVING_OPERATOR');
+  const delivery = app.startDelivery({ supplierCode: 'S', sessionId: receivingSession.id, expectedGradeWeights: [{ grade: 'A', weightKg: 20 }] }, key());
+  const c1 = app.createContainer({ capacityKg: 30, tareWeightKg: 1.5 }, key());
+  const c2 = app.createContainer({ capacityKg: 30, tareWeightKg: 1.5 }, key());
+  const b1 = app.receive({ sessionId: receivingSession.id, containerId: c1.id, supplier: 'S', product: 'T', grade: 'A', size: 'L', weightKg: 10, deliveryId: delivery.id }, key());
+  const b2 = app.receive({ sessionId: receivingSession.id, containerId: c2.id, supplier: 'S', product: 'T', grade: 'A', size: 'L', weightKg: 10, deliveryId: delivery.id }, key());
+  app.completeDelivery(delivery.id, { sessionId: receivingSession.id }, key());
+  app.moveDeliveryContainers(delivery.id, { sessionId: receivingSession.id, zone: 'COLD_ROOM_DIRTY' }, key());
+
+  assert.equal(receivingSession.status, 'ACTIVE');
+  assert.equal(c1.activeSessionId, null);
+  assert.equal(c2.activeSessionId, null);
+
+  // Simulate legacy container that still carries a stale receiving activeSessionId.
+  c2.activeSessionId = receivingSession.id;
+
+  const sortingEntrySession = app.openSession('sorter-entry', 'SORT-DEVICE', 'SORTING', 'SORTING_OPERATOR');
+  const entered = app.enterSorting({
+    sessionId: sortingEntrySession.id,
+    items: [{ containerId: c1.id, batchId: b1.id }, { containerId: c2.id, batchId: b2.id }],
+  }, key());
+  assert.equal(entered.enteredCount, 2);
+  assert.equal(c1.zone, 'SORTING');
+  assert.equal(c2.zone, 'SORTING');
+  assert.equal(c1.activeSessionId, null);
+  assert.equal(c2.activeSessionId, null);
+
+  // Simulate stale session lock on an already-entered sorting basket before sorting exit.
+  c1.activeSessionId = sortingEntrySession.id;
+
+  const sortingExitSession = app.openSession('sorter-exit', 'SORT-DEVICE', 'SORTING', 'SORTING_OPERATOR');
+  const outContainer = app.createContainer({ capacityKg: 30, tareWeightKg: 1.2 }, key());
+  app.moveContainer(outContainer.id, 'SORTING', sortingExitSession.id, key());
+  const sorted = app.sortBatch({
+    sessionId: sortingExitSession.id,
+    requireSortingEntry: true,
+    inputs: [{ batchId: b1.id, containerId: c1.id }, { batchId: b2.id, containerId: c2.id }],
+    outputs: [{
+      grade: 'A',
+      size: 'L',
+      weightKg: 18,
+      containerId: outContainer.id,
+      destination: 'FRESH_EXPORT',
+      parentContributions: [
+        { batchId: b1.id, inputWeightKg: 10 },
+        { batchId: b2.id, inputWeightKg: 8 },
+      ],
+    }],
+    lossReason: 'OTHER',
+  }, key());
+  assert.equal(sorted.children.length, 1);
+  assert.equal(sorted.lossKg, 2);
+});

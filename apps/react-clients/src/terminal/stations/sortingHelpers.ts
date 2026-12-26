@@ -7,6 +7,151 @@ export interface SortingBatchGroup {
   totalWeightKg: number;
 }
 
+export type SortingEntryWeightState = 'PENDING' | 'CAPTURED' | 'PREVIOUS';
+
+export interface SortingEntryCapturedWeight {
+  netWeightKg: number;
+  grossWeightKg: number;
+  measurementId: string;
+}
+
+export interface SortingEntryDraft {
+  stagedIds: string[];
+  weightStates: Record<string, SortingEntryWeightState>;
+  capturedWeights: Record<string, SortingEntryCapturedWeight>;
+  allowMixedGrades: boolean;
+  lastScannedCode: string;
+}
+
+export const EMPTY_SORTING_ENTRY_DRAFT: SortingEntryDraft = {
+  stagedIds: [],
+  weightStates: {},
+  capturedWeights: {},
+  allowMixedGrades: false,
+  lastScannedCode: '',
+};
+
+export function buildSortingEntryDraftKey(scope?: { site?: string | null; userId?: string | null }): string {
+  const site = String(scope?.site || 'default').trim() || 'default';
+  const userId = String(scope?.userId || 'default').trim() || 'default';
+  return `storemesh.sorting-entry.draft.v1:${site}:${userId}`;
+}
+
+function defaultDraftStorage(): Storage | null {
+  try {
+    return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readSortingEntryDraft(key: string, storage?: Pick<Storage, 'getItem'> | null): SortingEntryDraft {
+  const store = storage ?? defaultDraftStorage();
+  if (!store || !key) return { ...EMPTY_SORTING_ENTRY_DRAFT, stagedIds: [], weightStates: {}, capturedWeights: {} };
+  try {
+    const raw = store.getItem(key);
+    if (!raw) return { ...EMPTY_SORTING_ENTRY_DRAFT, stagedIds: [], weightStates: {}, capturedWeights: {} };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ...EMPTY_SORTING_ENTRY_DRAFT, stagedIds: [], weightStates: {}, capturedWeights: {} };
+    }
+    const stagedIds: string[] = Array.isArray(parsed.stagedIds)
+      ? Array.from(
+          new Set<string>(
+            (parsed.stagedIds as unknown[]).filter(
+              (id): id is string => typeof id === 'string' && id.trim().length > 0,
+            ),
+          ),
+        )
+      : [];
+    const weightStates: Record<string, SortingEntryWeightState> = {};
+    if (parsed.weightStates && typeof parsed.weightStates === 'object' && !Array.isArray(parsed.weightStates)) {
+      for (const [id, st] of Object.entries(parsed.weightStates)) {
+        if (st === 'PENDING' || st === 'CAPTURED' || st === 'PREVIOUS') {
+          weightStates[id] = st;
+        }
+      }
+    }
+    const capturedWeights: Record<string, SortingEntryCapturedWeight> = {};
+    if (parsed.capturedWeights && typeof parsed.capturedWeights === 'object' && !Array.isArray(parsed.capturedWeights)) {
+      for (const [id, val] of Object.entries(parsed.capturedWeights)) {
+        const entry = val as any;
+        if (
+          entry &&
+          typeof entry === 'object' &&
+          Number.isFinite(Number(entry.netWeightKg)) &&
+          Number.isFinite(Number(entry.grossWeightKg)) &&
+          typeof entry.measurementId === 'string' &&
+          entry.measurementId.trim().length > 0
+        ) {
+          capturedWeights[id] = {
+            netWeightKg: Number(entry.netWeightKg),
+            grossWeightKg: Number(entry.grossWeightKg),
+            measurementId: entry.measurementId,
+          };
+        }
+      }
+    }
+    return {
+      stagedIds,
+      weightStates,
+      capturedWeights,
+      allowMixedGrades: Boolean(parsed.allowMixedGrades),
+      lastScannedCode: typeof parsed.lastScannedCode === 'string' ? parsed.lastScannedCode : '',
+    };
+  } catch {
+    return { ...EMPTY_SORTING_ENTRY_DRAFT, stagedIds: [], weightStates: {}, capturedWeights: {} };
+  }
+}
+
+export function writeSortingEntryDraft(
+  key: string,
+  draft: SortingEntryDraft,
+  storage?: Pick<Storage, 'setItem' | 'removeItem'> | null,
+): void {
+  const store = storage ?? defaultDraftStorage();
+  if (!store || !key) return;
+  try {
+    if (!draft.stagedIds.length && !draft.allowMixedGrades) {
+      store.removeItem(key);
+      return;
+    }
+    store.setItem(key, JSON.stringify(draft));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearSortingEntryDraft(key: string, storage?: Pick<Storage, 'removeItem'> | null): void {
+  const store = storage ?? defaultDraftStorage();
+  if (!store || !key) return;
+  try {
+    store.removeItem(key);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function pruneSortingEntryDraft(draft: SortingEntryDraft, eligibleIds: Set<string>): SortingEntryDraft {
+  const stagedIds = draft.stagedIds.filter((id) => eligibleIds.has(id));
+  const stagedSet = new Set(stagedIds);
+  const weightStates: Record<string, SortingEntryWeightState> = {};
+  for (const [id, st] of Object.entries(draft.weightStates)) {
+    if (stagedSet.has(id)) weightStates[id] = st;
+  }
+  const capturedWeights: Record<string, SortingEntryCapturedWeight> = {};
+  for (const [id, val] of Object.entries(draft.capturedWeights)) {
+    if (stagedSet.has(id)) capturedWeights[id] = val;
+  }
+  return {
+    stagedIds,
+    weightStates,
+    capturedWeights,
+    allowMixedGrades: draft.allowMixedGrades,
+    lastScannedCode: stagedIds.length ? draft.lastScannedCode : '',
+  };
+}
+
 export function isMixedGradeCode(grade: string | undefined | null): boolean {
   const raw = String(grade ?? '').trim();
   if (!raw) return false;
@@ -67,7 +212,7 @@ export function validateSortingEntryAddition({
     return {
       ok: false,
       tone: 'error',
-      message: `محصول متفاوت مجاز نیست: نشست برای «${baseProduct}» قفل شده است و این سبد «${candidate.product}» است.`,
+      message: `محصول متفاوت مجاز نیست: سبدهای انتخاب‌شده برای «${baseProduct}» هستند و این سبد «${candidate.product}» است.`,
     };
   }
   if (!allowMixedGrades) {
