@@ -61,3 +61,27 @@ Rules:
 - راهنمای [مشارکت](CONTRIBUTING.md) و فایل‌های `AGENTS.md` تو در تو در محدوده تغییر را رعایت کنید. از تغییر یا حذف دستورهای موجود بدون دلیل و هماهنگی خودداری کنید.
 
 - برای نمونه اولیه، نصب تکرارپذیر با lockfile، build تولیدی، اجرای محدود به localhost، آزمون مرورگری Web و Terminal و PDA و بازبینی تغییرات بصری و جریان‌ها را طبق [خط مبنا](docs/project-baseline.md#prototype-validation) بررسی و نتیجه واقعی را ثبت کنید. معیار خط مبنای توسعه با معیار انتشار عملیاتی متفاوت است.
+
+---
+
+## ۶. همکاری تیمی و گردش‌کار استاندارد UltratruffleCO
+
+سیاست شاخه‌بندی مخزن بر پایه دو شاخه پایدار **`team/development`** (شاخه یکپارچه‌سازی و تست تیمی) و **`main`** (شاخه پایدار Production) است:
+
+1. **شاخه‌بندی تسک‌ها و قابلیت‌ها:**
+   - هر عضو تیم یا هر قابلیت، پیش از شروع کار از آخرین `origin/team/development` یک شاخه کوتاه‌عمر اختصاصی می‌سازد (`feat/<name>-<task>`، `fix/<name>-<task>`، `docs/<name>-<task>` یا `test/<name>-<task>`).
+   - تغییرات پس از تکمیل، تست و عبور از **چک مجدد در چت جدید (`Fresh Review Session`)** از طریق Pull Request به `team/development` ارسال می‌شوند تا در آنجا Review، Merge و تست یکپارچه شوند.
+   - انتقال تغییرات تست‌شده از `team/development` به `main` (Production) تنها از طریق **Release Pull Request** تاییدشده توسط مالک/Tech Lead انجام می‌شود.
+   - Push مستقیم و Force Push به `team/development` و `main` ممنوع است.
+
+2. **بسته ۶ Skill استاندارد تیمی (`.agents/skills/`):**
+   - پیش از هر کار، [ultratruffle-core](.agents/skills/ultratruffle-core/SKILL.md) را به‌عنوان هسته مشترک اعمال کنید و فقط Skillهای تخصصی متناسب با سطح تغییر تسک را فعال نمایید:
+     - [ultratruffle-frontend](.agents/skills/ultratruffle-frontend/SKILL.md)
+     - [ultratruffle-backend](.agents/skills/ultratruffle-backend/SKILL.md)
+     - [ultratruffle-data-contracts](.agents/skills/ultratruffle-data-contracts/SKILL.md)
+     - [ultratruffle-infrastructure](.agents/skills/ultratruffle-infrastructure/SKILL.md)
+     - [ultratruffle-quality](.agents/skills/ultratruffle-quality/SKILL.md) (اجباری در Fresh Review Session)
+   - همچنین راهنمای آنبوردینگ، ۶ قالب پرامپت استاندارد و پروتکل بهداشت کانتکست (قانون ۳ خطا و Fresh Double-Check) را در [بسته آنبوردینگ](docs/onboarding/README.md) بخوانید.
+
+3. **مرز مجوز ایجنت هوش مصنوعی:**
+   - ایجنت در هیچ حالتی مجاز نیست بدون درخواست و تایید صریح، دستورهای `git commit`، `git push`، `git merge`، `git reset --hard`، `git clean -fd`، `git push --force`، `git rebase` یا استقرار را اجرا کند. این دستورها جایگزین کنترل دسترسی GitHub نیستند.
