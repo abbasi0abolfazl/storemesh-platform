@@ -50,7 +50,7 @@ export function RaspberryTerminalStyles() {
         --terminal-green:#0f382f;
         --terminal-accent:#176b50;
         --terminal-gold:#c6a45c;
-        --term-header-h: clamp(38px, 9.5dvh, 58px);
+        --term-header-h: clamp(48px, 11dvh, 62px);
         --term-pad-x: clamp(6px, 1.4vw, 20px);
         --term-pad-y: clamp(4px, 1.3dvh, 14px);
         --term-gap: clamp(4px, 1.1dvh, 12px);
@@ -66,10 +66,12 @@ export function RaspberryTerminalStyles() {
       .raspberry-terminal .proto-paged-list button, .raspberry-terminal .proto-modal-close { min-height:0 !important; }
       .raspberry-terminal .proto-paged-list button { height:30px; padding-top:0; padding-bottom:0; }
 
-      .raspberry-terminal-header { min-height: var(--term-header-h) !important; height: var(--term-header-h) !important; padding-inline: var(--term-pad-x) !important; gap: clamp(4px, 1vw, 14px) !important; }
+      .raspberry-terminal-header { min-height: var(--term-header-h) !important; height: auto !important; padding-block: clamp(5px, 1dvh, 9px) !important; padding-inline: var(--term-pad-x) !important; gap: clamp(4px, 1vw, 14px) !important; }
       .raspberry-terminal-header > div:first-child { gap: clamp(6px, 1vw, 14px) !important; }
       .raspberry-terminal-header button { min-height: clamp(28px, 6.8dvh, 38px) !important; padding: clamp(3px, 0.8dvh, 8px) clamp(7px, 1.2vw, 14px) !important; font-size: clamp(10px, 2.2dvh, 12px) !important; }
-      .raspberry-workspace-header .terminal-header-logo { width: clamp(28px, 7dvh, 40px) !important; height: clamp(28px, 7dvh, 40px) !important; border-radius: clamp(8px, 1.8dvh, 12px) !important; }
+      .raspberry-terminal-header .terminal-header-logo { width: clamp(30px, 7.2dvh, 40px) !important; height: clamp(30px, 7.2dvh, 40px) !important; border-radius: clamp(8px, 1.8dvh, 12px) !important; }
+      .raspberry-terminal-header b { font-size: clamp(13px, 2.9dvh, 17px) !important; line-height: 1.28 !important; }
+      .raspberry-terminal-header span, .raspberry-terminal-header small { line-height: 1.28 !important; }
 
       .terminal-shared-scale { min-height:0; padding: clamp(3px, 0.9dvh, 8px) var(--term-pad-x) !important; }
       .terminal-shared-scale-grid { grid-template-columns:1.25fr .85fr 1.05fr auto !important; gap: clamp(4px, 0.8vw, 8px) !important; }

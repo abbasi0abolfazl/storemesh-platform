@@ -8,12 +8,14 @@ export function ScannerInput({
   placeholder = 'برای اسکن لمس کنید یا بارکد را اسکن نمایید',
   required = false,
   devSuggestedCode,
+  showRestoreLast = true,
 }: {
   label: string;
   scanner: ScannerFieldState;
   placeholder?: string;
   required?: boolean;
   devSuggestedCode?: string;
+  showRestoreLast?: boolean;
 }) {
   const allowLocalQuickScan = isLocalTestHost();
 
@@ -45,7 +47,7 @@ export function ScannerInput({
           dir="ltr"
           className="h-12 flex-1 rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 font-mono text-[15px] text-[#17342d] outline-none focus:border-[#176b50]"
         />
-        {scanner.canRestoreLast && (
+        {showRestoreLast && scanner.canRestoreLast && (
           <button
             type="button"
             onClick={scanner.restoreLastScan}

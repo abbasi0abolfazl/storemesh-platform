@@ -94,6 +94,7 @@ function TerminalWorkspace() {
     try {
       const purposeMap: Record<string, string> = {
         RECEIVING: 'RECEIVING',
+        SORTING: station === 'sorting-entry' ? 'SORTING_ENTRY' : 'SORTING_OUTPUT',
         WASHING: 'WASH_OBSERVATION',
         SLICING: 'SLICE_OBSERVATION',
         DRYING: 'PRODUCTION_UNLOAD',
