@@ -76,7 +76,13 @@ export function decodeJwtClaims(token: string | null | undefined): JwtClaims {
     if (!part) return {};
     const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
     const pad = base64.length % 4 === 0 ? '' : '='.repeat(4 - (base64.length % 4));
-    return JSON.parse(atob(base64 + pad)) as JwtClaims;
+    const binary = atob(base64 + pad);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const decoded =
+      typeof TextDecoder !== 'undefined'
+        ? new TextDecoder('utf-8').decode(bytes)
+        : decodeURIComponent(escape(binary));
+    return JSON.parse(decoded) as JwtClaims;
   } catch {
     return {};
   }
@@ -294,7 +300,12 @@ export function createSiteApi(
       post<any>(`/api/batches/${encodeURIComponent(batchId)}/cancel-receiving`, payload),
 
     // Production
-    sortBatch: (payload: any) => post<any>('/api/sorting', { ...payload, requireDestinations: true }),
+    enterSorting: (payload: {
+      sessionId: string;
+      allowMixedGrades?: boolean;
+      items: Array<{ containerId: string; batchId?: string; measurementId?: string }>;
+    }) => post<any>('/api/sorting/entries', payload),
+    sortBatch: (payload: any) => post<any>('/api/sorting', { ...payload, requireDestinations: true, requireSortingEntry: true }),
     assignSortingDestination: (batchId: string, destination: string) =>
       post<any>(`/api/batches/${encodeURIComponent(batchId)}/destination`, { destination }),
     transformBatch: (payload: any) => post<any>('/api/transforms', payload),

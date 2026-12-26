@@ -1,8 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../core/auth';
-import { faKg, statusLabel, translateOperationalError } from '../../core/format';
+import { isLocalTestHost } from '../../core/env';
+import { faKg, faNumber, statusLabel, translateOperationalError } from '../../core/format';
+import {
+  allocateParentContributions,
+  buildSortingEntryDraftKey,
+  clearSortingEntryDraft,
+  computeNetWeightKg,
+  filterProductDimensions,
+  groupBasketsByBatch,
+  isMixedGradeCode,
+  pruneSortingEntryDraft,
+  readSortingEntryDraft,
+  resolveContainerCode,
+  validateSortingEntryAddition,
+  writeSortingEntryDraft,
+  type SortingBatchGroup,
+  type SortingEntryCapturedWeight,
+  type SortingEntryWeightState,
+} from './sortingHelpers';
 import { useLiveScale } from '../../core/scale';
-import { useScannerField } from '../../core/scanner';
+import { normalizeScannedCode, readScannerKeyChar, useScannerField } from '../../core/scanner';
 import {
   CloseSessionRemainderCard,
   EntryBasketWeighRow,
@@ -35,39 +53,114 @@ function zoneLabel(code: string) {
 }
 
 /* ─── 02. ورود به سورتینگ ─── */
+interface EntryConfirmation {
+  count: number;
+  product: string;
+  totalWeightKg: number;
+  grades: string[];
+  allowMixedGrades: boolean;
+  at: string;
+}
+
 export function SortingEntryStation() {
-  const { api, ensureSession } = useAuth();
-  const { weightKg } = useLiveScale();
-  const scanner = useScannerField('');
+  const { api, claims, ensureSession } = useAuth();
+  const { weightKg, selectedScale, captureMeasurement } = useLiveScale();
+  const draftKey = useMemo(
+    () => buildSortingEntryDraftKey({ site: claims.site, userId: claims.sub || claims.username }),
+    [claims.site, claims.sub, claims.username],
+  );
+  const initialDraft = useMemo(() => readSortingEntryDraft(draftKey), []);
+  const [activeDraftKey, setActiveDraftKey] = useState(draftKey);
   const [inventory, setInventory] = useState<any[]>([]);
   const [containers, setContainers] = useState<any[]>([]);
-  const [stagedIds, setStagedIds] = useState<string[]>([]);
-  const [weighingCode, setWeighingCode] = useState('');
-  const [entryWeights, setEntryWeights] = useState<Record<string, number>>({});
+  const [deliveries, setDeliveries] = useState<any[]>([]);
+  const [inventoryLoaded, setInventoryLoaded] = useState(false);
+  const [stagedIds, setStagedIds] = useState<string[]>(() => initialDraft.stagedIds);
+  const [weightStates, setWeightStates] = useState<Record<string, SortingEntryWeightState>>(
+    () => initialDraft.weightStates,
+  );
+  const [capturedWeights, setCapturedWeights] = useState<Record<string, SortingEntryCapturedWeight>>(
+    () => initialDraft.capturedWeights,
+  );
+  const [allowMixedGrades, setAllowMixedGrades] = useState(() => initialDraft.allowMixedGrades);
+  const [batchModalOpen, setBatchModalOpen] = useState(false);
+  const [activeBatchGroupKey, setActiveBatchGroupKey] = useState('');
+  const [modalSelectedIds, setModalSelectedIds] = useState<string[]>([]);
+  const [confirmation, setConfirmation] = useState<EntryConfirmation | null>(null);
+  const [lastScannedCode, setLastScannedCode] = useState(() => initialDraft.lastScannedCode);
+  const [weighingBusyId, setWeighingBusyId] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const [inv, cont] = await Promise.all([api.inventory(), api.containers()]);
+    const [inv, cont, del] = await Promise.all([api.inventory(), api.containers(), api.deliveries()]);
     setInventory(inv.filter((b: any) => !['CANCELLED', 'CONSUMED', 'SCRAPPED', 'SHIPPED'].includes(b.status)));
     setContainers(cont);
+    setDeliveries(del);
+    setInventoryLoaded(true);
   }, [api]);
 
   useEffect(() => {
     load().catch((e) => setNotice({ tone: 'error', text: translateOperationalError(e) }));
   }, [load]);
 
-  const eligible = useMemo(
-    () =>
-      inventory.filter((b) =>
-        ['RECEIVED', 'STORED'].includes(b.status) || String(b.zone || '').includes('COLD_ROOM'),
-      ),
-    [inventory],
+  useEffect(() => {
+    if (activeDraftKey === draftKey) return;
+    const saved = readSortingEntryDraft(draftKey);
+    setStagedIds(saved.stagedIds);
+    setWeightStates(saved.weightStates);
+    setCapturedWeights(saved.capturedWeights);
+    setAllowMixedGrades(saved.allowMixedGrades);
+    setLastScannedCode(saved.lastScannedCode);
+    setActiveDraftKey(draftKey);
+  }, [draftKey, activeDraftKey]);
+
+  useEffect(() => {
+    if (activeDraftKey !== draftKey) return;
+    writeSortingEntryDraft(draftKey, {
+      stagedIds,
+      weightStates,
+      capturedWeights,
+      allowMixedGrades,
+      lastScannedCode,
+    });
+  }, [draftKey, activeDraftKey, stagedIds, weightStates, capturedWeights, allowMixedGrades, lastScannedCode]);
+
+  const openDeliveryIds = useMemo(
+    () => new Set(deliveries.filter((d: any) => d.status === 'OPEN').map((d: any) => d.id)),
+    [deliveries],
+  );
+
+  const getExceptionTarget = useCallback(
+    (b: any) =>
+      b.exceptionalOverrides?.findLast((item: any) => item.after?.zone && item.after.zone !== item.before?.zone)?.after
+        ?.zone || null,
+    [],
+  );
+
+  const findContainer = useCallback(
+    (b: any) => containers.find((c) => c.id === b.containerId) || null,
+    [containers],
   );
 
   const findContainerCode = useCallback(
-    (b: any) => containers.find((c) => c.id === b.containerId)?.code || b.containerCode || b.code,
+    (b: any) => resolveContainerCode(b, containers),
     [containers],
+  );
+
+  const eligible = useMemo(
+    () =>
+      inventory.filter((b) => {
+        if (b.status !== 'RECEIVED' || !b.containerId) return false;
+        if (b.deliveryId && openDeliveryIds.has(b.deliveryId)) return false;
+        const cont = containers.find((c) => c.id === b.containerId);
+        if (!cont || cont.locked) return false;
+        const zone = String(cont.zone || b.zone || '');
+        if (zone === 'SORTING' || zone === 'RECEIVING') return false;
+        const exceptionTarget = getExceptionTarget(b);
+        return ['COLD_ROOM_DIRTY', 'COLD_ROOM_CLEAN'].includes(zone) || exceptionTarget === 'SORTING';
+      }),
+    [inventory, containers, openDeliveryIds, getExceptionTarget],
   );
 
   const stagedItems = useMemo(
@@ -75,35 +168,276 @@ export function SortingEntryStation() {
     [stagedIds, eligible],
   );
 
-  const addBasket = (rawCode?: string) => {
-    const code = (rawCode ?? scanner.value).trim().toUpperCase();
-    if (!code) return;
-    const match = eligible.find((b) => {
-      const cCode = String(findContainerCode(b)).toUpperCase();
-      return cCode === code || String(b.code || '').toUpperCase() === code;
+  useEffect(() => {
+    if (!inventoryLoaded || activeDraftKey !== draftKey) return;
+    const eligibleIds = new Set(eligible.map((b) => b.id));
+    const pruned = pruneSortingEntryDraft(
+      { stagedIds, weightStates, capturedWeights, allowMixedGrades, lastScannedCode },
+      eligibleIds,
+    );
+    const idsChanged =
+      pruned.stagedIds.length !== stagedIds.length ||
+      pruned.stagedIds.some((id, idx) => id !== stagedIds[idx]);
+    const weightKeysChanged = Object.keys(pruned.weightStates).length !== Object.keys(weightStates).length;
+    const capturedKeysChanged = Object.keys(pruned.capturedWeights).length !== Object.keys(capturedWeights).length;
+    if (idsChanged || weightKeysChanged || capturedKeysChanged || pruned.lastScannedCode !== lastScannedCode) {
+      setStagedIds(pruned.stagedIds);
+      setWeightStates(pruned.weightStates);
+      setCapturedWeights(pruned.capturedWeights);
+      setLastScannedCode(pruned.lastScannedCode);
+    }
+  }, [inventoryLoaded, activeDraftKey, draftKey, eligible, stagedIds, weightStates, capturedWeights, allowMixedGrades, lastScannedCode]);
+
+  const entryBatchGroups = useMemo<SortingBatchGroup[]>(
+    () => groupBasketsByBatch(eligible),
+    [eligible],
+  );
+
+  const activeBatchGroup = useMemo(
+    () => entryBatchGroups.find((g) => g.groupKey === activeBatchGroupKey) || null,
+    [entryBatchGroups, activeBatchGroupKey],
+  );
+
+  const stageItemsWithPendingFlip = useCallback((idsToAdd: string[]) => {
+    if (!idsToAdd.length) return;
+    setStagedIds((prev) => {
+      const unique = idsToAdd.filter((id) => !prev.includes(id));
+      return unique.length ? [...prev, ...unique] : prev;
     });
-    if (!match) {
-      setNotice({ tone: 'error', text: `سبد یا بچ ${code} در موجودی قابل ورود به سورتینگ یافت نشد.` });
+    setWeightStates((prev) => {
+      const next: Record<string, SortingEntryWeightState> = {};
+      for (const [id, st] of Object.entries(prev)) {
+        next[id] = st === 'PENDING' ? 'PREVIOUS' : st;
+      }
+      idsToAdd.forEach((id, idx) => {
+        if (!next[id]) {
+          next[id] = idx === idsToAdd.length - 1 ? 'PENDING' : 'PREVIOUS';
+        }
+      });
+      return next;
+    });
+    setConfirmation(null);
+  }, []);
+
+  const addBasketByCode = useCallback(
+    (rawCode: string) => {
+      const code = normalizeScannedCode(rawCode);
+      if (!code) return;
+      const matchesCode = (b: any) =>
+        String(findContainerCode(b)).toUpperCase() === code || String(b.code || '').toUpperCase() === code;
+
+      const match = eligible.find(matchesCode);
+      if (!match) {
+        const raw = inventory.find(matchesCode);
+        if (!raw) {
+          setNotice({ tone: 'error', text: `سبد یا بچ ${code} در موجودی یافت نشد.` });
+        } else {
+          const cont = findContainer(raw);
+          const zone = String(cont?.zone || raw.zone || '');
+          const exTarget = getExceptionTarget(raw);
+          if (zone === 'SORTING') {
+            setNotice({ tone: 'warn', text: `سبد ${code} قبلاً وارد سورتینگ شده است.` });
+          } else if (raw.deliveryId && openDeliveryIds.has(raw.deliveryId)) {
+            setNotice({ tone: 'error', text: `تحویل سبد ${code} هنوز تکمیل نشده است؛ ابتدا دریافت را نهایی کنید.` });
+          } else if (zone === 'RECEIVING') {
+            setNotice({ tone: 'error', text: `سبد ${code} هنوز در چرخه دریافت است و مجاز به ورود به سورتینگ نیست.` });
+          } else if (exTarget && exTarget !== 'SORTING') {
+            setNotice({
+              tone: 'error',
+              text: `این سبد نشان استثنا دارد و فقط در مقصد ${zoneLabel(exTarget)} قابل اسکن است.`,
+            });
+          } else if (cont?.locked) {
+            setNotice({ tone: 'error', text: `سبد ${code} قفل است و قابل ورود به سورتینگ نیست.` });
+          } else if (raw.status !== 'RECEIVED') {
+            setNotice({
+              tone: 'error',
+              text: `سبد ${code} در وضعیت «${statusLabel(raw.status)}» است و مجاز به ورود به سورتینگ نیست.`,
+            });
+          } else {
+            setNotice({ tone: 'error', text: `سبد ${code} در زون ${zoneLabel(zone)} مجاز به ورود به سورتینگ نیست.` });
+          }
+        }
+        return;
+      }
+
+      const check = validateSortingEntryAddition({
+        candidate: { ...match, containerCode: findContainerCode(match) },
+        stagedItems,
+        allowMixedGrades,
+      });
+      if (!check.ok) {
+        setNotice({ tone: check.tone, text: check.message });
+        return;
+      }
+      stageItemsWithPendingFlip([match.id]);
+      setLastScannedCode(code);
+      setNotice(null);
+    },
+    [
+      eligible,
+      inventory,
+      stagedItems,
+      allowMixedGrades,
+      findContainer,
+      findContainerCode,
+      getExceptionTarget,
+      openDeliveryIds,
+      stageItemsWithPendingFlip,
+    ],
+  );
+
+  useEffect(() => {
+    if (batchModalOpen || busy) return;
+    let buffer = '';
+    let lastAt = 0;
+    let startedAt = 0;
+    const interKeyMs = isLocalTestHost() ? 600 : 120;
+    const burstWindowMs = isLocalTestHost() ? 5000 : 1200;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      const now = performance.now();
+      if (event.key === 'Enter') {
+        if (buffer.length >= 4 && now - startedAt < burstWindowMs) {
+          event.preventDefault();
+          const code = buffer.trim();
+          buffer = '';
+          addBasketByCode(code);
+        }
+        buffer = '';
+        return;
+      }
+      const ch = readScannerKeyChar(event);
+      if (!ch) return;
+      if (now - lastAt > interKeyMs) {
+        buffer = '';
+        startedAt = now;
+      }
+      buffer += ch;
+      lastAt = now;
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [batchModalOpen, busy, addBasketByCode]);
+
+  const handleWeighToggle = async (b: any) => {
+    const currentState = weightStates[b.id] || 'PREVIOUS';
+    if (currentState === 'CAPTURED') {
+      setCapturedWeights((prev) => {
+        const next = { ...prev };
+        delete next[b.id];
+        return next;
+      });
+      setWeightStates((prev) => ({ ...prev, [b.id]: 'PREVIOUS' }));
+      setNotice({ tone: 'info', text: `وزن قبلی سبد ${findContainerCode(b)} دوباره انتخاب شد.` });
       return;
     }
-    const exceptionTarget = match.exceptionalOverrides?.findLast((item: any) => item.after?.zone && item.after.zone !== item.before?.zone)?.after.zone;
-    if (exceptionTarget && exceptionTarget !== 'SORTING') {
-      setNotice({ tone: 'error', text: `این سبد نشان استثنا دارد و فقط در مقصد ${zoneLabel(exceptionTarget)} قابل اسکن است.` });
+
+    const cont = findContainer(b);
+    const gross = Number(weightKg) || 0;
+    if (!(gross > 0)) {
+      setNotice({ tone: 'warn', text: 'ابتدا سبد را روی باسکول بگذارید تا وزن جدید خوانده شود.' });
       return;
     }
-    if (stagedIds.includes(match.id)) {
-      setNotice({ tone: 'warn', text: `سبد ${code} قبلاً به لیست اضافه شده است.` });
+    const net = computeNetWeightKg(gross, cont?.tareWeightKg, cont?.singleUse);
+    if (!(net > 0)) {
+      setNotice({ tone: 'error', text: 'وزن خالص بعد از کسر وزن ظرف خالی باید بیشتر از صفر باشد.' });
       return;
     }
-    setStagedIds((prev) => [...prev, match.id]);
-    scanner.clear(true);
+    if (cont?.capacityKg && net > Number(cont.capacityKg)) {
+      setNotice({ tone: 'error', text: `وزن خالص (${faKg(net)} kg) از ظرفیت سبد (${faKg(cont.capacityKg)} kg) بیشتر است.` });
+      return;
+    }
+    if (!selectedScale) {
+      setNotice({ tone: 'error', text: 'ترازوی فعال در رجیستری دستگاه‌ها تعریف نشده است.' });
+      return;
+    }
+
+    setWeighingBusyId(b.id);
+    setNotice(null);
+    try {
+      const m = await captureMeasurement({
+        purpose: 'SORTING_ENTRY',
+        rawReadingKg: gross,
+        containerId: b.containerId,
+        batchId: b.id,
+      });
+      setCapturedWeights((prev) => ({
+        ...prev,
+        [b.id]: { netWeightKg: net, grossWeightKg: gross, measurementId: m.id },
+      }));
+      setWeightStates((prev) => ({ ...prev, [b.id]: 'CAPTURED' }));
+    } catch (err) {
+      setNotice({ tone: 'error', text: translateOperationalError(err) });
+    } finally {
+      setWeighingBusyId('');
+    }
+  };
+
+  const removeStagedBasket = (id: string) => {
+    const nextStagedIds = stagedIds.filter((item) => item !== id);
+    const nextWeightStates = { ...weightStates };
+    delete nextWeightStates[id];
+    const nextCapturedWeights = { ...capturedWeights };
+    delete nextCapturedWeights[id];
+    const nextLastScannedCode = nextStagedIds.length ? lastScannedCode : '';
+    setStagedIds(nextStagedIds);
+    setWeightStates(nextWeightStates);
+    setCapturedWeights(nextCapturedWeights);
+    if (!nextStagedIds.length) setLastScannedCode('');
+    writeSortingEntryDraft(draftKey, {
+      stagedIds: nextStagedIds,
+      weightStates: nextWeightStates,
+      capturedWeights: nextCapturedWeights,
+      allowMixedGrades,
+      lastScannedCode: nextLastScannedCode,
+    });
+  };
+
+  const openBatchModal = () => {
+    setActiveBatchGroupKey('');
+    setModalSelectedIds([]);
+    setBatchModalOpen(true);
+  };
+
+  const confirmModalBatchSelection = () => {
+    if (!activeBatchGroup || !modalSelectedIds.length) return;
+    const candidates = activeBatchGroup.baskets.filter(
+      (b) => modalSelectedIds.includes(b.id) && !stagedIds.includes(b.id),
+    );
+    const virtualStaged = [...stagedItems];
+    const accepted: string[] = [];
+    for (const c of candidates) {
+      const check = validateSortingEntryAddition({
+        candidate: { ...c, containerCode: findContainerCode(c) },
+        stagedItems: virtualStaged,
+        allowMixedGrades,
+      });
+      if (!check.ok) {
+        setNotice({ tone: check.tone, text: check.message });
+        return;
+      }
+      virtualStaged.push(c);
+      accepted.push(c.id);
+    }
+    stageItemsWithPendingFlip(accepted);
+    setBatchModalOpen(false);
+    setActiveBatchGroupKey('');
+    setModalSelectedIds([]);
     setNotice(null);
   };
 
   const totalInputKg = stagedItems.reduce((sum, b) => {
-    const cCode = findContainerCode(b);
-    return sum + Number(entryWeights[cCode] ?? b.weightKg ?? 0);
+    return sum + Number(capturedWeights[b.id]?.netWeightKg ?? b.weightKg ?? 0);
   }, 0);
+
+  const lockedProduct = stagedItems[0]?.product || '';
+  const stagedGrades = useMemo(
+    () => [...new Set(stagedItems.map((b) => b.grade).filter(Boolean))],
+    [stagedItems],
+  );
+  const autoMixedActive = stagedGrades.some(isMixedGradeCode);
 
   const lockEntry = async () => {
     if (!stagedItems.length) return;
@@ -111,17 +445,29 @@ export function SortingEntryStation() {
     setNotice(null);
     try {
       const sessionId = await ensureSession();
-      for (const b of stagedItems) {
-        if (b.containerId) {
-          await api.moveContainer(b.containerId, {
-            zone: 'SORTING',
-            destinationZoneCode: 'SORTING',
-            scannedContainerId: b.containerId,
-            sessionId,
-          });
-        }
-      }
+      const res = await api.enterSorting({
+        sessionId,
+        allowMixedGrades: allowMixedGrades || autoMixedActive,
+        items: stagedItems.map((b) => ({
+          containerId: b.containerId,
+          batchId: b.id,
+          ...(capturedWeights[b.id]?.measurementId ? { measurementId: capturedWeights[b.id].measurementId } : {}),
+        })),
+      });
+      setConfirmation({
+        count: res?.enteredCount ?? stagedItems.length,
+        product: res?.product ?? lockedProduct,
+        totalWeightKg: Number(res?.totalWeightKg ?? totalInputKg),
+        grades: res?.grades ?? stagedGrades,
+        allowMixedGrades: Boolean(res?.allowMixedGrades ?? allowMixedGrades),
+        at: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
+      });
+      clearSortingEntryDraft(draftKey);
       setStagedIds([]);
+      setWeightStates({});
+      setCapturedWeights({});
+      setAllowMixedGrades(false);
+      setLastScannedCode('');
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -130,68 +476,241 @@ export function SortingEntryStation() {
     }
   };
 
+  const modalSelectableIds = activeBatchGroup
+    ? activeBatchGroup.baskets.filter((b) => !stagedIds.includes(b.id)).map((b) => b.id)
+    : [];
+  const allModalSelected =
+    modalSelectableIds.length > 0 && modalSelectableIds.every((id) => modalSelectedIds.includes(id));
+
   return (
     <div className="mx-auto max-w-[1180px] space-y-4 p-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
-      <Card className="p-5">
-        <h3 className="text-[18px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی سورتینگ</h3>
-        <NoticeBanner inline>
-          سبدهای سردخانه یا دریافت را اسکن کنید. در صورت نیاز با کلیک روی وضعیت وزن هر سبد، وزن جدید باسکول ({faKg(weightKg)} kg) را ثبت کنید.
-        </NoticeBanner>
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <ScannerInput
-              label="اسکن QR سبد ورودی"
-              scanner={scanner}
-              placeholder="مثال: CTR-001"
-              devSuggestedCode={eligible[0] ? findContainerCode(eligible[0]) : undefined}
-            />
+
+      {confirmation && (
+        <div className="rounded-xl border border-[#72d9ad] bg-[#ebfff6] p-4 text-[#14573f] shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <b className="text-[16px]">✓ ورود سبدها به سورتینگ با موفقیت ثبت شد</b>
+              <p className="mt-1 text-[13px] text-[#176b50]">
+                {faNumber(confirmation.count)} سبد · محصول {confirmation.product} · گرید{' '}
+                {confirmation.grades.join('، ')} · ساعت {confirmation.at}
+              </p>
+            </div>
+            <div className="rounded-lg bg-white px-3 py-1.5 font-mono text-[16px] font-extrabold text-[#176b50]">
+              {confirmation.totalWeightKg.toFixed(3)} kg
+            </div>
           </div>
-          <ActionButton disabled={!scanner.value.trim()} onClick={() => addBasket()}>
-            افزودن سبد
+        </div>
+      )}
+
+      <Card className="p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-[18px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی سورتینگ</h3>
+          <label className="flex cursor-pointer items-center gap-2 rounded-full border border-[#cbd9d3] bg-[#f8fbf9] px-3 py-1.5 text-[13px] font-bold text-[#174237]">
+            <input
+              type="checkbox"
+              checked={allowMixedGrades || autoMixedActive}
+              disabled={autoMixedActive}
+              onChange={(e) => setAllowMixedGrades(e.target.checked)}
+              className="h-4 w-4 accent-[#176b50]"
+            />
+            <span>ورودی درهم / میکس گرید</span>
+          </label>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-start gap-2.5">
+          <span className="text-[14px] font-bold text-[#3a554c]">اسکن QR سبد ورودی</span>
+          <span className="rounded-full bg-[#fff0d9] px-2.5 py-1 text-[12px] font-bold text-[#bc6c16]">
+            در انتظار اسکن سخت‌افزاری
+          </span>
+          {lastScannedCode && (
+            <span className="rounded-full bg-[#e2f5ec] px-2.5 py-1 font-mono text-[12px] font-extrabold text-[#148057]">
+              ✓ {lastScannedCode}
+            </span>
+          )}
+          <ActionButton secondary disabled={!entryBatchGroups.length} onClick={openBatchModal}>
+            افزودن بچ ({faNumber(entryBatchGroups.length)})
           </ActionButton>
         </div>
 
-        <div className="mt-4 overflow-hidden rounded-xl border border-[#d8e4df] bg-white">
+        <div className="mt-3 overflow-hidden rounded-xl border border-[#d8e4df] bg-white">
           {stagedItems.length === 0 ? (
             <EmptyState>هنوز سبدی برای ورود به سورتینگ اسکن نشده است.</EmptyState>
           ) : (
-            stagedItems.map((b) => {
-              const cCode = findContainerCode(b);
-              const captured = entryWeights[cCode] !== undefined;
-              return (
-                <EntryBasketWeighRow
-                  key={b.id}
-                  code={cCode}
-                  weightState={captured ? 'CAPTURED' : weighingCode === cCode ? 'PENDING' : 'PREVIOUS'}
-                  lastWeightKg={Number(entryWeights[cCode] ?? b.weightKg ?? 0)}
-                  subtitleLabel="محصول / گرید"
-                  subtitleValue={`${b.product} / ${b.grade}`}
-                  isActive={weighingCode === cCode}
-                  onSelect={() => {
-                    setWeighingCode(cCode);
-                    if (weightKg > 0) {
-                      setEntryWeights((prev) => ({ ...prev, [cCode]: weightKg }));
-                    }
-                  }}
-                  onRemove={() => setStagedIds((prev) => prev.filter((id) => id !== b.id))}
-                />
-              );
-            })
+            <>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '40px 1.05fr 1.15fr 1.2fr 1.1fr .45fr',
+                  gap: 10,
+                  padding: '8px 14px',
+                  background: '#eef4f1',
+                  borderBottom: '1px solid #d8e4df',
+                  fontSize: 11,
+                  fontWeight: 800,
+                  color: '#435b52',
+                  alignItems: 'center',
+                }}
+              >
+                <span style={{ textAlign: 'center' }}>#</span>
+                <span>کد سبد</span>
+                <span style={{ textAlign: 'center' }}>محصول / گرید</span>
+                <span style={{ textAlign: 'center' }}>وضعیت وزن</span>
+                <span>آخرین وزن</span>
+                <span style={{ textAlign: 'center' }}>حذف</span>
+              </div>
+              {stagedItems.map((b, index) => {
+                const cCode = findContainerCode(b);
+                const captured = capturedWeights[b.id];
+                const wState = captured ? 'CAPTURED' : weightStates[b.id] || 'PREVIOUS';
+                return (
+                  <EntryBasketWeighRow
+                    key={b.id}
+                    rowNumber={index + 1}
+                    code={cCode}
+                    weightState={wState}
+                    lastWeightKg={Number(captured?.netWeightKg ?? b.weightKg ?? 0)}
+                    subtitleLabel="محصول / گرید"
+                    subtitleValue={`${b.product} / ${b.grade}`}
+                    isActive={weighingBusyId === b.id || wState === 'PENDING'}
+                    onSelect={() => {
+                      if (weighingBusyId) return;
+                      void handleWeighToggle(b);
+                    }}
+                    onRemove={() => removeStagedBasket(b.id)}
+                    disableRemove={busy}
+                  />
+                );
+              })}
+            </>
           )}
         </div>
 
-        <div className="mt-4 flex items-center justify-between rounded-xl bg-[#eaf6f0] p-3 text-[14px]">
-          <span>{stagedItems.length} سبد آماده ورود به سورتینگ</span>
+        <div className="mt-3 flex items-center justify-between rounded-xl bg-[#eaf6f0] p-3 text-[14px]">
+          <span>
+            {faNumber(stagedItems.length)} سبد آماده ورود به سورتینگ
+            {lockedProduct && <> · محصول <b>{lockedProduct}</b></>}
+          </span>
           <b>مجموع {totalInputKg.toFixed(3)} kg</b>
         </div>
 
-        <div className="mt-4">
-          <ActionButton disabled={busy || !stagedItems.length} fullWidth onClick={lockEntry}>
-            {busy ? 'در حال ثبت...' : 'ثبت ورود و قفل نشست سورتینگ'}
+        <div className="mt-3">
+          <ActionButton disabled={busy || Boolean(weighingBusyId) || !stagedItems.length} fullWidth onClick={lockEntry}>
+            {busy ? 'در حال ثبت...' : 'ثبت ورود سبدها به سورتینگ'}
           </ActionButton>
         </div>
       </Card>
+
+      <ModalDialog
+        open={batchModalOpen}
+        title={activeBatchGroup ? `انتخاب سبدهای بچ ${activeBatchGroup.code}` : 'افزودن بچ به ورود سورتینگ'}
+        onClose={() => {
+          setBatchModalOpen(false);
+          setActiveBatchGroupKey('');
+          setModalSelectedIds([]);
+        }}
+      >
+        {!activeBatchGroup ? (
+          <div className="max-h-[300px] space-y-2 overflow-y-auto" dir="rtl">
+            {entryBatchGroups.length === 0 ? (
+              <EmptyState>بچ واجد شرایطی در سردخانه موجود نیست.</EmptyState>
+            ) : (
+              entryBatchGroups.map((g) => (
+                <button
+                  key={g.groupKey}
+                  type="button"
+                  onClick={() => {
+                    setActiveBatchGroupKey(g.groupKey);
+                    setModalSelectedIds([]);
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl border border-[#d5e2dc] bg-[#fbfdfc] p-3 text-right hover:bg-[#edf7f3]"
+                >
+                  <div>
+                    <b className="font-mono text-[14px] text-[#17342d]">{g.code}</b>
+                    <div className="mt-0.5 text-[12px] text-[#567168]">
+                      محصول {g.product} · گرید {g.grades.join('، ')} · {faNumber(g.baskets.length)} سبد
+                    </div>
+                  </div>
+                  <b className="font-mono text-[14px] text-[#176b50]">{g.totalWeightKg.toFixed(3)} kg</b>
+                </button>
+              ))
+            )}
+          </div>
+        ) : (
+          <div className="space-y-3" dir="rtl">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveBatchGroupKey('');
+                  setModalSelectedIds([]);
+                }}
+                className="rounded-lg border border-[#cbd9d3] bg-white px-3 py-1.5 text-[13px] font-bold text-[#174237]"
+              >
+                → بازگشت به لیست بچ‌ها
+              </button>
+              <button
+                type="button"
+                disabled={!modalSelectableIds.length}
+                onClick={() => setModalSelectedIds(allModalSelected ? [] : modalSelectableIds)}
+                className="rounded-lg border border-[#78a99a] bg-[#eff8f5] px-3 py-1.5 text-[13px] font-bold text-[#176b50] disabled:opacity-40"
+              >
+                {allModalSelected ? 'لغو انتخاب همه' : 'انتخاب همه'}
+              </button>
+            </div>
+            <div className="max-h-[220px] space-y-1.5 overflow-y-auto">
+              {activeBatchGroup.baskets.map((b) => {
+                const alreadyStaged = stagedIds.includes(b.id);
+                const checked = modalSelectedIds.includes(b.id);
+                const cont = findContainer(b);
+                return (
+                  <label
+                    key={b.id}
+                    className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-[13px] ${
+                      alreadyStaged
+                        ? 'cursor-not-allowed border-[#e1eae6] bg-[#f4f6f5] text-[#83948e]'
+                        : checked
+                          ? 'cursor-pointer border-[#176b50] bg-[#ebfff6]'
+                          : 'cursor-pointer border-[#d8e4df] bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        disabled={alreadyStaged}
+                        checked={alreadyStaged || checked}
+                        onChange={(e) => {
+                          setModalSelectedIds((prev) =>
+                            e.target.checked ? [...prev, b.id] : prev.filter((id) => id !== b.id),
+                          );
+                        }}
+                        className="h-4 w-4 accent-[#176b50]"
+                      />
+                      <span className="font-mono font-bold">{findContainerCode(b)}</span>
+                      <span className="text-[12px]">
+                        گرید {b.grade} · سایز {b.size} · {zoneLabel(cont?.zone || b.zone)}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {alreadyStaged && (
+                        <span className="rounded-full bg-[#dce6e1] px-2 py-0.5 text-[11px] font-bold">در لیست</span>
+                      )}
+                      <b className="font-mono">{faKg(b.weightKg)} kg</b>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+            <ActionButton
+              fullWidth
+              disabled={!modalSelectedIds.length}
+              onClick={confirmModalBatchSelection}
+            >
+              افزودن {faNumber(modalSelectedIds.length)} سبد به لیست
+            </ActionButton>
+          </div>
+        )}
+      </ModalDialog>
     </div>
   );
 }
@@ -213,18 +732,50 @@ const SORT_LOSS_REASONS: Array<[string, string]> = [
   ['MOISTURE_LOSS', 'افت رطوبت'],
   ['RESIDUAL_MATERIAL', 'باقی‌مانده مواد'],
   ['MEASUREMENT_VARIANCE', 'اختلاف اندازه‌گیری'],
+  ['OTHER', 'سایر'],
 ];
+
+interface RecordedSortOutput {
+  id: number;
+  containerId: string;
+  containerCode: string;
+  grade: string;
+  size: string;
+  destination: string;
+  weightKg: number;
+  grossWeightKg: number;
+  tareWeightKg: number;
+  measurementId: string;
+}
+
+interface ExitConfirmation {
+  batchCode: string;
+  outputCount: number;
+  outputTotalKg: number;
+  lossKg: number;
+  lossReason: string | null;
+  at: string;
+}
 
 export function SortingExitStation() {
   const { api, ensureSession } = useAuth();
+  const { weightKg, selectedScale, captureMeasurement } = useLiveScale();
   const [inventory, setInventory] = useState<any[]>([]);
   const [containers, setContainers] = useState<any[]>([]);
   const [grades, setGrades] = useState<any[]>([]);
   const [sizes, setSizes] = useState<any[]>([]);
-  const [selectedBatchId, setSelectedBatchId] = useState('');
-  const [outputs, setOutputs] = useState([{ id: 1, containerId: '', grade: '', size: '', weightKg: '', destination: 'FRESH_EXPORT' }]);
+  const [selectedGroupKey, setSelectedGroupKey] = useState('');
+  const [exitBatchModalOpen, setExitBatchModalOpen] = useState(false);
+  const [activeExitModalBatchKey, setActiveExitModalBatchKey] = useState('');
+  const [exitBasketsModalOpen, setExitBasketsModalOpen] = useState(false);
+  const [outputs, setOutputs] = useState<RecordedSortOutput[]>([]);
+  const [draftContainerId, setDraftContainerId] = useState('');
+  const [draftGrade, setDraftGrade] = useState('');
+  const [draftSize, setDraftSize] = useState('');
+  const [draftDestination, setDraftDestination] = useState('FRESH_EXPORT');
   const [lossReason, setLossReason] = useState('');
-  const [weightNumpad, setWeightNumpad] = useState<{ rowId: number; value: string } | null>(null);
+  const [confirmation, setConfirmation] = useState<ExitConfirmation | null>(null);
+  const [addingOutput, setAddingOutput] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
 
@@ -235,60 +786,225 @@ export function SortingExitStation() {
       api.masterData('grades'),
       api.masterData('sizes'),
     ]);
-    const eligible = inv.filter(
-      (b: any) =>
-        b.status === 'RECEIVED' &&
-        b.containerId &&
-        ['SORTING', 'COLD_ROOM_CLEAN', 'COLD_ROOM_DIRTY'].includes(String(b.zone || '')),
-    );
+    const eligible = inv.filter((b: any) => {
+      if (b.status !== 'RECEIVED' || !b.containerId || b.zone !== 'SORTING') return false;
+      const c = cont.find((x: any) => x.id === b.containerId);
+      return !c || c.zone === 'SORTING';
+    });
     setInventory(eligible);
     setContainers(cont);
     setGrades(gr);
     setSizes(sz);
-    setSelectedBatchId((prev) => (eligible.some((b: any) => b.id === prev) ? prev : eligible[0]?.id || ''));
-    setOutputs((prev) =>
-      prev.map((row) => ({
-        ...row,
-        grade: gr.some((g: any) => g.code === row.grade) ? row.grade : gr[0]?.code || '',
-        size: sz.some((x: any) => x.code === row.size) ? row.size : sz[0]?.code || '',
-      })),
-    );
+    const groups = groupBasketsByBatch(eligible);
+    setSelectedGroupKey((prev) => (groups.some((g) => g.groupKey === prev) ? prev : groups[0]?.groupKey || ''));
   }, [api]);
 
   useEffect(() => {
     load().catch((e) => setNotice({ tone: 'error', text: translateOperationalError(e) }));
   }, [load]);
 
-  const inputBatch = inventory.find((b) => b.id === selectedBatchId);
-  const inputWeightKg = Number(inputBatch?.weightKg || 0);
-  const outputTotalKg = outputs.reduce((sum, o) => sum + (Number(o.weightKg) > 0 ? Number(o.weightKg) : 0), 0);
-  const lossKg = Math.max(0, inputWeightKg - outputTotalKg);
-  const emptyContainers = containers.filter(
-    (c) =>
-      ['BASKET', 'CRATE'].includes(c.type) &&
-      c.status === 'AVAILABLE' &&
-      !(c.batchIds?.length) &&
-      c.id !== inputBatch?.containerId,
+  const batchGroups = useMemo<SortingBatchGroup[]>(() => groupBasketsByBatch(inventory), [inventory]);
+  const selectedGroup = useMemo(
+    () => batchGroups.find((g) => g.groupKey === selectedGroupKey) || null,
+    [batchGroups, selectedGroupKey],
   );
+  const activeExitModalBatch = useMemo(
+    () => batchGroups.find((g) => g.groupKey === activeExitModalBatchKey) || null,
+    [batchGroups, activeExitModalBatchKey],
+  );
+
+  const productGrades = useMemo(
+    () => filterProductDimensions(grades, selectedGroup?.product || ''),
+    [grades, selectedGroup?.product],
+  );
+  const productSizes = useMemo(
+    () => filterProductDimensions(sizes, selectedGroup?.product || ''),
+    [sizes, selectedGroup?.product],
+  );
+
+  useEffect(() => {
+    setDraftGrade((prev) => (productGrades.some((g: any) => g.code === prev) ? prev : productGrades[0]?.code || ''));
+  }, [productGrades]);
+  useEffect(() => {
+    setDraftSize((prev) => (productSizes.some((s: any) => s.code === prev) ? prev : productSizes[0]?.code || ''));
+  }, [productSizes]);
+
+  const inputWeightKg = Number(selectedGroup?.totalWeightKg || 0);
+  const outputTotalKg = Number(outputs.reduce((sum, o) => sum + Number(o.weightKg || 0), 0).toFixed(3));
+  const overWeightKg = Number(Math.max(0, outputTotalKg - inputWeightKg).toFixed(3));
+  const lossKg = Number(Math.max(0, inputWeightKg - outputTotalKg).toFixed(3));
+
+  const inputContainerIds = useMemo(
+    () => new Set((selectedGroup?.baskets || []).map((b: any) => b.containerId)),
+    [selectedGroup],
+  );
+
+  const emptyContainers = useMemo(
+    () =>
+      containers.filter(
+        (c) =>
+          ['BASKET', 'CRATE'].includes(c.type) &&
+          c.status === 'AVAILABLE' &&
+          !c.locked &&
+          !(c.batchIds?.length) &&
+          !inputContainerIds.has(c.id) &&
+          !outputs.some((o) => o.containerId === c.id),
+      ),
+    [containers, inputContainerIds, outputs],
+  );
+
+  const draftContainer = useMemo(
+    () => emptyContainers.find((c) => c.id === draftContainerId) || null,
+    [emptyContainers, draftContainerId],
+  );
+
+  const liveGrossKg = Number(weightKg) || 0;
+  const draftTareKg = Number(draftContainer?.tareWeightKg || 0);
+  const liveNetKg = draftContainer ? computeNetWeightKg(liveGrossKg, draftTareKg, draftContainer.singleUse) : 0;
+  const draftCapacityExceeded = Boolean(
+    draftContainer && liveNetKg > 0 && liveNetKg > Number(draftContainer.capacityKg || Infinity),
+  );
+  const draftOverBatchWeight = Boolean(
+    liveNetKg > 0 && outputTotalKg + liveNetKg > inputWeightKg + 0.001,
+  );
+
+  const selectOutputContainerByCode = useCallback(
+    (rawCode: string) => {
+      const code = normalizeScannedCode(rawCode);
+      if (!code) return;
+      const match = emptyContainers.find((c) => String(c.code || '').toUpperCase() === code);
+      if (!match) {
+        const anyMatch = containers.find((c) => String(c.code || '').toUpperCase() === code);
+        if (!anyMatch) {
+          setNotice({ tone: 'error', text: `سبد خروجی ${code} در رجیستری یافت نشد.` });
+        } else if (inputContainerIds.has(anyMatch.id)) {
+          setNotice({ tone: 'error', text: `سبد ورودی ${code} نمی‌تواند به‌عنوان سبد خروجی استفاده شود.` });
+        } else if (outputs.some((o) => o.containerId === anyMatch.id)) {
+          setNotice({ tone: 'warn', text: `سبد ${code} قبلاً در لیست خروجی ثبت شده است.` });
+        } else {
+          setNotice({ tone: 'error', text: `سبد ${code} خالی و آزاد نیست.` });
+        }
+        return;
+      }
+      setDraftContainerId(match.id);
+      setNotice(null);
+    },
+    [emptyContainers, containers, inputContainerIds, outputs],
+  );
+
+  useEffect(() => {
+    if (!selectedGroup || exitBatchModalOpen || exitBasketsModalOpen || busy || addingOutput) return;
+    let buffer = '';
+    let lastAt = 0;
+    let startedAt = 0;
+    const interKeyMs = isLocalTestHost() ? 600 : 120;
+    const burstWindowMs = isLocalTestHost() ? 5000 : 1200;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      const now = performance.now();
+      if (event.key === 'Enter') {
+        if (buffer.length >= 4 && now - startedAt < burstWindowMs) {
+          event.preventDefault();
+          const code = buffer.trim();
+          buffer = '';
+          selectOutputContainerByCode(code);
+        }
+        buffer = '';
+        return;
+      }
+      const ch = readScannerKeyChar(event);
+      if (!ch) return;
+      if (now - lastAt > interKeyMs) {
+        buffer = '';
+        startedAt = now;
+      }
+      buffer += ch;
+      lastAt = now;
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedGroup, exitBatchModalOpen, exitBasketsModalOpen, busy, addingOutput, selectOutputContainerByCode]);
+
+  const addRecordedOutput = async () => {
+    if (!selectedGroup) return;
+    if (!draftContainer) {
+      setNotice({ tone: 'error', text: 'ابتدا QR یک سبد خالی خروجی را اسکن کنید.' });
+      return;
+    }
+    if (!draftGrade || !draftSize || !draftDestination) {
+      setNotice({ tone: 'error', text: 'گرید، سایز و مقصد نهایی خروجی را انتخاب کنید.' });
+      return;
+    }
+    if (!(liveGrossKg > 0) || !(liveNetKg > 0)) {
+      setNotice({ tone: 'error', text: 'وزن خالص خوانده‌شده از باسکول باید بیشتر از صفر باشد.' });
+      return;
+    }
+    if (draftCapacityExceeded) {
+      setNotice({
+        tone: 'error',
+        text: `وزن خالص (${faKg(liveNetKg)} kg) از ظرفیت سبد (${faKg(draftContainer.capacityKg)} kg) بیشتر است.`,
+      });
+      return;
+    }
+    if (draftOverBatchWeight) {
+      setNotice({
+        tone: 'error',
+        text: `افزایش وزن غیرمجاز: با افزودن ${faKg(liveNetKg)} kg مجموع خروجی از وزن ورودی بچ (${faKg(inputWeightKg)} kg) بیشتر می‌شود.`,
+      });
+      return;
+    }
+    if (!selectedScale) {
+      setNotice({ tone: 'error', text: 'ترازوی فعال در رجیستری دستگاه‌ها تعریف نشده است.' });
+      return;
+    }
+
+    setAddingOutput(true);
+    setNotice(null);
+    try {
+      const m = await captureMeasurement({
+        purpose: 'SORTING_OUTPUT',
+        rawReadingKg: liveGrossKg,
+        containerId: draftContainer.id,
+      });
+      setOutputs((prev) => [
+        ...prev,
+        {
+          id: Date.now(),
+          containerId: draftContainer.id,
+          containerCode: draftContainer.code,
+          grade: draftGrade,
+          size: draftSize,
+          destination: draftDestination,
+          weightKg: liveNetKg,
+          grossWeightKg: liveGrossKg,
+          tareWeightKg: draftTareKg,
+          measurementId: m.id,
+        },
+      ]);
+      setDraftContainerId('');
+      setConfirmation(null);
+    } catch (err) {
+      setNotice({ tone: 'error', text: translateOperationalError(err) });
+    } finally {
+      setAddingOutput(false);
+    }
+  };
+
+  const canSubmit =
+    Boolean(selectedGroup) &&
+    outputs.length > 0 &&
+    overWeightKg <= 0.001 &&
+    !(lossKg > 0.001 && !lossReason) &&
+    !busy &&
+    !addingOutput;
 
   const submitSort = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputBatch) return;
-    const validOutputs = outputs.filter((o) => Number(o.weightKg) > 0);
-    if (!validOutputs.length) {
-      setNotice({ tone: 'error', text: 'حداقل یک خروجی با وزن وارد کنید.' });
-      return;
-    }
-    if (validOutputs.some((o) => !o.containerId)) {
-      setNotice({ tone: 'error', text: 'برای هر خروجی یک سبد خالی انتخاب کنید.' });
-      return;
-    }
-    if (new Set(validOutputs.map((o) => o.containerId)).size !== validOutputs.length) {
-      setNotice({ tone: 'error', text: 'هر خروجی باید سبد خالی جدا داشته باشد.' });
-      return;
-    }
-    if (outputTotalKg > inputWeightKg + 0.001) {
-      setNotice({ tone: 'error', text: 'مجموع وزن خروجی‌ها از وزن ورودی بیشتر است.' });
+    if (!selectedGroup || !outputs.length) return;
+    if (overWeightKg > 0.001) {
+      setNotice({ tone: 'error', text: 'مجموع وزن خروجی‌ها از وزن ورودی بچ بیشتر است.' });
       return;
     }
     if (lossKg > 0.001 && !lossReason) {
@@ -299,9 +1015,7 @@ export function SortingExitStation() {
     setNotice(null);
     try {
       const sessionId = await ensureSession();
-      // Empty output baskets must be staged in SORTING before the server
-      // accepts them; move the chosen ones there first.
-      for (const o of validOutputs) {
+      for (const o of outputs) {
         const target = containers.find((c) => c.id === o.containerId);
         if (target && target.zone !== 'SORTING') {
           await api.moveContainer(target.id, {
@@ -312,22 +1026,42 @@ export function SortingExitStation() {
           });
         }
       }
+      const contributions =
+        selectedGroup.baskets.length > 1
+          ? allocateParentContributions(
+              selectedGroup.baskets.map((b: any) => ({ id: b.id, weightKg: Number(b.weightKg || 0) })),
+              outputs.map((o) => ({ weightKg: o.weightKg })),
+            )
+          : null;
       await api.sortBatch({
         sessionId,
-        batchId: inputBatch.id,
-        containerId: inputBatch.containerId,
-        outputs: validOutputs.map((o) => ({
+        requireSortingEntry: true,
+        inputs: selectedGroup.baskets.map((b: any) => ({
+          batchId: b.id,
+          containerId: b.containerId,
+        })),
+        outputs: outputs.map((o, idx) => ({
           grade: o.grade,
           size: o.size,
-          weightKg: Number(o.weightKg),
+          weightKg: o.weightKg,
           destination: o.destination,
           containerId: o.containerId,
+          measurementId: o.measurementId,
+          ...(contributions ? { parentContributions: contributions[idx] } : {}),
         })),
         ...(lossKg > 0.001 ? { lossReason } : {}),
       });
+      setConfirmation({
+        batchCode: selectedGroup.code,
+        outputCount: outputs.length,
+        outputTotalKg,
+        lossKg,
+        lossReason: lossKg > 0.001 ? lossReason : null,
+        at: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
+      });
+      setOutputs([]);
+      setDraftContainerId('');
       setLossReason('');
-      setOutputs([{ id: Date.now(), containerId: '', grade: grades[0]?.code || '', size: sizes[0]?.code || '', weightKg: '', destination: 'FRESH_EXPORT' }]);
-      setSelectedBatchId('');
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -337,181 +1071,373 @@ export function SortingExitStation() {
     }
   };
 
+  const lossReasonLabel = (code: string | null) =>
+    SORT_LOSS_REASONS.find(([v]) => v === code)?.[1] || code || '';
+  const destinationLabel = (code: string) =>
+    SORTING_DESTINATIONS.find(([v]) => v === code)?.[1] || zoneLabel(code);
+  const gradeLabel = (code: string) =>
+    grades.find((g: any) => g.code === code)?.name || code;
+  const sizeLabel = (code: string) =>
+    sizes.find((s: any) => s.code === code)?.name || code;
+
   return (
     <div className="mx-auto max-w-[1180px] space-y-4 p-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
-      <Card className="p-5">
+
+      {confirmation && (
+        <div className="rounded-xl border border-[#72d9ad] bg-[#ebfff6] p-4 text-[#14573f] shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <b className="text-[16px]">✓ خروج از سورتینگ برای بچ {confirmation.batchCode} ثبت شد</b>
+              <p className="mt-1 text-[13px] text-[#176b50]">
+                {faNumber(confirmation.outputCount)} سبد خروجی · ساعت {confirmation.at}
+                {confirmation.lossKg > 0.001 && (
+                  <> · افت: {confirmation.lossKg.toFixed(3)} kg ({lossReasonLabel(confirmation.lossReason)})</>
+                )}
+              </p>
+            </div>
+            <div className="rounded-lg bg-white px-3 py-1.5 font-mono text-[16px] font-extrabold text-[#176b50]">
+              {confirmation.outputTotalKg.toFixed(3)} kg
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Card className="p-4">
         <h3 className="text-[18px] font-extrabold text-[#18302a]">ثبت خروج از سورتینگ و تعیین مقصد</h3>
-        <div className="terminal-sorting-balance my-3 grid grid-cols-3 gap-2 rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-2.5 text-[14px]">
+
+        <div
+          className={`terminal-sorting-balance my-2.5 grid grid-cols-3 gap-2 rounded-xl border px-4 py-2 text-[14px] ${
+            overWeightKg > 0.001
+              ? 'border-[#e08b8b] bg-[#fbeaea] text-[#a52f2f]'
+              : 'border-[#d8e4df] bg-[#f8fbf9] text-[#18302a]'
+          }`}
+        >
           <span>ورودی: <b>{inputWeightKg.toFixed(3)} kg</b></span>
-          <span>خروجی ثبت‌شده: <b className="text-[#176b50]">{outputTotalKg.toFixed(3)} kg</b></span>
-          <span>افت: <b className="text-[#bc6c16]">{lossKg.toFixed(3)} kg</b></span>
+          <span>
+            خروجی ثبت‌شده:{' '}
+            <b className={overWeightKg > 0.001 ? 'text-[#c14242]' : 'text-[#176b50]'}>
+              {outputTotalKg.toFixed(3)} kg
+            </b>
+          </span>
+          <span>
+            {overWeightKg > 0.001 ? (
+              <b className="text-[#c14242]">افزایش وزن غیرمجاز (+{overWeightKg.toFixed(3)} kg)</b>
+            ) : (
+              <>افت: <b className="text-[#bc6c16]">{lossKg.toFixed(3)} kg</b></>
+            )}
+          </span>
         </div>
 
-        {!inventory.length ? (
-          <EmptyState>سبدی برای خروج از سورتینگ نیست؛ اول از «ورود به سورتینگ» سبد را وارد کنید.</EmptyState>
+        {!batchGroups.length ? (
+          <EmptyState>ورود به سورتینگ ثبت نشده است؛ اول از «ورود به سورتینگ» سبدها را وارد کنید.</EmptyState>
         ) : (
-        <form onSubmit={submitSort} className="space-y-4">
-          <label className="block text-[14px] font-bold text-[#425b52]">
-            بچ ورودی سورتینگ
-            <select
-              value={selectedBatchId}
-              onChange={(e) => setSelectedBatchId(e.target.value)}
-              className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[15px]"
-            >
-              {inventory.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.code} · {b.product} · گرید {b.grade} · {faKg(b.weightKg)} kg ({zoneLabel(b.zone)})
-                </option>
-              ))}
-            </select>
-          </label>
+          <form onSubmit={submitSort} className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveExitModalBatchKey('');
+                  setExitBatchModalOpen(true);
+                }}
+                className="flex min-h-[44px] flex-1 items-center justify-between gap-2 rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3.5 py-2 text-right hover:bg-[#edf7f3]"
+              >
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[12px] font-bold text-[#567168]">بچ ورودی:</span>
+                  <b className="font-mono text-[14px] text-[#17342d]">{selectedGroup?.code || 'انتخاب بچ'}</b>
+                  {selectedGroup && <span className="text-[13px] text-[#425b52]">· {selectedGroup.product}</span>}
+                </span>
+                {selectedGroup && (
+                  <span className="font-mono text-[13px] font-bold text-[#176b50]">
+                    {faNumber(selectedGroup.baskets.length)} سبد · {faKg(selectedGroup.totalWeightKg)} kg
+                  </span>
+                )}
+              </button>
+              <ActionButton
+                secondary
+                disabled={!selectedGroup}
+                onClick={() => setExitBasketsModalOpen(true)}
+              >
+                لیست سبدهای بچ ({faNumber(selectedGroup?.baskets.length || 0)})
+              </ActionButton>
+            </div>
 
-          <div className="space-y-2">
-            {outputs.map((row, i) => (
-              <div key={row.id} className="grid grid-cols-2 gap-2 rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3 sm:grid-cols-3">
-                <select
-                  aria-label={`سبد خالی خروجی ${i + 1}`}
-                  value={row.containerId}
-                  onChange={(e) => setOutputs((prev) => prev.map((r) => (r.id === row.id ? { ...r, containerId: e.target.value } : r)))}
-                  className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
-                >
-                  <option value="">سبد خالی را انتخاب کنید</option>
-                  {emptyContainers
-                    .filter((c) => c.id === row.containerId || !outputs.some((o) => o.id !== row.id && o.containerId === c.id))
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.code} · ظرفیت {faKg(c.capacityKg)} kg
-                      </option>
+            <div className="space-y-2.5 rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[14px] font-extrabold text-[#174237]">اسکن QR سبد خالی خروجی</span>
+                  {draftContainer ? (
+                    <span className="rounded-full border border-[#72d9ad] bg-[#ebfff6] px-2.5 py-1 text-[12px] font-bold text-[#14573f]">
+                      ✓ سبد <b className="font-mono">{draftContainer.code}</b> · ظرفیت {faKg(draftContainer.capacityKg)} kg · ظرف خالی {faKg(draftTareKg)} kg
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-[#fff0d9] px-2.5 py-1 text-[12px] font-bold text-[#bc6c16]">
+                      در انتظار اسکن سخت‌افزاری
+                    </span>
+                  )}
+                </div>
+                {draftContainer && (
+                  <button
+                    type="button"
+                    onClick={() => setDraftContainerId('')}
+                    className="text-[12px] font-bold text-[#b84242]"
+                  >
+                    تغییر سبد
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <label className="text-[12px] font-bold text-[#425b52]">
+                  گرید خروجی
+                  <select
+                    aria-label="گرید خروجی"
+                    value={draftGrade}
+                    onChange={(e) => setDraftGrade(e.target.value)}
+                    className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
+                  >
+                    {productGrades.map((g: any) => (
+                      <option key={g.code} value={g.code}>{g.name || g.code}</option>
                     ))}
-                </select>
+                  </select>
+                </label>
+                <label className="text-[12px] font-bold text-[#425b52]">
+                  سایز خروجی
+                  <select
+                    aria-label="سایز خروجی"
+                    value={draftSize}
+                    onChange={(e) => setDraftSize(e.target.value)}
+                    className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
+                  >
+                    {productSizes.map((s: any) => (
+                      <option key={s.code} value={s.code}>{s.name || s.code}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-[12px] font-bold text-[#425b52]">
+                  مقصد نهایی
+                  <select
+                    aria-label="مقصد نهایی"
+                    value={draftDestination}
+                    onChange={(e) => setDraftDestination(e.target.value)}
+                    className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
+                  >
+                    {SORTING_DESTINATIONS.map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-[13px] ${
+                  draftCapacityExceeded || draftOverBatchWeight
+                    ? 'border-[#e08b8b] bg-[#fbeaea] text-[#a52f2f]'
+                    : 'border-[#cde3da] bg-white text-[#17342d]'
+                }`}
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <span>ناخالص باسکول: <b className="font-mono">{liveGrossKg.toFixed(3)} kg</b></span>
+                  <span>کسر ظرف: <b className="font-mono">{draftTareKg.toFixed(3)} kg</b></span>
+                  <span>خالص ثبتی: <b className="font-mono text-[15px] text-[#176b50]">{liveNetKg.toFixed(3)} kg</b></span>
+                </div>
+                {draftCapacityExceeded && <b>بیشتر از ظرفیت سبد!</b>}
+                {!draftCapacityExceeded && draftOverBatchWeight && <b>بیشتر از وزن ورودی بچ!</b>}
+              </div>
+
+              <ActionButton
+                secondary
+                fullWidth
+                disabled={
+                  addingOutput ||
+                  !draftContainer ||
+                  !(liveNetKg > 0) ||
+                  draftCapacityExceeded ||
+                  draftOverBatchWeight
+                }
+                onClick={() => void addRecordedOutput()}
+              >
+                {addingOutput ? 'در حال ثبت وزن...' : '＋ افزودن به لیست خروجی'}
+              </ActionButton>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-[14px] font-extrabold text-[#174237]">
+                لیست خروجی‌های ثبت‌شده ({faNumber(outputs.length)})
+              </div>
+              {outputs.length === 0 ? (
+                <EmptyState>هنوز سبد خروجی اضافه نشده است.</EmptyState>
+              ) : (
+                <div className="overflow-hidden rounded-xl border border-[#d8e4df] bg-white">
+                  {outputs.map((row) => (
+                    <div
+                      key={row.id}
+                      className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e6eeea] px-3 py-2.5 text-[13px] last:border-b-0"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <b className="font-mono text-[#17342d]">{row.containerCode}</b>
+                        <span className="rounded-md bg-[#edf7f3] px-2 py-0.5 text-[12px] font-bold text-[#176b50]">
+                          {gradeLabel(row.grade)} / {sizeLabel(row.size)}
+                        </span>
+                        <span className="rounded-md bg-[#f1f5f3] px-2 py-0.5 text-[12px] font-bold text-[#425b52]">
+                          {destinationLabel(row.destination)}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <b className="font-mono text-[#176b50]">{row.weightKg.toFixed(3)} kg</b>
+                        <button
+                          type="button"
+                          aria-label={`حذف خروجی ${row.containerCode}`}
+                          onClick={() => setOutputs((prev) => prev.filter((r) => r.id !== row.id))}
+                          className="rounded-lg border border-[#efc4c4] bg-white px-2.5 py-1 text-[#b84242] hover:bg-[#fbeaea]"
+                        >
+                          <TrashIcon />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {outputs.length > 0 && lossKg > 0.001 && (
+              <label className="block text-[14px] font-bold text-[#425b52]">
+                علت افت سورتینگ ({lossKg.toFixed(3)} kg)
                 <select
-                  aria-label={`گرید خروجی ${i + 1}`}
-                  value={row.grade}
-                  onChange={(e) => setOutputs((prev) => prev.map((r) => (r.id === row.id ? { ...r, grade: e.target.value } : r)))}
-                  className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
+                  value={lossReason}
+                  onChange={(e) => setLossReason(e.target.value)}
+                  className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[14px]"
                 >
-                  {grades.map((g) => <option key={g.code} value={g.code}>{g.name || g.code}</option>)}
-                </select>
-                <select
-                  aria-label={`اندازه خروجی ${i + 1}`}
-                  value={row.size}
-                  onChange={(e) => setOutputs((prev) => prev.map((r) => (r.id === row.id ? { ...r, size: e.target.value } : r)))}
-                  className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
-                >
-                  {sizes.map((x) => <option key={x.code} value={x.code}>{x.name || x.code}</option>)}
-                </select>
-                <button
-                  type="button"
-                  aria-label={`وزن خروجی ${i + 1}`}
-                  onClick={() => setWeightNumpad({ rowId: row.id, value: row.weightKg || '' })}
-                  className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px] font-bold text-[#17342d]"
-                >
-                  {Number(row.weightKg) > 0 ? `${faKg(row.weightKg)} kg` : 'وزن خروجی (kg)'}
-                </button>
-                <select
-                  aria-label={`مقصد خروجی ${i + 1}`}
-                  value={row.destination}
-                  onChange={(e) => setOutputs((prev) => prev.map((r) => (r.id === row.id ? { ...r, destination: e.target.value } : r)))}
-                  className="h-11 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
-                >
-                  {SORTING_DESTINATIONS.map(([value, label]) => (
+                  <option value="">انتخاب علت افت</option>
+                  {SORT_LOSS_REASONS.map(([value, label]) => (
                     <option key={value} value={value}>{label}</option>
                   ))}
                 </select>
-                <button
-                  type="button"
-                  disabled={outputs.length === 1}
-                  onClick={() => setOutputs((prev) => prev.filter((r) => r.id !== row.id))}
-                  className="h-11 rounded-lg border border-[#efc4c4] bg-white text-[14px] font-bold text-[#b84242] disabled:opacity-40"
-                >
-                  <TrashIcon />
-                </button>
-              </div>
-            ))}
-            <ActionButton
-              secondary
-              onClick={() => setOutputs((prev) => [...prev, { id: Date.now(), containerId: '', grade: grades[0]?.code || '', size: sizes[0]?.code || '', weightKg: '', destination: 'FRESH_EXPORT' }])}
-            >
-              ＋ افزودن خروجی سورت
+              </label>
+            )}
+
+            <ActionButton type="submit" disabled={!canSubmit} fullWidth>
+              {busy ? 'در حال ثبت...' : 'ثبت خروجی سورتینگ'}
             </ActionButton>
-          </div>
-
-          {lossKg > 0.001 && (
-            <label className="block text-[14px] font-bold text-[#425b52]">
-              علت افت سورتینگ
-              <select
-                value={lossReason}
-                onChange={(e) => setLossReason(e.target.value)}
-                className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[14px]"
-              >
-                <option value="">انتخاب علت افت</option>
-                {SORT_LOSS_REASONS.map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-            </label>
-          )}
-
-          <ActionButton type="submit" disabled={busy || !selectedBatchId} fullWidth>
-            {busy ? 'در حال ثبت...' : 'ثبت خروجی سورتینگ'}
-          </ActionButton>
-        </form>
+          </form>
         )}
       </Card>
 
       <ModalDialog
-        open={Boolean(weightNumpad)}
-        title="وزن خروجی سورتینگ (kg)"
-        onClose={() => setWeightNumpad(null)}
+        open={exitBatchModalOpen}
+        title={activeExitModalBatch ? `سبدهای بچ ${activeExitModalBatch.code}` : 'انتخاب بچ ورودی سورتینگ'}
+        onClose={() => {
+          setExitBatchModalOpen(false);
+          setActiveExitModalBatchKey('');
+        }}
       >
-        <div className="space-y-3" dir="ltr">
-          <div className="rounded-xl border border-[#d9e3de] bg-[#fbfdfc] px-4 py-3 text-center font-mono text-[30px] font-extrabold text-[#17342d]">
-            {weightNumpad?.value || '0'}
+        {!activeExitModalBatch ? (
+          <div className="max-h-[300px] space-y-2 overflow-y-auto" dir="rtl">
+            {batchGroups.length === 0 ? (
+              <EmptyState>بچی در سورتینگ موجود نیست.</EmptyState>
+            ) : (
+              batchGroups.map((g) => {
+                const isActive = g.groupKey === selectedGroupKey;
+                return (
+                  <button
+                    key={g.groupKey}
+                    type="button"
+                    onClick={() => setActiveExitModalBatchKey(g.groupKey)}
+                    className={`flex w-full items-center justify-between rounded-xl border p-3 text-right hover:bg-[#edf7f3] ${
+                      isActive ? 'border-[#176b50] bg-[#ebfff6]' : 'border-[#d5e2dc] bg-[#fbfdfc]'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <b className="font-mono text-[14px] text-[#17342d]">{g.code}</b>
+                        {isActive && (
+                          <span className="rounded-full bg-[#176b50] px-2 py-0.5 text-[11px] font-bold text-white">فعال</span>
+                        )}
+                      </div>
+                      <div className="mt-0.5 text-[12px] text-[#567168]">
+                        محصول {g.product} · گرید {g.grades.join('، ')} · {faNumber(g.baskets.length)} سبد
+                      </div>
+                    </div>
+                    <b className="font-mono text-[14px] text-[#176b50]">{g.totalWeightKg.toFixed(3)} kg</b>
+                  </button>
+                );
+              })
+            )}
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() =>
-                  setWeightNumpad((prev) => {
-                    if (!prev) return prev;
-                    if (key === '⌫') return { ...prev, value: prev.value.slice(0, -1) };
-                    if (key === '.' && prev.value.includes('.')) return prev;
-                    const next = (prev.value === '0' && key !== '.' ? '' : prev.value) + key;
-                    return { ...prev, value: next.slice(0, 10) };
-                  })
+        ) : (
+          <div className="space-y-3" dir="rtl">
+            <button
+              type="button"
+              onClick={() => setActiveExitModalBatchKey('')}
+              className="rounded-lg border border-[#cbd9d3] bg-white px-3 py-1.5 text-[13px] font-bold text-[#174237]"
+            >
+              → بازگشت به لیست بچ‌ها
+            </button>
+            <div className="max-h-[220px] space-y-1.5 overflow-y-auto">
+              {activeExitModalBatch.baskets.map((b: any) => (
+                <div
+                  key={b.id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#d8e4df] bg-white p-2.5 text-[13px]"
+                >
+                  <div className="flex items-center gap-2">
+                    <b className="font-mono text-[#17342d]">{resolveContainerCode(b, containers)}</b>
+                    <span className="text-[12px] text-[#567168]">
+                      گرید {gradeLabel(b.grade)} · سایز {sizeLabel(b.size)}
+                    </span>
+                  </div>
+                  <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center justify-between rounded-xl bg-[#eaf6f0] px-3 py-2 text-[13px]">
+              <span>{faNumber(activeExitModalBatch.baskets.length)} سبد در بچ</span>
+              <b className="font-mono text-[#176b50]">{activeExitModalBatch.totalWeightKg.toFixed(3)} kg</b>
+            </div>
+            <ActionButton
+              fullWidth
+              onClick={() => {
+                if (activeExitModalBatch.groupKey !== selectedGroupKey) {
+                  setSelectedGroupKey(activeExitModalBatch.groupKey);
+                  setOutputs([]);
+                  setDraftContainerId('');
+                  setLossReason('');
+                  setNotice(null);
                 }
-                className="h-[60px] rounded-xl border border-[#d9e3de] bg-white font-mono text-[24px] font-bold text-[#17342d] active:bg-[#e1f2eb]"
+                setExitBatchModalOpen(false);
+                setActiveExitModalBatchKey('');
+              }}
+            >
+              انتخاب این بچ
+            </ActionButton>
+          </div>
+        )}
+      </ModalDialog>
+
+      <ModalDialog
+        open={exitBasketsModalOpen}
+        title={`سبدهای بچ ${selectedGroup?.code || ''}`}
+        onClose={() => setExitBasketsModalOpen(false)}
+      >
+        <div className="space-y-3" dir="rtl">
+          <div className="max-h-[260px] space-y-1.5 overflow-y-auto">
+            {(selectedGroup?.baskets || []).map((b: any) => (
+              <div
+                key={b.id}
+                className="flex items-center justify-between gap-2 rounded-xl border border-[#d8e4df] bg-white p-2.5 text-[13px]"
               >
-                {key}
-              </button>
+                <div className="flex items-center gap-2">
+                  <b className="font-mono text-[#17342d]">{resolveContainerCode(b, containers)}</b>
+                  <span className="text-[12px] text-[#567168]">
+                    گرید {gradeLabel(b.grade)} · سایز {sizeLabel(b.size)}
+                  </span>
+                </div>
+                <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
+              </div>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-2" dir="rtl">
-            <button
-              type="button"
-              onClick={() => setWeightNumpad(null)}
-              className="h-[52px] rounded-xl border border-[#cbd9d3] bg-white text-[16px] font-bold text-[#425b52]"
-            >
-              انصراف
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (weightNumpad) {
-                  const value = weightNumpad.value.replace(/\.$/, '');
-                  setOutputs((prev) =>
-                    prev.map((r) => (r.id === weightNumpad.rowId ? { ...r, weightKg: Number(value) > 0 ? value : '' } : r)),
-                  );
-                }
-                setWeightNumpad(null);
-              }}
-              className="h-[52px] rounded-xl bg-[#176b50] text-[16px] font-bold text-white"
-            >
-              تأیید
-            </button>
+          <div className="flex items-center justify-between rounded-xl bg-[#eaf6f0] px-3 py-2 text-[13px]">
+            <span>جمع کل ({faNumber(selectedGroup?.baskets.length || 0)} سبد)</span>
+            <b className="font-mono text-[#176b50]">{Number(selectedGroup?.totalWeightKg || 0).toFixed(3)} kg</b>
           </div>
         </div>
       </ModalDialog>

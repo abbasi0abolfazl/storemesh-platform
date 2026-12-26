@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../core/auth';
 import { roleLabel, translateOperationalError } from '../core/format';
-import { useScannerField } from '../core/scanner';
+import { readScannerKeyChar, useScannerField } from '../core/scanner';
 import { TsMark } from '../shared/BrandMark';
 import warehouseScene from './warehouse-scene.svg';
 
@@ -62,12 +62,13 @@ export function TerminalLogin() {
         buffer = '';
         return;
       }
-      if (event.key.length !== 1) return;
+      const ch = readScannerKeyChar(event);
+      if (!ch) return;
       if (now - lastAt > 150) {
         buffer = '';
         startedAt = now;
       }
-      buffer += event.key;
+      buffer += ch;
       lastAt = now;
     };
     window.addEventListener('keydown', onKey);
