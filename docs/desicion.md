@@ -53,3 +53,16 @@
 - Decision: the permanent repository must contain exactly two branches: `main` (stable) and `team/development` (all team development and integration). Contributors and agents work only on the existing `team/development`; no feature/fix/integration/infrastructure/personal branches are created. `main` changes only through a separately owner-authorized release PR. Existing legacy branches/worktrees are transitional source material until all unique commits and local changes are reviewed and safely transferred. The current Skill redesign and repository consolidation/cleanup deliveries must leave `main` unchanged and must not merge to it.
 - Supersedes: the branch-creation exception for owner-controlled integration/infrastructure branches in DEC-GOV-001, for future permanent workflow. Existing branches are not deleted by this decision; deletion requires exact inventory, transfer proof, recoverability and explicit owner approval.
 - Consequences: one shared development lane requires bounded tasks, file ownership, coordinated sequential pushes, integration review, and read-only branch/worktree inventory. GitHub protections must be separately verified; documentation/Skill is not enforcement.
+
+## DEC-GIT-003 — feature branches to team/development and release to main
+
+- Date: 2026-12-26; owner: Abolfazl; status: approved policy.
+- Context: the team adopted the company-wide UltratruffleCO 6-skill engineering suite (`ultratruffle-core`, `ultratruffle-frontend`, `ultratruffle-backend`, `ultratruffle-data-contracts`, `ultratruffle-infrastructure`, `ultratruffle-quality`) and onboarding workflow (`docs/onboarding/`), and requires isolated branches per contributor or feature before integration and testing.
+- Decision:
+  1. `team/development` (integration and testing) and `main` (production/stable) remain the two permanent repository branches.
+  2. Every contributor or feature creates a short-lived branch from latest `origin/team/development` (`feat/<name>-<task>`, `fix/<name>-<task>`, `docs/<name>-<task>`, `test/<name>-<task>`).
+  3. After bounded implementation and a mandatory Fresh Review Session (`ultratruffle-quality`), changes are submitted via Pull Request to `team/development`, where they are reviewed, merged, and tested.
+  4. Verified and approved changes on `team/development` are promoted to `main` (production) exclusively via an owner-approved release Pull Request (`team/development` -> `main`).
+  5. Direct pushes and force pushes to `team/development` and `main` are prohibited; AI agents remain strictly prohibited from executing `git commit`, `git push`, `git merge`, `git reset --hard`, `git clean -fd`, `git push --force`, `git rebase`, or deployments without explicit authorization.
+- Supersedes: the "no feature/fix branches; work directly on `team/development`" restriction in DEC-GOV-001 and DEC-GIT-002, and replaces the monolithic `storemesh-team-development` skill with the six `.agents/skills/ultratruffle-*` skills. Historical records remain preserved.
+- Consequences: parallel work stays isolated on short-lived task branches while `team/development` acts as the integration and test gate ahead of production (`main`). Actual GitHub branch protections and CI checks should be verified separately.

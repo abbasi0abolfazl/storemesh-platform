@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ultratruffle Data & Contracts"
+  short_description: "API schemas, database migrations, and contract compatibility"
+  default_prompt: "Use $ultratruffle-data-contracts for the supplied schema or API contract task within repository policy."

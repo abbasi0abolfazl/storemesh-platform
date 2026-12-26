@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ultratruffle Quality"
+  short_description: "Fresh-session double-check, diff/untracked audit, and acceptance gates"
+  default_prompt: "Use $ultratruffle-quality as an independent read-only reviewer for the supplied task."

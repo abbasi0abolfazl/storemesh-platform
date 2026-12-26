@@ -4,9 +4,14 @@ Read the [project baseline](docs/project-baseline.md), relevant [requirements](d
 
 ## Branches and review
 
-The permanent repository policy is exactly two branches: `main` (stable) and `team/development` (all development and integration). All contributors and coding agents work only on the existing `team/development`; never create feature, fix, integration, infrastructure or personal branches. `main` is read-only except for a separately owner-authorized release PR. Existing legacy branches are transitional sources during the current cleanup only; preserve them until their unique commits and dirty work are reviewed and transferred. The current Skill redesign and consolidation/cleanup deliveries must not merge, push or otherwise modify `main`. See the [two-branch policy](.agents/skills/storemesh-team-development/references/branch-policy.md). Verify actual GitHub protections; documentation alone does not enforce them.
+Repository branch flow uses two long-lived branches — `team/development` (team integration and testing) and `main` (production/stable) — with short-lived task branches (see [DEC-GIT-003](docs/desicion.md#dec-git-003--feature-branches-to-teamdevelopment-and-release-to-main)):
 
-Use Conventional Commits. Review changes and synchronize safely before a normal push. Escalate conflicts to Abolfazl; do not discard either side or invent business decisions. Agents require explicit authorization for commits, pushes, merges and deployments.
+1. Start from the latest fetched `origin/team/development` and create a focused branch for each contributor or feature/fix: `feat/<name>-<task>`, `fix/<name>-<task>`, `docs/<name>-<task>`, or `test/<name>-<task>`.
+2. Follow the 7-step UltratruffleCO workflow in [docs/onboarding/](docs/onboarding/README.md) and the six skills under [`.agents/skills/`](.agents/skills/ultratruffle-core/SKILL.md) (`ultratruffle-core` plus the applicable capability skills, and `ultratruffle-quality` in a Fresh Review Session before submitting).
+3. Open a Pull Request from your branch into `team/development` with the 10-point delivery report (describing behavior, scope, evidence, documentation, and known limitations). Once reviewed, merged, and tested on `team/development`, tested changes are promoted to `main` (production) via an owner-approved release Pull Request (`team/development` -> `main`).
+4. Do not push directly or force push to `team/development` or `main`. Verify actual GitHub protections; documentation alone does not enforce them.
+
+Use Conventional Commits (for example `feat(terminal): add scale retry feedback` or `fix(site-server): enforce idempotency payload check`). Synchronize against `origin/team/development` safely before updating a PR. Escalate conflicts to Abolfazl; do not discard either side or invent business decisions. AI agents are strictly prohibited from running `git commit`, `git push`, `git merge`, `git reset --hard`, `git clean -fd`, `git push --force`, `git rebase`, or deployments automatically without explicit authorization.
 
 ## Testing and documentation
 
