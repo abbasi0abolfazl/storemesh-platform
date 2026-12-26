@@ -4,11 +4,16 @@ Read the [project baseline](docs/project-baseline.md), relevant [requirements](d
 
 ## Branches and review
 
-Start from the latest fetched `main` and create a focused `feature/<issue>-<description>` or `fix/<issue>-<description>` branch; use a descriptive `docs/` branch for documentation. Coordinate ownership and acceptance criteria in an issue or agreed task. Use pull requests into `main`, describe behavior, evidence, documentation and known limitations, and obtain an appropriate peer review, involving Abolfazl for architecture and integration and management for business decisions. Do not push directly or force push to `main`.
+Repository branch flow uses two long-lived branches — `team/development` (team integration and testing) and `main` (production/stable) — with short-lived task branches:
 
-Proposed repository policy: protect `main` with required pull requests, reviews and relevant passing checks, and restrict direct and force pushes. This is a proposed setting; its actual enforcement has not been verified.
+1. Start from the latest fetched `origin/team/development` and create a focused branch for each contributor or feature/fix: `feat/<name>-<task>`, `fix/<name>-<task>`, `docs/<name>-<task>`, or `test/<name>-<task>`.
+2. Follow the 7-step UltratruffleCO workflow in [docs/onboarding/](docs/onboarding/README.md) and the six skills under [`.agents/skills/`](.agents/skills/ultratruffle-core/SKILL.md) (`ultratruffle-core` plus the applicable capability skills, and `ultratruffle-quality` in a Fresh Review Session before submitting).
+3. Coordinate ownership and acceptance criteria in an issue or agreed task. Open a Pull Request from your branch into `team/development` with the 10-point delivery report (describing behavior, scope, evidence, documentation, and known limitations), and obtain an appropriate peer review, involving Abolfazl for architecture and integration and management for business decisions.
+4. Once reviewed, merged, and tested on `team/development`, verified changes are promoted to `main` (production) via an owner-approved release Pull Request (`team/development` -> `main`). Do not push directly or force push to `team/development` or `main`.
 
-Use Conventional Commits (for example `docs: clarify release criteria` or `fix: validate device identity`). Breaking contract changes require a migration note and coordinated version update. Resolve conflicts against current `main` without discarding either side's approved decisions; consult the owners when requirements conflict, then rerun affected checks and request renewed review as appropriate. Never invent business decisions to resolve a conflict.
+Proposed repository policy: protect `main` and `team/development` with required pull requests, reviews and relevant passing checks, and restrict direct and force pushes. This is a proposed setting; its actual enforcement has not been verified.
+
+Use Conventional Commits (for example `docs: clarify release criteria` or `fix: validate device identity`). Breaking contract changes require a migration note and coordinated version update. Resolve conflicts against current `team/development` without discarding either side's approved decisions; consult the owners when requirements conflict, then rerun affected checks and request renewed review as appropriate. Never invent business decisions to resolve a conflict. AI agents are strictly prohibited from running `git commit`, `git push`, `git merge`, `git reset --hard`, `git clean -fd`, `git push --force`, `git rebase`, or deployments automatically without explicit authorization.
 
 ## Testing and documentation
 

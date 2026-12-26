@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ultratruffle Core"
+  short_description: "Company-wide safe engineering workflow, preflight, and handoff"
+  default_prompt: "Use $ultratruffle-core for the supplied task within repository policy and Allowed Scope."
