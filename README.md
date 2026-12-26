@@ -1,6 +1,6 @@
-# StoreMesh Platform
+# TStock Platform
 
-StoreMesh is a multi-site warehouse, cold-chain and production traceability platform for food processing operations in Iran, Dubai and Rome. Each site is intended to operate locally, with events synchronized to a central Cloud service. See the [architecture](docs/architecture.md) and [project baseline](docs/project-baseline.md).
+TStock is a multi-site warehouse, cold-chain and production traceability platform for food processing operations in Iran, Dubai and Rome. Each site is intended to operate locally, with events synchronized to a central Cloud service. See the [architecture](docs/architecture.md) and [project baseline](docs/project-baseline.md).
 
 The original approved visual reference is `apps/figma-make-ui` at commit `9abc305ed808e31a928cf35f313ebcb53d19004b`; the approved modular UI reference is commit `e4b36181e794adb3c26f1628a4bd81d62c6438f1` on `integration/ui-backend`, distinct from this `main`-based checkout. Its UI tree is `d8327197924153b61aca5df4271826e833336c54`. It is an interactive prototype using browser-local data and simulated devices. Visual and workflow approval does not establish operational backend or hardware integration. The current [pilot roadmap](docs/roadmap.md) prioritizes selective integration and a limited operational user evaluation. Further UI development takes place in source code; preserve approved workflows and validate real backend integration.
 
