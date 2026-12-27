@@ -3,7 +3,7 @@ import { useAuth } from '../core/auth';
 import { isLocalTestHost } from '../core/env';
 import { translateOperationalError } from '../core/format';
 import { TsMark } from '../shared/BrandMark';
-import { ActionButton, Card, ModalDialog, NoticeBanner } from '../shared/UIPrimitives';
+import { ActionButton, Card, MenuIcon, ModalDialog, NoticeBanner } from '../shared/UIPrimitives';
 import { DashboardScreen } from './screens/DashboardScreen';
 import {
   WebAuditScreen,
@@ -55,15 +55,15 @@ function WebLogin() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#102b23] p-4" dir="rtl">
+    <main className="flex min-h-[100dvh] items-center justify-center overflow-x-hidden bg-[#102b23] p-4" dir="rtl">
       <Card className="w-full max-w-[420px] p-6">
         <div className="mb-5 flex items-center gap-3">
           <div className="h-12 w-11 shrink-0">
             <TsMark className="h-full w-full" />
           </div>
-          <div>
-            <div className="text-[13px] font-bold tracking-wider text-[#176b50]">TSTOCK PLATFORM</div>
-            <h1 className="text-[20px] font-extrabold text-[#17342d]">ورود به مرکز عملیات وب</h1>
+          <div className="min-w-0">
+            <div className="text-[12px] font-bold tracking-wider text-[#176b50]">TSTOCK PLATFORM</div>
+            <h1 className="text-[19px] font-extrabold text-[#17342d] sm:text-[21px]">ورود به مرکز عملیات وب</h1>
           </div>
         </div>
         {error && <div className="mb-3"><NoticeBanner tone="error">{error}</NoticeBanner></div>}
@@ -91,15 +91,15 @@ function WebLogin() {
               className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-[15px]"
             />
           </label>
-          <ActionButton type="submit" disabled={busy} fullWidth>
+          <ActionButton type="submit" disabled={busy} fullWidth className="h-12">
             {busy ? 'در حال ورود...' : 'ورود امن'}
           </ActionButton>
           {showLocalHint && (
-            <p className="text-center text-[13px] text-[#718079]">حساب توسعه محلی: admin / storemesh-demo</p>
+            <p className="text-center text-[13px] text-[#4d5f58]">حساب توسعه محلی: admin / storemesh-demo</p>
           )}
         </form>
       </Card>
-    </div>
+    </main>
   );
 }
 
@@ -166,46 +166,46 @@ export function WebApp() {
   }
 
   return (
-    <div className="web-app flex h-screen min-h-screen w-full flex-col bg-[#f4f7f5] text-[#18302a]">
+    <div className="web-app flex h-[100dvh] min-h-[100dvh] w-full flex-col bg-[#f4f7f5] text-[#18302a]">
       {/* Exact Figma Full-Width Dark Green TopBar */}
-      <header className="flex h-[60px] shrink-0 items-center justify-between bg-[#0f382f] px-5 text-white" dir="rtl">
-        <div className="flex items-center gap-2.5">
+      <header className="flex min-h-[56px] shrink-0 items-center justify-between gap-2 bg-[#0f382f] px-3 text-white sm:h-[60px] sm:px-5" dir="rtl">
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
-            className="web-menu-btn"
+            className="web-menu-btn shrink-0"
             aria-label="باز کردن منو"
             onClick={() => setMenuOpen(true)}
           >
-            ☰
+            <MenuIcon size={20} />
           </button>
           {history.length > 0 && (
             <button
               type="button"
               onClick={goBack}
-              className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-[13px] font-bold text-white hover:bg-white/20"
+              className="min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-[12px] font-bold text-white hover:bg-white/20 sm:min-h-[36px] sm:text-[13px]"
             >
               → بازگشت
             </button>
           )}
-          <span className="text-[17px] font-bold text-white">{title}</span>
-          <span className="web-topbar-res text-[15px] text-[#adc8bf]">· {subtitle}</span>
+          <h1 className="truncate text-[15px] font-bold text-white sm:text-[17px]">{title}</h1>
+          <span className="web-topbar-res shrink-0 text-[13px] text-[#b7cec5]">· سامانه مدیریت عملیات انبار</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <span className="hidden rounded-lg bg-white/10 px-2.5 py-1 text-[13px] text-[#d8ebe4] sm:inline-block">
             {claims.name || claims.username || 'اپراتور'}
           </span>
           <button
             type="button"
             onClick={() => setShowPwdModal(true)}
-            className="rounded-lg border border-white/20 px-2.5 py-1 text-[13px] font-bold text-white hover:bg-white/10"
+            className="hidden min-h-[36px] whitespace-nowrap rounded-lg border border-white/20 px-2.5 py-1 text-[13px] font-bold text-white hover:bg-white/10 sm:inline-flex sm:items-center"
           >
             تغییر رمز
           </button>
           <button
             type="button"
             onClick={logout}
-            className="rounded-lg bg-[#c6a45c] px-3 py-1 text-[13px] font-bold text-[#17342d]"
+            className="min-h-[40px] whitespace-nowrap rounded-lg bg-[#c6a45c] px-3 py-1 text-[12px] font-bold text-[#17342d] sm:min-h-[36px] sm:text-[13px]"
           >
             خروج
           </button>
@@ -217,17 +217,18 @@ export function WebApp() {
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#f4f7f5]">
           {activeSection && activeSection.screens.length > 1 && (
             <div className="web-subnav shrink-0 border-b border-[#d8e4df] bg-[#f4f7f5]">
-              <div className="flex flex-nowrap gap-1 overflow-x-auto px-4 pb-2 pt-3" dir="rtl">
+              <div className="flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-2 pt-3" dir="rtl">
                 {activeSection.screens.map((s) => (
                   <button
                     key={s}
                     type="button"
                     disabled={!isScreenAllowed(s)}
+                    aria-current={s === screen ? 'page' : undefined}
                     onClick={() => navigate(s)}
-                    className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[14px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[14px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                       s === screen
                         ? 'bg-[#176b50] text-white'
-                        : 'bg-[#e8efec] text-[#718079] hover:bg-[#d0e0da]'
+                        : 'bg-[#e8efec] text-[#4d5f58] hover:bg-[#d0e0da]'
                     }`}
                   >
                     {WEB_SCREEN_LABELS[s] || s}
@@ -237,7 +238,9 @@ export function WebApp() {
             </div>
           )}
           <div className="min-h-0 flex-1 overflow-auto p-5" dir="rtl">
-            {renderScreen()}
+            <div className="mx-auto w-full max-w-[1360px]">
+              {renderScreen()}
+            </div>
           </div>
         </main>
 
@@ -278,8 +281,63 @@ export function WebApp() {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              setShowPwdModal(true);
+            }}
+            className="mt-auto rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-right text-[14px] font-bold text-[#d8ebe4] hover:bg-white/10 sm:hidden"
+          >
+            تغییر رمز عبور
+          </button>
         </aside>
       </div>
+
+      {!menuOpen && (
+        <nav
+          className="web-bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#d8e4df] bg-white/95 px-1 py-1 backdrop-blur-sm"
+          dir="rtl"
+          aria-label="ناوبری سریع موبایل"
+        >
+          {(
+            [
+              { id: 'dashboard', label: 'داشبورد', icon: '⌂' },
+              { id: 'receiving', label: 'دریافت', icon: '↓' },
+              { id: 'inventory', label: 'موجودی', icon: '◫' },
+              { id: 'shipments', label: 'ارسال', icon: '↗' },
+            ] as Array<{ id: WebScreen; label: string; icon: string }>
+          ).map((item) => {
+            const active = screen === item.id;
+            const allowed = isScreenAllowed(item.id);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                disabled={!allowed}
+                aria-disabled={!allowed || undefined}
+                title={!allowed ? 'در این نسخه غیرفعال است' : undefined}
+                aria-current={active ? 'page' : undefined}
+                onClick={() => navigate(item.id)}
+                className={`flex min-h-[46px] flex-col items-center justify-center rounded-lg text-[11px] font-bold transition-colors disabled:opacity-35 ${
+                  active ? 'bg-[#e8f4ee] text-[#176b50]' : 'text-[#4d5f58]'
+                }`}
+              >
+                <span aria-hidden="true" className="text-[15px] leading-none mb-0.5">{item.icon}</span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            className="flex min-h-[46px] flex-col items-center justify-center rounded-lg text-[11px] font-bold text-[#4d5f58]"
+          >
+            <span className="mb-0.5 leading-none"><MenuIcon size={16} /></span>
+            <span>منو</span>
+          </button>
+        </nav>
+      )}
 
       <ModalDialog open={showPwdModal} title="تغییر رمز عبور" onClose={() => setShowPwdModal(false)} maxWidthClass="max-w-[420px]">
         <form
@@ -298,25 +356,31 @@ export function WebApp() {
           className="space-y-3"
         >
           {pwdMsg && <NoticeBanner tone="error">{pwdMsg}</NoticeBanner>}
-          <input
-            type="password"
-            required
-            value={curPwd}
-            onChange={(e) => setCurPwd(e.target.value)}
-            placeholder="رمز فعلی"
-            dir="ltr"
-            className="h-11 w-full rounded-lg border border-[#cbd9d3] px-3 text-[15px]"
-          />
-          <input
-            type="password"
-            required
-            minLength={8}
-            value={newPwd}
-            onChange={(e) => setNewPwd(e.target.value)}
-            placeholder="رمز جدید (حداقل ۸ کاراکتر)"
-            dir="ltr"
-            className="h-11 w-full rounded-lg border border-[#cbd9d3] px-3 text-[15px]"
-          />
+          <label className="block text-[13px] font-bold text-[#3a554c]">
+            رمز عبور فعلی
+            <input
+              type="password"
+              required
+              value={curPwd}
+              onChange={(e) => setCurPwd(e.target.value)}
+              placeholder="رمز فعلی"
+              dir="ltr"
+              className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] px-3 text-[15px]"
+            />
+          </label>
+          <label className="block text-[13px] font-bold text-[#3a554c]">
+            رمز عبور جدید (حداقل ۸ کاراکتر)
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={newPwd}
+              onChange={(e) => setNewPwd(e.target.value)}
+              placeholder="رمز جدید (حداقل ۸ کاراکتر)"
+              dir="ltr"
+              className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] px-3 text-[15px]"
+            />
+          </label>
           <ActionButton type="submit" fullWidth>
             ثبت رمز جدید
           </ActionButton>

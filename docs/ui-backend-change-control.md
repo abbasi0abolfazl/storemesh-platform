@@ -1,6 +1,6 @@
 # UI / Backend Change Control
 
-Last updated: 2026-12-14
+Last updated: 2026-12-27
 
 ## Current UI parity gate
 
@@ -28,22 +28,22 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "e1bcb79374499edb948ca05e284962b5d2b11b8a71bc700bb739c73fb5d54e57",
-  "scope": "UI-REPLACE-01 limited Receiving / Inventory / Traceability / Users / PDA / Sender pilot scope (unbacked controls & hardware/UAT debts remain explicit in TD-UI-01, TD-PDA-01, TD-UAT-01, B01–B14)",
-  "reviewed_by": "Ilia / Abolfazl (pilot UI parity reviewed 2026-12-23)",
-  "approval_evidence": "Owner reviewed and approved operational UI parity for the limited pilot scope (2026-12-14); subsequent auth/session and API error-propagation hardening changed no rendered UI surface; Terminal 5-stage Receiving UI-E2E (C-LOCAL-000011 -> B-LOCAL-000012 -> COLD_ROOM_DIRTY), Web Inventory/Traceability/Users, and PDA 390x844 verified in headless Chrome CDP; hardware/offline-UI-replay/B01-B14 remain explicitly deferred.",
+  "operational_sha256": "66a6d9254218d9fc9ac62a29093b6327c5ce0d49060934d1154108b2c8f3fc23",
+  "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
+  "reviewed_by": "Owner-approved uiux audit & verification review (2026-12-27)",
+  "approval_evidence": "Owner approved updating LF parity fingerprints for ubuntu-latest CI after full React typecheck/build:all/test (34/34), contracts (80/80 + 182/8 parity), real PostgreSQL 17.12 suite (site-server 585/585, cloud 12/12, 0 skipped), and live Playwright + WCAG 2.2 AA inspection across 320px-1920px & 800x480 for Web, Terminal, PDA, and Sender (commits 39688c1, 81d60a9, f578e32).",
   "surfaces": {
     "web": {
       "status": "PASS",
-      "evidence": "WebReceivingScreen, WebInventoryScreen, WebTraceScreen (structured timeline, no raw <pre>), WebUsersScreen (4-col cards, edit/QR; unbacked user creation explicitly disabled in TD-UI-01) verified at 1280x800."
+      "evidence": "WebLogin and unlocked sections (receiving, master-data, containers, users, system) verified at 320px-1920px: closed sidebar visibility, h1=1, max-w-[1360px], ConfirmModal replacements, AA contrast updates, ModalDialog Tab trap + Escape/focus restore, 0 unlabeled inputs, self-hosted Vazirmatn.woff2, and 0 console/network errors."
     },
     "terminal": {
       "status": "PASS",
-      "evidence": "TerminalLogin (QR-first + registered LOCAL-RECEIVING-TERMINAL + PIN), StationSelector/RecentDeliveriesPanel (14 cards), and 5-stage ReceivingStation (setup->capture->review->dispatch->done + coldRoomOn gating) verified at 800x480."
+      "evidence": "TerminalLogin, StationSelector, RecentDeliveriesPanel (320x568 & 800x480, h1=1, 0 overflow), and unlocked stations (receiving with size sync + live row progress + cancelled basket removal, sorting-entry, sorting-exit) verified at 800x480 & 1280x720 with touch select picker, compact hardware badges, single-line SCALE-01 selector, and 0 console/network errors."
     },
     "pda": {
       "status": "PASS",
-      "evidence": "PDAApp 390x844 full-screen RTL, TStock branding, Promise.allSettled error/403/loading separation, TrashIcon, and live B-LOCAL-000012 inventory display verified (full UI offline replay remains in TD-PDA-01)."
+      "evidence": "PDALogin (zoom restored), Role Selector, and all 7 SVG-icon tabs verified at 320x568, 375x812, and 1280x720: 0 horizontal overflow, aria-current='page', ConfirmModal queue delete, 0 unlabeled inputs, plus full logged-in Sender Portal verification (320-1920px, h1=1, (grade,size) pair lock, edit-after-submit, unsaved-draft ConfirmModal)."
     }
   },
   "single_product": {
@@ -51,7 +51,7 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
     "frontend": "apps/react-clients",
     "backend": "apps/site-server",
     "separate_preview_runtime_absent": true,
-    "evidence": "Three direct services (web 8080, terminal 8081, pda 8082) connected to shared Site API (127.0.0.1:3000) + PG17; Hub and separate preview runtime removed.",
+    "evidence": "Direct frontend services (web 8080, terminal 8081, pda 8082, sender 8083) connected to shared Site API (port 3000) verified against PostgreSQL 17.12; Hub and separate preview runtime absent.",
     "hub_runtime_absent": true,
     "direct_services": [
       "web",
@@ -62,6 +62,12 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
 }
 ```
 <!-- UI-PARITY-RECORD-END -->
+
+
+## 2026-12-27 — Unlocked Web, Terminal 800x480, PDA, and Sender UI/UX hardening (`uiux` branch)
+
+- Summary: Hardened responsive layout (`320px–1920px` and `800×480`), WCAG 2.2 AA contrast, keyboard navigation/focus trapping, stacked `NoticeBanner` notifications, `ConfirmModal` confirmations, self-hosted `Vazirmatn.woff2`, and `Sender` `(grade, size)` validation + `PENDING` edit-after-submit (`PATCH /api/sender-declarations/:id`) without modifying `apps/figma-make-ui` or locked `TEST_ONLY_SECTIONS` / `TEST_TERMINAL_STATIONS`.
+- Verification: `apps/react-clients` (`typecheck`, `build:all`, **34/34** unit tests), `packages/contracts` (**80/80** + **182/8** route parity), real **PostgreSQL 17.12** Docker verification (`apps/site-server` **585/585**, `apps/cloud` **12/12**, **0 failed**, **0 skipped**, `docker compose config --quiet` exit `0`), and live Chromium verification across all 4 apps (`8080–8083`).
 
 
 ## 2026-10-03 — Consumable editing, reasoned stock write-off, and safe deletion

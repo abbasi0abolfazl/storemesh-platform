@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { StoreMesh, DomainError } from './domain.js';
 import { AuthService, PostgresAuthStore, authRequiredFromEnvironment, authorized } from './auth.js';
-import { JsonRepository } from './persistence.js';
+import { JsonRepository, JsonAuthStore } from './persistence.js';
 import { PostgresRepository } from './postgres-repository.js';
 import { OutboxPublisher } from './outbox-publisher.js';
 import { errorResponse } from './errors.js';
@@ -80,7 +80,7 @@ export function createServer({ app = new StoreMesh({ site: process.env.SITE_CODE
       if(req.method==='GET'&&u.pathname==='/api/devices'){needs('inventory:read');return send(200,{items:app.devicesWithPresence()});}
       if(req.method==='GET'&&u.pathname==='/api/tasks'){needs('inventory:read');const assigned=u.searchParams.get('assignedTo'),eligible=u.searchParams.get('eligible');if(eligible==='me'){const actor=taskSessionActor(u.searchParams.get('sessionId')),available=app.state.tasks.filter(x=>['OPEN','BLOCKED'].includes(x.status)&&!x.assignedTo&&app.taskEligible(x,actor)).map(x=>app.taskView(x)),mine=app.state.tasks.filter(x=>['IN_PROGRESS','PAUSED','BLOCKED'].includes(x.status)&&x.assignedTo===actor.operatorId).map(x=>app.taskView(x));return send(200,{available,mine})}const items=(assigned==='me'?app.state.tasks.filter(x=>x.assignedTo===user.sub):app.state.tasks).map(x=>app.taskView(x));return send(200,{items});}
       if(req.method==='GET'&&u.pathname==='/api/exceptions'){needs('inventory:read');return send(200,{items:app.searchExceptions(Object.fromEntries(u.searchParams))});}
-      if(req.method==='GET'&&u.pathname==='/api/sender-declarations'){needs('inventory:read');return send(200,{items:app.listSenderDeclarations(u.searchParams.get('status'))});}
+      if(req.method==='GET'&&u.pathname==='/api/sender-declarations'){if(!user?.supplierCode)needs('inventory:read');const items=app.listSenderDeclarations(u.searchParams.get('status'));return send(200,{items:user?.supplierCode?items.filter(x=>x.supplierCode===user.supplierCode):items});}
       if(req.method==='GET'&&u.pathname==='/api/deliveries'){needs('inventory:read');const items=app.state.deliveries.map(x=>({...x,baskets:app.state.deliveryBaskets.filter(b=>b.deliveryId===x.id)}));return send(200,{items});}
       if(req.method==='GET'&&/^\/api\/deliveries\/[^/]+\/fulfillment$/.test(u.pathname)){needs('inventory:read');return send(200,{data:app.deliveryFulfillment(u.pathname.split('/')[3])});}
       if(req.method==='GET'&&u.pathname==='/api/fresh-net-lots'){needs('inventory:read');return send(200,{items:app.state.freshNetLots});}
@@ -153,6 +153,7 @@ export function createServer({ app = new StoreMesh({ site: process.env.SITE_CODE
       else if(req.method==='POST'&&/^\/api\/receiving\/baskets\/[^/]+\/update$/.test(u.pathname)){needs('receiving:write');result=app.updateReceivingBasket(u.pathname.split('/')[4],await body(),key);}
       else if(req.method==='POST'&&/^\/api\/receiving\/baskets\/[^/]+\/post-confirm-edit$/.test(u.pathname)){needs('operations:write');result=app.editConfirmedReceivingBasket(u.pathname.split('/')[4],{...await body(),actorRoles:[...(user?.roles??[])],actorId:user?.sub??null},key);}
       else if(req.method==='POST'&&/^\/api\/batches\/[^/]+\/cancel-receiving$/.test(u.pathname)){needs('receiving:write');result=app.cancelBatch(u.pathname.split('/')[3],await body(),key);}
+      else if(req.method==='PATCH'&&/^\/api\/sender-declarations\/[^/]+$/.test(u.pathname)){const declarationId=u.pathname.split('/')[3],existing=app.state.senderDeclarations.find(x=>x.id===declarationId);if(!existing){if(requireAuth&&!user?.supplierCode)needs('receiving:write');throw new DomainError('SENDER_DECLARATION_NOT_FOUND','Sender declaration not found',404);}const isSupplierOwner=Boolean(user?.supplierCode&&existing.supplierCode===user.supplierCode);if(!isSupplierOwner)needs('receiving:write');result=app.updateSenderDeclaration(declarationId,await body(),key);await app.flush();return send(200,{success:true,data:result});}
       else if(req.method==='POST'&&/^\/api\/sender-declarations\/[^/]+\/use$/.test(u.pathname)){needs('receiving:write');result=app.useSenderDeclaration(u.pathname.split('/')[3],await body(),key);}
       else if(req.method==='POST'&&u.pathname==='/api/deliveries'){needs('receiving:write');result=app.startDelivery(await body(),key);}
       else if(req.method==='POST'&&/^\/api\/deliveries\/[^/]+\/expected$/.test(u.pathname)){needs('receiving:write');result=app.updateDeliveryExpected(u.pathname.split('/')[3],await body(),key);}
@@ -257,7 +258,7 @@ export async function createRuntimeServer() {
   else repository = process.env.DATA_FILE ? new JsonRepository(process.env.DATA_FILE) : null;
   const app = new StoreMesh({ site, repository: process.env.DATABASE_URL ? null : repository, initialState });
   if (process.env.DATABASE_URL) app.repository = repository;
-  const authStore=process.env.DATABASE_URL?new PostgresAuthStore({pool:repository.pool,siteId:repository.siteId,siteCode:site}):null,auth=new AuthService({site,store:authStore});await auth.hydrate();
+  const authStore=process.env.DATABASE_URL?new PostgresAuthStore({pool:repository.pool,siteId:repository.siteId,siteCode:site}):(process.env.DATA_FILE?new JsonAuthStore(`${process.env.DATA_FILE}.auth.json`,site):null),auth=new AuthService({site,store:authStore});await auth.hydrate();
   const server=createServer({ app, auth, requireAuth:authRequiredFromEnvironment() });await auth.flush();
   if(process.env.DATABASE_URL){const archiveIntervalMs=Math.max(60000,Number(process.env.AUDIT_ARCHIVE_INTERVAL_MS||86400000)),archiveSweep=setInterval(()=>repository.archiveHistory().catch(error=>console.error(JSON.stringify({level:'error',site,errorCode:'ARCHIVE_FAILED',message:error.message,at:new Date().toISOString()}))),archiveIntervalMs);archiveSweep.unref();server.on('close',()=>clearInterval(archiveSweep));server.archiveHistory=()=>repository.archiveHistory()}
   const publisher=new OutboxPublisher({app,cloudUrl:process.env.CLOUD_URL,siteKey:process.env.SITE_SYNC_KEY});publisher.start();server.on('close',()=>publisher.stop());server.storemesh={app,publisher};

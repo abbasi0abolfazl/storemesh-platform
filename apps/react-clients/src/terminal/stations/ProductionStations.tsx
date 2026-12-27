@@ -483,11 +483,11 @@ export function SortingEntryStation() {
     modalSelectableIds.length > 0 && modalSelectableIds.every((id) => modalSelectedIds.includes(id));
 
   return (
-    <div className="mx-auto max-w-[1180px] space-y-4 p-4" dir="rtl">
+    <div className="mx-auto max-w-[1180px] space-y-2.5 p-2.5 sm:space-y-4 sm:p-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
 
       {confirmation && (
-        <div className="rounded-xl border border-[#72d9ad] bg-[#ebfff6] p-4 text-[#14573f] shadow-sm">
+        <div className="rounded-xl border border-[#72d9ad] bg-[#ebfff6] p-4 text-[#0e6242] shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <b className="text-[16px]">✓ ورود سبدها به سورتینگ با موفقیت ثبت شد</b>
@@ -496,7 +496,7 @@ export function SortingEntryStation() {
                 {confirmation.grades.join('، ')} · ساعت {confirmation.at}
               </p>
             </div>
-            <div className="rounded-lg bg-white px-3 py-1.5 font-mono text-[16px] font-extrabold text-[#176b50]">
+            <div className="rounded-lg bg-white px-3 py-1.5 font-mono text-[16px] font-extrabold text-[#176b50] tabular-nums" dir="ltr">
               {confirmation.totalWeightKg.toFixed(3)} kg
             </div>
           </div>
@@ -591,7 +591,7 @@ export function SortingEntryStation() {
             {faNumber(stagedItems.length)} سبد آماده ورود به سورتینگ
             {lockedProduct && <> · محصول <b>{lockedProduct}</b></>}
           </span>
-          <b>مجموع {totalInputKg.toFixed(3)} kg</b>
+          <b className="font-mono tabular-nums" dir="ltr">مجموع {totalInputKg.toFixed(3)} kg</b>
         </div>
 
         <div className="mt-3">
@@ -776,27 +776,33 @@ export function SortingExitStation() {
   const [lossReason, setLossReason] = useState('');
   const [confirmation, setConfirmation] = useState<ExitConfirmation | null>(null);
   const [addingOutput, setAddingOutput] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const [inv, cont, gr, sz] = await Promise.all([
-      api.inventory(),
-      api.containers(),
-      api.masterData('grades'),
-      api.masterData('sizes'),
-    ]);
-    const eligible = inv.filter((b: any) => {
-      if (b.status !== 'RECEIVED' || !b.containerId || b.zone !== 'SORTING') return false;
-      const c = cont.find((x: any) => x.id === b.containerId);
-      return !c || c.zone === 'SORTING';
-    });
-    setInventory(eligible);
-    setContainers(cont);
-    setGrades(gr);
-    setSizes(sz);
-    const groups = groupBasketsByBatch(eligible);
-    setSelectedGroupKey((prev) => (groups.some((g) => g.groupKey === prev) ? prev : groups[0]?.groupKey || ''));
+    setLoading(true);
+    try {
+      const [inv, cont, gr, sz] = await Promise.all([
+        api.inventory(),
+        api.containers(),
+        api.masterData('grades'),
+        api.masterData('sizes'),
+      ]);
+      const eligible = inv.filter((b: any) => {
+        if (b.status !== 'RECEIVED' || !b.containerId || b.zone !== 'SORTING') return false;
+        const c = cont.find((x: any) => x.id === b.containerId);
+        return !c || c.zone === 'SORTING';
+      });
+      setInventory(eligible);
+      setContainers(cont);
+      setGrades(gr);
+      setSizes(sz);
+      const groups = groupBasketsByBatch(eligible);
+      setSelectedGroupKey((prev) => (groups.some((g) => g.groupKey === prev) ? prev : groups[0]?.groupKey || ''));
+    } finally {
+      setLoading(false);
+    }
   }, [api]);
 
   useEffect(() => {
@@ -1105,7 +1111,6 @@ export function SortingExitStation() {
 
       <Card className="p-4">
         <h3 className="text-[18px] font-extrabold text-[#18302a]">ثبت خروج از سورتینگ و تعیین مقصد</h3>
-
         <div
           className={`terminal-sorting-balance my-2.5 grid grid-cols-3 gap-2 rounded-xl border px-4 py-2 text-[14px] ${
             overWeightKg > 0.001
@@ -1113,23 +1118,27 @@ export function SortingExitStation() {
               : 'border-[#d8e4df] bg-[#f8fbf9] text-[#18302a]'
           }`}
         >
-          <span>ورودی: <b>{inputWeightKg.toFixed(3)} kg</b></span>
+          <span>ورودی: <b className="font-mono tabular-nums" dir="ltr">{inputWeightKg.toFixed(3)} kg</b></span>
           <span>
             خروجی ثبت‌شده:{' '}
-            <b className={overWeightKg > 0.001 ? 'text-[#c14242]' : 'text-[#176b50]'}>
+            <b className={`font-mono tabular-nums ${overWeightKg > 0.001 ? 'text-[#a62b2b]' : 'text-[#176b50]'}`} dir="ltr">
               {outputTotalKg.toFixed(3)} kg
             </b>
           </span>
           <span>
             {overWeightKg > 0.001 ? (
-              <b className="text-[#c14242]">افزایش وزن غیرمجاز (+{overWeightKg.toFixed(3)} kg)</b>
+              <b className="text-[#a62b2b]">افزایش وزن غیرمجاز (<span className="font-mono tabular-nums" dir="ltr">+{overWeightKg.toFixed(3)} kg</span>)</b>
             ) : (
-              <>افت: <b className="text-[#bc6c16]">{lossKg.toFixed(3)} kg</b></>
+              <>افت: <b className="font-mono tabular-nums text-[#8a4b08]" dir="ltr">{lossKg.toFixed(3)} kg</b></>
             )}
           </span>
         </div>
 
-        {!batchGroups.length ? (
+        {loading && !batchGroups.length ? (
+          <div aria-busy="true" className="rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-6 text-center text-[14px] font-bold text-[#4d5f58]">
+            در حال دریافت موجودی سورتینگ...
+          </div>
+        ) : !batchGroups.length ? (
           <EmptyState>ورود به سورتینگ ثبت نشده است؛ اول از «ورود به سورتینگ» سبدها را وارد کنید.</EmptyState>
         ) : (
           <form onSubmit={submitSort} className="space-y-3">
@@ -1380,18 +1389,18 @@ export function SortingExitStation() {
                   className="flex items-center justify-between gap-2 rounded-xl border border-[#d8e4df] bg-white p-2.5 text-[13px]"
                 >
                   <div className="flex items-center gap-2">
-                    <b className="font-mono text-[#17342d]">{resolveContainerCode(b, containers)}</b>
-                    <span className="text-[12px] text-[#567168]">
+                    <b className="font-mono text-[#17342d]" dir="ltr">{resolveContainerCode(b, containers)}</b>
+                    <span className="text-[12px] text-[#4e6059]">
                       گرید {gradeLabel(b.grade)} · سایز {sizeLabel(b.size)}
                     </span>
                   </div>
-                  <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
+                  <b className="font-mono text-[#176b50] tabular-nums" dir="ltr">{faKg(b.weightKg)} kg</b>
                 </div>
               ))}
             </div>
             <div className="flex items-center justify-between rounded-xl bg-[#eaf6f0] px-3 py-2 text-[13px]">
               <span>{faNumber(activeExitModalBatch.baskets.length)} سبد در بچ</span>
-              <b className="font-mono text-[#176b50]">{activeExitModalBatch.totalWeightKg.toFixed(3)} kg</b>
+              <b className="font-mono text-[#176b50] tabular-nums" dir="ltr">{activeExitModalBatch.totalWeightKg.toFixed(3)} kg</b>
             </div>
             <ActionButton
               fullWidth

@@ -268,93 +268,69 @@ export function EntryBasketWeighRow({
   onRemove: () => void;
   disableRemove?: boolean;
 }) {
-  const pillColor =
+  const pillTone =
     weightState === 'CAPTURED'
-      ? { border: '#72d9ad', bg: '#ebfff6', fg: '#176b50', text: '✓ وزن جدید ثبت شد' }
+      ? 'border-[#72d9ad] bg-[#ebfff6] text-[#0e6242]'
       : weightState === 'PENDING'
-        ? { border: '#efbd4e', bg: '#fff9e9', fg: '#9a6420', text: 'در انتظار ثبت وزن' }
-        : { border: '#cfd9d5', bg: '#f5f7f6', fg: '#718079', text: 'وزن قبلی انتخاب شد' };
-
-  const gridTemplateColumns =
-    rowNumber !== undefined
-      ? subtitleValue
-        ? '40px 1.05fr 1.15fr 1.2fr 1.1fr .45fr'
-        : '40px 1.15fr 1.25fr 1.2fr .45fr'
-      : subtitleValue
-        ? '1.05fr 1.15fr 1.2fr 1.1fr .45fr'
-        : '1.15fr 1.25fr 1.2fr .45fr';
+        ? 'border-[#efbd4e] bg-[#fff9e9] text-[#8a4b08]'
+        : 'border-[#cfd9d5] bg-[#f5f7f6] text-[#4e6059]';
+  const pillText =
+    weightState === 'CAPTURED'
+      ? '✓ وزن جدید ثبت شد'
+      : weightState === 'PENDING'
+        ? 'در انتظار ثبت وزن'
+        : 'وزن قبلی انتخاب شد';
 
   return (
     <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns,
-        gap: 10,
-        padding: '11px 14px',
-        borderBottom: '1px solid #e6eeea',
-        fontSize: 12,
-        alignItems: 'center',
-        background: isActive ? '#f7fcf9' : 'white',
-      }}
+      className={`grid items-center gap-2.5 border-b border-[#e6eeea] px-3.5 py-2.5 text-[12px] ${
+        rowNumber !== undefined
+          ? subtitleValue
+            ? 'grid-cols-1 sm:grid-cols-[40px_1.05fr_1.15fr_1.2fr_1.1fr_auto]'
+            : 'grid-cols-1 sm:grid-cols-[40px_1.15fr_1.25fr_1.2fr_auto]'
+          : subtitleValue
+            ? 'grid-cols-1 sm:grid-cols-[1.05fr_1.15fr_1.2fr_1.1fr_auto]'
+            : 'grid-cols-1 sm:grid-cols-[1.15fr_1.25fr_1.2fr_auto]'
+      } ${isActive ? 'bg-[#f7fcf9]' : 'bg-white'}`}
     >
       {rowNumber !== undefined && (
         <span
           data-row-number={rowNumber}
           aria-label={`ردیف ${rowNumber}`}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minWidth: 28,
-            height: 28,
-            padding: '0 6px',
-            borderRadius: 8,
-            background: '#eaf6f0',
-            border: '1px solid #cde3da',
-            color: '#176b50',
-            fontWeight: 800,
-            fontSize: 13,
-          }}
+          className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg border border-[#cde3da] bg-[#eaf6f0] px-1.5 text-[13px] font-extrabold text-[#176b50]"
         >
           {faNumber(rowNumber)}
         </span>
       )}
-      <b style={{ fontFamily: 'monospace', fontSize: 13 }}>{code}</b>
+      <b className="font-mono text-[13px] text-[#17342d]" dir="ltr">{code}</b>
       {subtitleValue && (
-        <span style={{ border: '1px solid #cde3da', background: '#edf7f3', borderRadius: 9, padding: '6px 9px', textAlign: 'center' }}>
-          <small style={{ display: 'block', color: '#718079' }}>{subtitleLabel}</small>
-          <b>{subtitleValue}</b>
+        <span className="rounded-[9px] border border-[#cde3da] bg-[#edf7f3] px-2.5 py-1.5 text-center">
+          <small className="block text-[12px] text-[#4e6059]">{subtitleLabel}</small>
+          <b className="text-[#17342d]">{subtitleValue}</b>
         </span>
       )}
       <button
         type="button"
         onClick={onSelect}
-        style={{
-          border: `1px solid ${pillColor.border}`,
-          background: pillColor.bg,
-          color: pillColor.fg,
-          borderRadius: 12,
-          padding: '6px 9px',
-          fontWeight: 800,
-          textAlign: 'center',
-          cursor: 'pointer',
-        }}
+        className={`min-h-[38px] cursor-pointer rounded-xl border px-2.5 py-1.5 text-center text-[12px] font-extrabold ${pillTone}`}
       >
-        {pillColor.text}
+        {pillText}
       </button>
-      <span style={{ color: '#718079' }}>
+      <span className="text-[#4e6059]">
         آخرین وزن:{' '}
-        <b style={{ fontFamily: 'monospace', color: '#18302a', background: '#f1f3f2', padding: '4px 7px', borderRadius: 5 }}>
+        <b className="rounded-[5px] bg-[#f1f3f2] px-2 py-1 font-mono text-[#18302a] tabular-nums" dir="ltr">
           {lastWeightKg.toFixed(3)} kg
         </b>
       </span>
       <button
         type="button"
+        disabled={disableRemove}
         aria-label={`حذف سبد ${code}`}
         title="حذف"
-        disabled={disableRemove}
         onClick={onRemove}
-        style={{ border: 0, background: 'transparent', color: '#c23d3d', cursor: disableRemove ? 'not-allowed' : 'pointer' }}
+        className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border-0 bg-transparent text-[#a62b2b] hover:bg-[#fbe8e8] ${
+          disableRemove ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'
+        }`}
       >
         <TrashIcon />
       </button>

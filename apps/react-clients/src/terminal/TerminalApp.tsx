@@ -159,9 +159,9 @@ function TerminalWorkspace() {
                 <small className="block text-[12px] text-[#9fc4b6]">
                   {recentOpen ? 'بخش جداگانه' : `ایستگاه ${String(stationIdx).padStart(2, '0')} از ${TERMINAL_STATIONS.length}`}
                 </small>
-                <b className="block truncate text-[17px] text-white">
+                <h1 className="block truncate text-[17px] font-bold text-white">
                   {recentOpen ? 'تحویل‌های اخیر' : selectedDef?.label}
-                </b>
+                </h1>
               </div>
             </>
           ) : (
@@ -176,12 +176,12 @@ function TerminalWorkspace() {
 
         <div className="flex shrink-0 items-center gap-2">
           {inWorkspace && (
-            <span className="hidden rounded-lg bg-white/10 px-2.5 py-1.5 text-[13px] text-[#d8ebe4] md:inline-block">
+            <span className="hidden max-w-[110px] truncate rounded-lg bg-white/10 px-2 py-1 text-[12px] text-[#d8ebe4] md:inline-block">
               {operatorName}
             </span>
           )}
           {token && (
-            <span className="raspberry-device-badges hidden rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[13px] text-[#9fc4b6] lg:inline-flex lg:gap-3">
+            <span className="raspberry-device-badges inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[12px] text-[#9fc4b6] lg:gap-3 lg:px-3 lg:py-2 lg:text-[13px]">
               <span className={hasScanner ? 'text-[#77dda9]' : 'text-[#fca5a5]'}>● اسکنر</span>
               <span className={hasScale ? 'text-[#77dda9]' : 'text-[#fca5a5]'}>● باسکول</span>
               <span className={hasPrinter ? 'text-[#77dda9]' : 'text-[#fca5a5]'}>● چاپگر</span>
@@ -193,7 +193,7 @@ function TerminalWorkspace() {
               <button
                 type="button"
                 onClick={handleStepBack}
-                className="rounded-lg border border-[#c6a45c]/70 bg-white/10 px-3.5 py-2 text-[14px] font-bold text-white hover:bg-white/20"
+                className="whitespace-nowrap rounded-lg border border-[#c6a45c]/70 bg-white/10 px-3 py-2 text-[13px] font-bold text-white hover:bg-white/20"
               >
                 → بازگشت
               </button>
@@ -206,7 +206,7 @@ function TerminalWorkspace() {
                   setStation(null);
                   setRecentOpen(false);
                 }}
-                className="rounded-lg border border-[#78a99a] px-4 py-2 text-[14px] font-bold text-white hover:bg-white/10"
+                className="whitespace-nowrap rounded-lg border border-[#78a99a] px-3 py-2 text-[13px] font-bold text-white hover:bg-white/10"
               >
                 انتخاب ایستگاه دیگر
               </button>
@@ -223,7 +223,7 @@ function TerminalWorkspace() {
                   setRecentOpen(false);
                   logout();
                 }}
-                className="rounded-lg bg-[#c6a45c] px-4 py-2 text-[14px] font-bold text-[#17342d]"
+                className="whitespace-nowrap rounded-lg bg-[#c6a45c] px-3 py-2 text-[13px] font-bold text-[#17342d]"
               >
                 خروج اپراتور
               </button>
