@@ -632,7 +632,7 @@ export function SenderApp() {
             <div className="flex items-center gap-2.5">
               <div className="h-9 w-9 shrink-0"><TsMark className="h-full w-full" /></div>
               <div>
-                <h2 className="text-[17px] font-extrabold text-[#17342d]">رسید ثبت ارسال بار</h2>
+                <h1 className="text-[17px] font-extrabold text-[#17342d]">رسید ثبت ارسال بار</h1>
                 <p className="text-[12px] font-bold text-[#176b50]">
                   تأمین‌کننده: {doneSummary?.supplierName || selectedSupplierName}
                 </p>
@@ -641,7 +641,7 @@ export function SenderApp() {
             <button
               type="button"
               onClick={logout}
-              className="min-h-[40px] rounded-lg border border-[#d4e2dc] bg-[#f7faf8] px-3 text-[13px] font-bold text-[#425b52] transition hover:border-[#a62b2b] hover:text-[#a62b2b]"
+              className="min-h-[44px] rounded-lg border border-[#d4e2dc] bg-[#f7faf8] px-3 text-[13px] font-bold text-[#425b52] transition hover:border-[#a62b2b] hover:text-[#a62b2b] sm:min-h-[40px]"
             >
               خروج
             </button>
@@ -774,9 +774,9 @@ export function SenderApp() {
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="h-9 w-9 shrink-0"><TsMark className="h-full w-full" /></div>
                 <div className="min-w-0">
-                  <h2 className="text-[17px] font-extrabold text-[#17342d]">
+                  <h1 className="text-[17px] font-extrabold text-[#17342d]">
                     {editingId ? 'ویرایش ارسال بار' : 'ثبت ارسال بار'}
-                  </h2>
+                  </h1>
                   <p className="truncate text-[12px] font-bold text-[#176b50]">
                     تأمین‌کننده: {selectedSupplierName}
                   </p>
@@ -787,7 +787,7 @@ export function SenderApp() {
                   <button
                     type="button"
                     onClick={cancelEdit}
-                    className="min-h-[40px] rounded-lg border border-[#d4e2dc] bg-white px-3 text-[13px] font-bold text-[#365148] hover:bg-[#f4f7f5]"
+                    className="min-h-[44px] rounded-lg border border-[#d4e2dc] bg-white px-3 text-[13px] font-bold text-[#365148] hover:bg-[#f4f7f5] sm:min-h-[40px]"
                   >
                     بازگشت به رسید
                   </button>
@@ -795,7 +795,7 @@ export function SenderApp() {
                 <button
                   type="button"
                   onClick={logout}
-                  className="min-h-[40px] shrink-0 rounded-lg border border-[#d4e2dc] bg-[#f7faf8] px-3 text-[13px] font-bold text-[#425b52] transition hover:border-[#a62b2b] hover:text-[#a62b2b]"
+                  className="min-h-[44px] shrink-0 rounded-lg border border-[#d4e2dc] bg-[#f7faf8] px-3 text-[13px] font-bold text-[#425b52] transition hover:border-[#a62b2b] hover:text-[#a62b2b] sm:min-h-[40px]"
                 >
                   خروج
                 </button>
