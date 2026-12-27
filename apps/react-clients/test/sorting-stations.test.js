@@ -243,3 +243,17 @@ test('SortingEntryStation tags capturedWeights with sessionId and SortingExitSta
   assert.match(formatSrc, /MEASUREMENT_SESSION_MISMATCH/);
   assert.match(formatSrc, /DELIVERY_ALREADY_MOVED/);
 });
+
+test('ModalDialog keeps onClose in a ref and does not steal focus on parent re-renders', () => {
+  const uiPath = path.join(rootDir, 'src', 'shared', 'UIPrimitives.tsx');
+  const src = fs.readFileSync(uiPath, 'utf8');
+  const modalSlice = src.slice(src.indexOf('export function ModalDialog('), src.indexOf('if (!open) return null;'));
+  assert.match(modalSlice, /const onCloseRef = useRef\(onClose\);/);
+  assert.match(modalSlice, /onCloseRef\.current = onClose;/);
+  assert.match(modalSlice, /onCloseRef\.current\(\);/);
+  assert.match(modalSlice, /const rafId = requestAnimationFrame\(/);
+  assert.match(modalSlice, /cancelAnimationFrame\(rafId\);/);
+  assert.match(modalSlice, /!cardHostRef\.current\?\.contains\(document\.activeElement\)/);
+  assert.equal(/\}\s*,\s*\[open,\s*onClose\]\);/.test(modalSlice), false, 'ModalDialog focus effect must not depend on onClose');
+  assert.match(modalSlice, /\}\s*,\s*\[open\]\);/);
+});

@@ -398,6 +398,8 @@ export function ModalDialog({
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const cardHostRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const titleId = React.useId();
 
   useEffect(() => {
@@ -414,7 +416,7 @@ export function ModalDialog({
       ).filter((el) => el.offsetParent !== null || el === document.activeElement);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab') {
@@ -432,15 +434,18 @@ export function ModalDialog({
       }
     };
     window.addEventListener('keydown', onKey);
-    requestAnimationFrame(() => {
-      getFocusables()[0]?.focus();
+    const rafId = requestAnimationFrame(() => {
+      if (!cardHostRef.current?.contains(document.activeElement)) {
+        getFocusables()[0]?.focus();
+      }
     });
     return () => {
+      cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKey);
       if (appRoot) appRoot.inert = wasInert;
       prevActive?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
