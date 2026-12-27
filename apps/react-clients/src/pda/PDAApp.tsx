@@ -33,7 +33,7 @@ function PDALogin() {
   const [tab, setTab] = useState<'password' | 'badge'>('password');
   const [username, setUsername] = useState(showLocalHint ? 'operator' : '');
   const [password, setPassword] = useState(showLocalHint ? 'operator-demo' : '');
-  const badgeScanner = useScannerField('');
+  const badgeScanner = useScannerField('', { preserveCase: true });
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

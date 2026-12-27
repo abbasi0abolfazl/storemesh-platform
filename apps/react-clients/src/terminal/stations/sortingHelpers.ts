@@ -13,6 +13,7 @@ export interface SortingEntryCapturedWeight {
   netWeightKg: number;
   grossWeightKg: number;
   measurementId: string;
+  sessionId?: string;
 }
 
 export interface SortingEntryDraft {
@@ -88,6 +89,9 @@ export function readSortingEntryDraft(key: string, storage?: Pick<Storage, 'getI
             netWeightKg: Number(entry.netWeightKg),
             grossWeightKg: Number(entry.grossWeightKg),
             measurementId: entry.measurementId,
+            ...(typeof entry.sessionId === 'string' && entry.sessionId.trim().length > 0
+              ? { sessionId: entry.sessionId.trim() }
+              : {}),
           };
         }
       }

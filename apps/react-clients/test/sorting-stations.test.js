@@ -189,12 +189,57 @@ test('scanner normalization maps Persian keyboard layout barcodes to ASCII', asy
 test('auth.tsx completes stale same-device sessions on station switch and releases active session on logout', () => {
   const authPath = path.join(rootDir, 'src', 'core', 'auth.tsx');
   const src = fs.readFileSync(authPath, 'utf8');
+  assert.match(src, /readStoredSessionId/);
+  assert.match(src, /persistSessionId/);
+  assert.match(src, /if \(desiredStation\)/);
   assert.match(src, /staleSameDeviceSessions/);
   assert.match(src, /s\.operatorId === operatorId/);
   assert.match(src, /s\.deviceId === resolvedDeviceId/);
+  assert.match(src, /openDeliverySessionIds/);
   assert.match(src, /await api\.completeSession\(stale\.id\)/);
   assert.match(src, /const activeSessionId = sessionIdRef\.current/);
+  assert.match(src, /claims\.deviceId, claims\.roles, claims\.sub, claims\.username, deviceId, persistSessionId, selectedRole/);
   const completeIdx = src.indexOf('/api/sessions/${encodeURIComponent(activeSessionId)}/complete');
+  const fallbackIdx = src.indexOf("apiRequest<{ items?: any[] }>(apiBase, '/api/sessions', oldToken)");
   const revokeIdx = src.indexOf('/api/auth/sessions/${encodeURIComponent(jti)}/revoke');
-  assert.ok(completeIdx > 0 && revokeIdx > 0 && completeIdx < revokeIdx, 'Logout must complete operational session before revoking JWT');
+  assert.ok(completeIdx > 0 && fallbackIdx > completeIdx && revokeIdx > fallbackIdx, 'Logout must complete operational session (with /api/sessions fallback) before revoking JWT');
+});
+
+test('scanner preserveCase protects SMB QR badge logins on Terminal and PDA while preserving uppercase basket normalization', async () => {
+  const { normalizeScannedCode, readScannerKeyChar } = await import('../src/core/scanner.ts');
+
+  assert.equal(normalizeScannedCode('ژ-۰۰۰۰۰۱'), 'C-000001');
+  assert.equal(normalizeScannedCode('SMB-aBcDeF_123-xyz', { preserveCase: true }), 'SMB-aBcDeF_123-xyz');
+  assert.equal(normalizeScannedCode('  ژش-۰۹\u200c ', { preserveCase: true }), 'Ca-09');
+  assert.equal(readScannerKeyChar({ key: 'a', code: 'KeyA', shiftKey: false }, { preserveCase: true }), 'a');
+  assert.equal(readScannerKeyChar({ key: 'A', code: 'KeyA', shiftKey: true }, { preserveCase: true }), 'A');
+  assert.equal(readScannerKeyChar({ key: 'ش', code: 'KeyA', shiftKey: false }, { preserveCase: true }), 'a');
+  assert.equal(readScannerKeyChar({ key: 'ژ', code: 'KeyC', shiftKey: true }, { preserveCase: true }), 'C');
+  assert.equal(readScannerKeyChar({ key: 'a', code: 'KeyA', shiftKey: false }), 'A');
+
+  const terminalLoginSrc = fs.readFileSync(path.join(rootDir, 'src', 'terminal', 'TerminalLogin.tsx'), 'utf8');
+  assert.match(terminalLoginSrc, /useScannerField\('',\s*\{\s*preserveCase:\s*true\s*\}\)/);
+  assert.match(terminalLoginSrc, /readScannerKeyChar\(event,\s*\{\s*preserveCase:\s*true\s*\}\)/);
+
+  const pdaSrc = fs.readFileSync(path.join(rootDir, 'src', 'pda', 'PDAApp.tsx'), 'utf8');
+  assert.match(pdaSrc, /useScannerField\('',\s*\{\s*preserveCase:\s*true\s*\}\)/);
+});
+
+test('SortingEntryStation tags capturedWeights with sessionId and SortingExitStation avoids 0.001 kg rounding trap', () => {
+  const src = fs.readFileSync(productionStationsPath, 'utf8');
+  const entrySlice = src.slice(src.indexOf('export function SortingEntryStation()'), src.indexOf('/* ─── 03. خروج از سورتینگ ─── */'));
+  const exitSlice = src.slice(src.indexOf('/* ─── 03. خروج از سورتینگ ─── */'), src.indexOf('/* ─── 04. ورود به شست‌وشو ─── */'));
+
+  assert.match(entrySlice, /ensureSession\(undefined,\s*'SORTING'\)/);
+  assert.match(entrySlice, /sessionId:\s*\(m as \{ sessionId\?: string \}\)\.sessionId\s*\|\|\s*activeSessionId/);
+  assert.match(entrySlice, /!cap\.sessionId\s*\|\|\s*cap\.sessionId\s*!==\s*sessionId/);
+  assert.match(entrySlice, /hidden sm:grid sm:grid-cols-\[40px_1\.05fr_1\.15fr_1\.2fr_1\.1fr_auto\]/);
+
+  assert.match(exitSlice, /ensureSession\(undefined,\s*'SORTING'\)/);
+  assert.equal(/>\s*0\.001\b|<=\s*0\.001\b/.test(exitSlice), false, 'SortingExitStation must not use 0.001 kg tolerance mismatch');
+  assert.match(exitSlice, /lossKg\s*>\s*0\s*&&\s*!lossReason/);
+
+  const formatSrc = fs.readFileSync(path.join(rootDir, 'src', 'core', 'format.ts'), 'utf8');
+  assert.match(formatSrc, /MEASUREMENT_SESSION_MISMATCH/);
+  assert.match(formatSrc, /DELIVERY_ALREADY_MOVED/);
 });

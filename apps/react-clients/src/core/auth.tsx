@@ -36,6 +36,14 @@ function readConfiguredDeviceId(defaultDeviceId = ''): string {
   }
 }
 
+function readStoredSessionId(storageKey: string): string {
+  try {
+    return (sessionStorage.getItem(`${storageKey}:session`) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
 export interface AuthContextValue {
   token: string;
   claims: JwtClaims;
@@ -68,7 +76,7 @@ export function AuthProvider({
 }) {
   const [token, setToken] = useState<string>(() => readStoredToken(storageKey));
   const [deviceId, setDeviceIdState] = useState<string>(() => readConfiguredDeviceId(defaultDeviceId));
-  const [sessionId, setSessionId] = useState<string>('');
+  const [sessionId, setSessionId] = useState<string>(() => (readStoredToken(storageKey) ? readStoredSessionId(storageKey) : ''));
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [activeStation, setActiveStationState] = useState<string>('');
   const tokenRef = useRef(token);
@@ -78,6 +86,17 @@ export function AuthProvider({
   const activeStationRef = useRef<string>('');
   const lastVerifiedAtRef = useRef<number>(0);
   const pendingSessionRef = useRef<Promise<string> | null>(null);
+
+  const persistSessionId = useCallback((nextSessionId: string) => {
+    sessionIdRef.current = nextSessionId;
+    setSessionId(nextSessionId);
+    try {
+      if (nextSessionId) sessionStorage.setItem(`${storageKey}:session`, nextSessionId);
+      else sessionStorage.removeItem(`${storageKey}:session`);
+    } catch {
+      // ignore storage errors
+    }
+  }, [storageKey]);
 
   const persistToken = useCallback((nextToken: string) => {
     tokenRef.current = nextToken;
@@ -93,8 +112,7 @@ export function AuthProvider({
   const setDeviceId = useCallback((next: string) => {
     const clean = String(next || '').trim();
     setDeviceIdState(clean);
-    sessionIdRef.current = '';
-    setSessionId('');
+    persistSessionId('');
     lastVerifiedAtRef.current = 0;
     try {
       if (clean) localStorage.setItem(DEVICE_KEY, clean);
@@ -102,15 +120,17 @@ export function AuthProvider({
     } catch {
       // ignore storage errors
     }
-  }, []);
+  }, [persistSessionId]);
 
   const logout = useCallback(() => {
     const oldToken = tokenRef.current;
     const activeSessionId = sessionIdRef.current;
-    const jti = decodeJwtClaims(oldToken).jti;
+    const oldClaims = decodeJwtClaims(oldToken);
+    const oldOperatorId = oldClaims.sub || oldClaims.username || '';
+    const oldDeviceId = (oldClaims.deviceId || deviceId || '').trim();
+    const jti = oldClaims.jti;
     persistToken('');
-    setSessionId('');
-    sessionIdRef.current = '';
+    persistSessionId('');
     activeStationRef.current = '';
     setActiveStationState('');
     lastVerifiedAtRef.current = 0;
@@ -125,6 +145,25 @@ export function AuthProvider({
           } catch {
             // ignore session completion errors during logout
           }
+        } else if (oldOperatorId) {
+          try {
+            const listed = await apiRequest<{ items?: any[] }>(apiBase, '/api/sessions', oldToken);
+            const activeOwnSessions = (listed?.items ?? []).filter(
+              (s: any) =>
+                s.status === 'ACTIVE' &&
+                s.operatorId === oldOperatorId &&
+                (!oldDeviceId || s.deviceId === oldDeviceId),
+            );
+            for (const s of activeOwnSessions) {
+              try {
+                await apiRequest(apiBase, `/api/sessions/${encodeURIComponent(s.id)}/complete`, oldToken, { method: 'POST', body: {}, idempotencyKey: newIdempotencyKey() });
+              } catch {
+                // ignore individual completion failures during logout
+              }
+            }
+          } catch {
+            // ignore listing errors during logout
+          }
         }
         if (jti) {
           try {
@@ -135,7 +174,7 @@ export function AuthProvider({
         }
       })();
     }
-  }, [persistToken]);
+  }, [deviceId, persistSessionId, persistToken]);
 
   const setActiveStation = useCallback((next: string) => {
     const clean = String(next || '').trim();
@@ -160,9 +199,8 @@ export function AuthProvider({
       try { localStorage.setItem(DEVICE_KEY, cleanDevice); } catch { /* ignore */ }
     }
     persistToken(res.token);
-    setSessionId('');
-    sessionIdRef.current = '';
-  }, [api, deviceId, persistToken]);
+    persistSessionId('');
+  }, [api, deviceId, persistSessionId, persistToken]);
 
   const loginBadge = useCallback(async (badgeCode: string, pin: string) => {
     const cleanDevice = deviceId.trim();
@@ -171,9 +209,8 @@ export function AuthProvider({
       try { localStorage.setItem(DEVICE_KEY, cleanDevice); } catch { /* ignore */ }
     }
     persistToken(res.token);
-    setSessionId('');
-    sessionIdRef.current = '';
-  }, [api, deviceId, persistToken]);
+    persistSessionId('');
+  }, [api, deviceId, persistSessionId, persistToken]);
 
   const loginTerminal = useCallback(async (payload: { badgeCode?: string; username?: string }) => {
     const cleanDevice = deviceId.trim();
@@ -182,9 +219,8 @@ export function AuthProvider({
       try { localStorage.setItem(DEVICE_KEY, cleanDevice); } catch { /* ignore */ }
     }
     persistToken(res.token);
-    setSessionId('');
-    sessionIdRef.current = '';
-  }, [api, deviceId, persistToken]);
+    persistSessionId('');
+  }, [api, deviceId, persistSessionId, persistToken]);
 
   const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
     await api.changePassword(currentPassword, newPassword);
@@ -233,20 +269,40 @@ export function AuthProvider({
       const resolvedDeviceId = activeTerminal?.code || targetDeviceCode || 'BROWSER-DEVICE';
       const resolvedStation = activeTerminal?.assignedStation || desiredStation || resolvedDeviceId;
 
-      const staleSameDeviceSessions = sessions.filter(
-        (s: any) =>
-          s.operatorId === operatorId &&
-          s.deviceId === resolvedDeviceId &&
-          s.status === 'ACTIVE' &&
-          (s.station !== resolvedStation || (desiredRole && s.selectedRole !== desiredRole)),
-      );
-      for (const stale of staleSameDeviceSessions) {
-        try {
-          await api.completeSession(stale.id);
-        } catch {
-          // ignore if session already transitioned concurrently
+      if (desiredStation) {
+        const staleSameDeviceSessions = sessions.filter(
+          (s: any) =>
+            s.operatorId === operatorId &&
+            s.deviceId === resolvedDeviceId &&
+            s.status === 'ACTIVE' &&
+            (s.station !== resolvedStation || (desiredRole && s.selectedRole !== desiredRole)),
+        );
+        let openDeliverySessionIds: Set<string> | null = null;
+        if (staleSameDeviceSessions.some((s: any) => s.station === 'RECEIVING')) {
+          try {
+            const allDeliveries = await api.deliveries();
+            assertSameUser();
+            openDeliverySessionIds = new Set(
+              allDeliveries
+                .filter((d: any) => d.status === 'OPEN' && d.sessionId)
+                .map((d: any) => String(d.sessionId)),
+            );
+          } catch {
+            // Fail-safe: do not close active RECEIVING sessions if deliveries cannot be checked.
+            openDeliverySessionIds = null;
+          }
         }
-        assertSameUser();
+        for (const stale of staleSameDeviceSessions) {
+          if (stale.station === 'RECEIVING' && (!openDeliverySessionIds || openDeliverySessionIds.has(stale.id))) {
+            continue;
+          }
+          try {
+            await api.completeSession(stale.id);
+          } catch {
+            // ignore if session already transitioned concurrently
+          }
+          assertSameUser();
+        }
       }
 
       if (sessionIdRef.current && roleOverride === undefined && stationOverride === undefined) {
@@ -266,8 +322,7 @@ export function AuthProvider({
           lastVerifiedAtRef.current = Date.now();
           return current.id;
         }
-        sessionIdRef.current = '';
-        setSessionId('');
+        persistSessionId('');
       }
 
       const existing = sessions.find(
@@ -283,9 +338,8 @@ export function AuthProvider({
           await api.resumeSession(existing.id);
         }
         assertSameUser();
-        sessionIdRef.current = existing.id;
+        persistSessionId(existing.id);
         lastVerifiedAtRef.current = Date.now();
-        setSessionId(existing.id);
         return existing.id;
       }
       const created = await api.createSession({
@@ -295,9 +349,8 @@ export function AuthProvider({
         selectedRole: desiredRole,
       });
       assertSameUser();
-      sessionIdRef.current = created.id;
+      persistSessionId(created.id);
       lastVerifiedAtRef.current = Date.now();
-      setSessionId(created.id);
       return created.id;
     })();
     pendingSessionRef.current = task;
@@ -308,7 +361,7 @@ export function AuthProvider({
         pendingSessionRef.current = null;
       }
     }
-  }, [api, claims.roles, claims.sub, claims.username, deviceId, selectedRole]);
+  }, [api, claims.deviceId, claims.roles, claims.sub, claims.username, deviceId, persistSessionId, selectedRole]);
 
   const value = useMemo<AuthContextValue>(() => ({
     token,

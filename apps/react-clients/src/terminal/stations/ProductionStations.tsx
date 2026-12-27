@@ -63,7 +63,7 @@ interface EntryConfirmation {
 }
 
 export function SortingEntryStation() {
-  const { api, claims, ensureSession } = useAuth();
+  const { api, claims, sessionId: activeSessionId, ensureSession } = useAuth();
   const { weightKg, selectedScale, captureMeasurement } = useLiveScale();
   const draftKey = useMemo(
     () => buildSortingEntryDraftKey({ site: claims.site, userId: claims.sub || claims.username }),
@@ -114,6 +114,26 @@ export function SortingEntryStation() {
     setLastScannedCode(saved.lastScannedCode);
     setActiveDraftKey(draftKey);
   }, [draftKey, activeDraftKey]);
+
+  useEffect(() => {
+    if (!activeSessionId) return;
+    setCapturedWeights((prev) => {
+      const staleIds = Object.keys(prev).filter(
+        (id) => !prev[id]?.sessionId || prev[id].sessionId !== activeSessionId,
+      );
+      if (!staleIds.length) return prev;
+      const next = { ...prev };
+      for (const id of staleIds) delete next[id];
+      setWeightStates((prevWs) => {
+        const nextWs = { ...prevWs };
+        for (const id of staleIds) {
+          if (nextWs[id] === 'CAPTURED') nextWs[id] = 'PREVIOUS';
+        }
+        return nextWs;
+      });
+      return next;
+    });
+  }, [activeSessionId]);
 
   useEffect(() => {
     if (activeDraftKey !== draftKey) return;
@@ -365,7 +385,12 @@ export function SortingEntryStation() {
       });
       setCapturedWeights((prev) => ({
         ...prev,
-        [b.id]: { netWeightKg: net, grossWeightKg: gross, measurementId: m.id },
+        [b.id]: {
+          netWeightKg: net,
+          grossWeightKg: gross,
+          measurementId: m.id,
+          sessionId: (m as { sessionId?: string }).sessionId || activeSessionId || undefined,
+        },
       }));
       setWeightStates((prev) => ({ ...prev, [b.id]: 'CAPTURED' }));
     } catch (err) {
@@ -444,7 +469,30 @@ export function SortingEntryStation() {
     setBusy(true);
     setNotice(null);
     try {
-      const sessionId = await ensureSession();
+      const sessionId = await ensureSession(undefined, 'SORTING');
+      const staleIds = stagedItems
+        .filter((b) => {
+          const cap = capturedWeights[b.id];
+          return Boolean(cap && (!cap.sessionId || cap.sessionId !== sessionId));
+        })
+        .map((b) => b.id);
+      if (staleIds.length) {
+        setCapturedWeights((prev) => {
+          const next = { ...prev };
+          for (const id of staleIds) delete next[id];
+          return next;
+        });
+        setWeightStates((prev) => {
+          const next = { ...prev };
+          for (const id of staleIds) next[id] = 'PREVIOUS';
+          return next;
+        });
+        setNotice({
+          tone: 'warn',
+          text: 'وزن ثبت‌شده برای برخی سبدها مربوط به نشست قبلی بود و بازنشانی شد. لطفاً وزن‌کشی را دوباره انجام دهید یا با وزن قبلی ثبت کنید.',
+        });
+        return;
+      }
       const res = await api.enterSorting({
         sessionId,
         allowMixedGrades: allowMixedGrades || autoMixedActive,
@@ -538,26 +586,13 @@ export function SortingEntryStation() {
             <EmptyState>هنوز سبدی برای ورود به سورتینگ اسکن نشده است.</EmptyState>
           ) : (
             <>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '40px 1.05fr 1.15fr 1.2fr 1.1fr .45fr',
-                  gap: 10,
-                  padding: '8px 14px',
-                  background: '#eef4f1',
-                  borderBottom: '1px solid #d8e4df',
-                  fontSize: 11,
-                  fontWeight: 800,
-                  color: '#435b52',
-                  alignItems: 'center',
-                }}
-              >
-                <span style={{ textAlign: 'center' }}>#</span>
+              <div className="hidden sm:grid sm:grid-cols-[40px_1.05fr_1.15fr_1.2fr_1.1fr_auto] items-center gap-2.5 border-b border-[#d8e4df] bg-[#eef4f1] px-3.5 py-2 text-[11px] font-extrabold text-[#435b52]">
+                <span className="text-center">#</span>
                 <span>کد سبد</span>
-                <span style={{ textAlign: 'center' }}>محصول / گرید</span>
-                <span style={{ textAlign: 'center' }}>وضعیت وزن</span>
+                <span className="text-center">محصول / گرید</span>
+                <span className="text-center">وضعیت وزن</span>
                 <span>آخرین وزن</span>
-                <span style={{ textAlign: 'center' }}>حذف</span>
+                <span className="text-center">حذف</span>
               </div>
               {stagedItems.map((b, index) => {
                 const cCode = findContainerCode(b);
@@ -871,7 +906,7 @@ export function SortingExitStation() {
     draftContainer && liveNetKg > 0 && liveNetKg > Number(draftContainer.capacityKg || Infinity),
   );
   const draftOverBatchWeight = Boolean(
-    liveNetKg > 0 && outputTotalKg + liveNetKg > inputWeightKg + 0.001,
+    liveNetKg > 0 && Number((outputTotalKg + liveNetKg - inputWeightKg).toFixed(3)) > 0,
   );
 
   const selectOutputContainerByCode = useCallback(
@@ -1001,26 +1036,26 @@ export function SortingExitStation() {
   const canSubmit =
     Boolean(selectedGroup) &&
     outputs.length > 0 &&
-    overWeightKg <= 0.001 &&
-    !(lossKg > 0.001 && !lossReason) &&
+    overWeightKg <= 0 &&
+    !(lossKg > 0 && !lossReason) &&
     !busy &&
     !addingOutput;
 
   const submitSort = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedGroup || !outputs.length) return;
-    if (overWeightKg > 0.001) {
+    if (overWeightKg > 0) {
       setNotice({ tone: 'error', text: 'مجموع وزن خروجی‌ها از وزن ورودی بچ بیشتر است.' });
       return;
     }
-    if (lossKg > 0.001 && !lossReason) {
+    if (lossKg > 0 && !lossReason) {
       setNotice({ tone: 'error', text: 'چون افت وزن هست، علت افت را انتخاب کنید.' });
       return;
     }
     setBusy(true);
     setNotice(null);
     try {
-      const sessionId = await ensureSession();
+      const sessionId = await ensureSession(undefined, 'SORTING');
       for (const o of outputs) {
         const target = containers.find((c) => c.id === o.containerId);
         if (target && target.zone !== 'SORTING') {
@@ -1055,14 +1090,14 @@ export function SortingExitStation() {
           measurementId: o.measurementId,
           ...(contributions ? { parentContributions: contributions[idx] } : {}),
         })),
-        ...(lossKg > 0.001 ? { lossReason } : {}),
+        ...(lossKg > 0 ? { lossReason } : {}),
       });
       setConfirmation({
         batchCode: selectedGroup.code,
         outputCount: outputs.length,
         outputTotalKg,
         lossKg,
-        lossReason: lossKg > 0.001 ? lossReason : null,
+        lossReason: lossKg > 0 ? lossReason : null,
         at: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
       });
       setOutputs([]);
@@ -1097,7 +1132,7 @@ export function SortingExitStation() {
               <b className="text-[16px]">✓ خروج از سورتینگ برای بچ {confirmation.batchCode} ثبت شد</b>
               <p className="mt-1 text-[13px] text-[#176b50]">
                 {faNumber(confirmation.outputCount)} سبد خروجی · ساعت {confirmation.at}
-                {confirmation.lossKg > 0.001 && (
+                {confirmation.lossKg > 0 && (
                   <> · افت: {confirmation.lossKg.toFixed(3)} kg ({lossReasonLabel(confirmation.lossReason)})</>
                 )}
               </p>
@@ -1113,7 +1148,7 @@ export function SortingExitStation() {
         <h3 className="text-[18px] font-extrabold text-[#18302a]">ثبت خروج از سورتینگ و تعیین مقصد</h3>
         <div
           className={`terminal-sorting-balance my-2.5 grid grid-cols-3 gap-2 rounded-xl border px-4 py-2 text-[14px] ${
-            overWeightKg > 0.001
+            overWeightKg > 0
               ? 'border-[#e08b8b] bg-[#fbeaea] text-[#a52f2f]'
               : 'border-[#d8e4df] bg-[#f8fbf9] text-[#18302a]'
           }`}
@@ -1121,12 +1156,12 @@ export function SortingExitStation() {
           <span>ورودی: <b className="font-mono tabular-nums" dir="ltr">{inputWeightKg.toFixed(3)} kg</b></span>
           <span>
             خروجی ثبت‌شده:{' '}
-            <b className={`font-mono tabular-nums ${overWeightKg > 0.001 ? 'text-[#a62b2b]' : 'text-[#176b50]'}`} dir="ltr">
+            <b className={`font-mono tabular-nums ${overWeightKg > 0 ? 'text-[#a62b2b]' : 'text-[#176b50]'}`} dir="ltr">
               {outputTotalKg.toFixed(3)} kg
             </b>
           </span>
           <span>
-            {overWeightKg > 0.001 ? (
+            {overWeightKg > 0 ? (
               <b className="text-[#a62b2b]">افزایش وزن غیرمجاز (<span className="font-mono tabular-nums" dir="ltr">+{overWeightKg.toFixed(3)} kg</span>)</b>
             ) : (
               <>افت: <b className="font-mono tabular-nums text-[#8a4b08]" dir="ltr">{lossKg.toFixed(3)} kg</b></>
@@ -1309,7 +1344,7 @@ export function SortingExitStation() {
               )}
             </div>
 
-            {outputs.length > 0 && lossKg > 0.001 && (
+            {outputs.length > 0 && lossKg > 0 && (
               <label className="block text-[14px] font-bold text-[#425b52]">
                 علت افت سورتینگ ({lossKg.toFixed(3)} kg)
                 <select
@@ -1435,18 +1470,18 @@ export function SortingExitStation() {
                 className="flex items-center justify-between gap-2 rounded-xl border border-[#d8e4df] bg-white p-2.5 text-[13px]"
               >
                 <div className="flex items-center gap-2">
-                  <b className="font-mono text-[#17342d]">{resolveContainerCode(b, containers)}</b>
-                  <span className="text-[12px] text-[#567168]">
+                  <b className="font-mono text-[#17342d]" dir="ltr">{resolveContainerCode(b, containers)}</b>
+                  <span className="text-[12px] text-[#4e6059]">
                     گرید {gradeLabel(b.grade)} · سایز {sizeLabel(b.size)}
                   </span>
                 </div>
-                <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
+                <b className="font-mono text-[#176b50] tabular-nums" dir="ltr">{faKg(b.weightKg)} kg</b>
               </div>
             ))}
           </div>
           <div className="flex items-center justify-between rounded-xl bg-[#eaf6f0] px-3 py-2 text-[13px]">
             <span>جمع کل ({faNumber(selectedGroup?.baskets.length || 0)} سبد)</span>
-            <b className="font-mono text-[#176b50]">{Number(selectedGroup?.totalWeightKg || 0).toFixed(3)} kg</b>
+            <b className="font-mono text-[#176b50] tabular-nums" dir="ltr">{Number(selectedGroup?.totalWeightKg || 0).toFixed(3)} kg</b>
           </div>
         </div>
       </ModalDialog>

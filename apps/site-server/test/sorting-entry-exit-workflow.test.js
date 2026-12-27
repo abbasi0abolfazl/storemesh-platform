@@ -255,6 +255,17 @@ test('moveDeliveryContainers releases receiving lock while enterSorting and sort
   assert.equal(c1.activeSessionId, sortingEntrySession.id);
   assert.equal(c2.activeSessionId, sortingEntrySession.id);
 
+  // Re-invoking moveDeliveryContainers after cold-storage move must fail closed (DELIVERY_ALREADY_MOVED)
+  // and must not pull baskets out of SORTING or clear their active sorting session lock.
+  assert.throws(
+    () => app.moveDeliveryContainers(delivery.id, { sessionId: receivingSession.id, zone: 'COLD_ROOM_DIRTY' }, key()),
+    (err) => err.code === 'DELIVERY_ALREADY_MOVED' && err.status === 409,
+  );
+  assert.equal(c1.zone, 'SORTING');
+  assert.equal(c2.zone, 'SORTING');
+  assert.equal(c1.activeSessionId, sortingEntrySession.id);
+  assert.equal(c2.activeSessionId, sortingEntrySession.id);
+
   // 3. A second concurrent ACTIVE session cannot sort locked baskets while sortingEntrySession is ACTIVE.
   const concurrentSession = app.openSession('sorter-other', 'SORT-DEVICE', 'SORTING', 'SORTING_OPERATOR');
   const outContainer = app.createContainer({ capacityKg: 30, tareWeightKg: 1.2 }, key());

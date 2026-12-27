@@ -33,7 +33,7 @@ export function TerminalLogin() {
     }
   };
   const [error, setError] = useState('');
-  const badgeScanner = useScannerField('');
+  const badgeScanner = useScannerField('', { preserveCase: true });
   const modeRef = useRef(mode);
   modeRef.current = mode;
 
@@ -63,7 +63,7 @@ export function TerminalLogin() {
         buffer = '';
         return;
       }
-      const ch = readScannerKeyChar(event);
+      const ch = readScannerKeyChar(event, { preserveCase: true });
       if (!ch) return;
       if (now - lastAt > 150) {
         buffer = '';

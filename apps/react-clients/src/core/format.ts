@@ -89,6 +89,8 @@ export const OPERATIONAL_ERROR_MESSAGES: Record<string, string> = {
   SORT_INPUT_DUPLICATE: 'هر سبد و بچ فقط یک بار قابل ثبت است.',
   SORT_OUTPUT_CONTAINER_INPUT_CONFLICT: 'سبد ورودی نمی‌تواند هم‌زمان به‌عنوان سبد خروجی استفاده شود.',
   MEASUREMENT_CONTAINER_MISMATCH: 'ظرف اسکن‌شده با ظرف ثبت‌شده روی باسکول مطابقت ندارد.',
+  MEASUREMENT_SESSION_MISMATCH: 'اندازه‌گیری ترازو متعلق به نشست قبلی است؛ لطفاً وزن‌کشی را دوباره انجام دهید.',
+  DELIVERY_ALREADY_MOVED: 'سبدهای این تحویل قبلاً به سردخانه منتقل شده‌اند.',
   SORT_WEIGHT_INVALID: 'مجموع وزن خروجی‌ها از وزن ورودی بیشتر است.',
   CONTAINER_CAPACITY_EXCEEDED: 'وزن خروجی از ظرفیت سبد انتخاب‌شده بیشتر است.',
   EXCEPTION_DESTINATION_ZONE_INVALID: 'مقصد استثنا باید یکی از زون‌های موجود باشد؛ اول آن را در تب «زون‌ها» بسازید.',

@@ -19,20 +19,47 @@ const PERSIAN_TO_ASCII_MAP: Record<string, string> = {
   'ـ': '-', '−': '-', '–': '-', '—': '-',
 };
 
+const PERSIAN_LOWER_TO_ASCII_MAP: Record<string, string> = {
+  // Persian / Arabic digits
+  '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
+  '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
+  '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
+  '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
+  // Unshifted Windows Persian keyboard layout (ISIRI 2901 / Microsoft Persian) -> lowercase US QWERTY
+  'ض': 'q', 'ص': 'w', 'ث': 'e', 'ق': 'r', 'ف': 't',
+  'غ': 'y', 'ع': 'u', 'ه': 'i', 'خ': 'o', 'ح': 'p',
+  'ش': 'a', 'س': 's', 'ی': 'd', 'ي': 'd', 'ب': 'f',
+  'ل': 'g', 'ا': 'h', 'ت': 'j', 'ن': 'k', 'م': 'l',
+  'ظ': 'z', 'ط': 'x', 'ز': 'c', 'ر': 'v', 'ذ': 'b',
+  'د': 'n', 'پ': 'm', 'ئ': 'm', 'ء': 'm', 'ك': 'k',
+  // Shifted Persian keys -> uppercase US QWERTY
+  'ژ': 'C', 'آ': 'H', 'ؤ': 'V', 'أ': 'G', 'إ': 'F',
+  'ة': 'J', 'ۀ': 'Y',
+  // Common punctuation sent under non-Latin layout
+  'ـ': '-', '−': '-', '–': '-', '—': '-',
+};
+
+export interface ScannerNormalizeOptions {
+  preserveCase?: boolean;
+}
+
 /**
  * Normalizes barcode/QR text regardless of active Persian/Arabic keyboard layout
  * or digit set (e.g. "ژ-۰۰۰۰۰۱" -> "C-000001").
+ * Pass `{ preserveCase: true }` for case-sensitive credentials such as SMB-... badges.
  */
-export function normalizeScannedCode(rawCode: string): string {
+export function normalizeScannedCode(rawCode: string, options?: ScannerNormalizeOptions): string {
   const cleaned = String(rawCode || '')
     .replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/g, '')
     .trim();
   if (!cleaned) return '';
+  const preserveCase = Boolean(options?.preserveCase);
+  const map = preserveCase ? PERSIAN_LOWER_TO_ASCII_MAP : PERSIAN_TO_ASCII_MAP;
   let out = '';
   for (const ch of cleaned) {
-    out += PERSIAN_TO_ASCII_MAP[ch] ?? ch;
+    out += map[ch] ?? ch;
   }
-  return out.toUpperCase();
+  return preserveCase ? out : out.toUpperCase();
 }
 
 /**
@@ -40,17 +67,25 @@ export function normalizeScannedCode(rawCode: string): string {
  * physical `event.code` so OS keyboard layout (e.g. Persian/Arabic) cannot
  * corrupt hardware barcode bursts.
  */
-export function readScannerKeyChar(event: {
-  key: string;
-  code?: string;
-  shiftKey?: boolean;
-  ctrlKey?: boolean;
-  metaKey?: boolean;
-  altKey?: boolean;
-}): string {
+export function readScannerKeyChar(
+  event: {
+    key: string;
+    code?: string;
+    shiftKey?: boolean;
+    ctrlKey?: boolean;
+    metaKey?: boolean;
+    altKey?: boolean;
+  },
+  options?: ScannerNormalizeOptions,
+): string {
   if (event.ctrlKey || event.metaKey || event.altKey) return '';
+  const preserveCase = Boolean(options?.preserveCase);
   const code = event.code || '';
-  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Key[A-Z]$/.test(code)) {
+    const letter = code.slice(3);
+    if (!preserveCase) return letter;
+    return event.shiftKey ? letter : letter.toLowerCase();
+  }
   if (/^Digit[0-9]$/.test(code)) return code.slice(5);
   if (/^Numpad[0-9]$/.test(code)) return code.slice(6);
   if (code === 'Minus') return event.shiftKey ? '_' : '-';
@@ -58,7 +93,7 @@ export function readScannerKeyChar(event: {
   if (code === 'Slash' || code === 'NumpadDivide') return '/';
   if (code === 'Period' || code === 'NumpadDecimal') return '.';
   if (event.key.length === 1) {
-    return normalizeScannedCode(event.key);
+    return normalizeScannedCode(event.key, options);
   }
   return '';
 }
@@ -80,7 +115,8 @@ export interface ScannerFieldState {
  * Blocks manual keyboard typing unless rapid hardware wedge bursts (< 80ms/char)
  * or explicit scanner input (Enter) / dev simulator trigger.
  */
-export function useScannerField(initialCode = ''): ScannerFieldState {
+export function useScannerField(initialCode = '', options?: ScannerNormalizeOptions): ScannerFieldState {
+  const preserveCase = Boolean(options?.preserveCase);
   const [value, setValue] = useState(initialCode);
   const [scanVerified, setScanVerified] = useState(Boolean(initialCode));
   const [lastScanCode, setLastScanCode] = useState(initialCode);
@@ -88,14 +124,14 @@ export function useScannerField(initialCode = ''): ScannerFieldState {
   const lastKeyAtRef = useRef(0);
 
   const applyHardwareScan = useCallback((rawCode: string) => {
-    const clean = normalizeScannedCode(rawCode);
+    const clean = normalizeScannedCode(rawCode, { preserveCase });
     if (!clean) return '';
     setValue(clean);
     setScanVerified(true);
     setLastScanCode(clean);
     bufferRef.current = '';
     return clean;
-  }, []);
+  }, [preserveCase]);
 
   const restoreLastScan = useCallback(() => {
     if (!lastScanCode) return '';
@@ -121,7 +157,7 @@ export function useScannerField(initialCode = ''): ScannerFieldState {
       }
       return;
     }
-    const ch = readScannerKeyChar(e);
+    const ch = readScannerKeyChar(e, { preserveCase });
     if (ch) {
       if (now - lastKeyAtRef.current > 120) {
         bufferRef.current = '';
@@ -129,7 +165,7 @@ export function useScannerField(initialCode = ''): ScannerFieldState {
       bufferRef.current += ch;
       lastKeyAtRef.current = now;
     }
-  }, [applyHardwareScan]);
+  }, [applyHardwareScan, preserveCase]);
 
   const onChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const next = e.target.value;
