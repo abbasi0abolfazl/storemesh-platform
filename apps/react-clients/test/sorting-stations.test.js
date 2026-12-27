@@ -185,3 +185,16 @@ test('scanner normalization maps Persian keyboard layout barcodes to ASCII', asy
   assert.match(prod, /normalizeScannedCode/);
   assert.match(prod, /readScannerKeyChar/);
 });
+
+test('auth.tsx completes stale same-device sessions on station switch and releases active session on logout', () => {
+  const authPath = path.join(rootDir, 'src', 'core', 'auth.tsx');
+  const src = fs.readFileSync(authPath, 'utf8');
+  assert.match(src, /staleSameDeviceSessions/);
+  assert.match(src, /s\.operatorId === operatorId/);
+  assert.match(src, /s\.deviceId === resolvedDeviceId/);
+  assert.match(src, /await api\.completeSession\(stale\.id\)/);
+  assert.match(src, /const activeSessionId = sessionIdRef\.current/);
+  const completeIdx = src.indexOf('/api/sessions/${encodeURIComponent(activeSessionId)}/complete');
+  const revokeIdx = src.indexOf('/api/auth/sessions/${encodeURIComponent(jti)}/revoke');
+  assert.ok(completeIdx > 0 && revokeIdx > 0 && completeIdx < revokeIdx, 'Logout must complete operational session before revoking JWT');
+});

@@ -395,7 +395,9 @@ export class StoreMesh {
         seenContainers.add(item.containerId);
         const container=this.state.containers.find(x=>x.id===item.containerId);
         if(!container)throw new DomainError('CONTAINER_NOT_FOUND','Container not found',404);
+        const owner=this.state.sessions.find(x=>x.id===container.activeSessionId&&x.status==='ACTIVE');
         if(container.locked)throw new DomainError('CONTAINER_LOCKED','Scanned container is locked',409);
+        if(owner&&owner.id!==session.id)throw new DomainError('CONTAINER_ASSIGNED_TO_ACTIVE_SESSION',`Container is assigned to active session ${owner.id}`,409);
         if(!['BASKET','CRATE','SINGLE_USE'].includes(container.type))throw new DomainError('CONTAINER_TYPE_INVALID','SORTING entry requires BASKET, CRATE or SINGLE_USE',409);
         let batch=null;
         if(item.batchId)batch=this.batch(item.batchId);
@@ -438,7 +440,7 @@ export class StoreMesh {
           batch.lastObservedWeightKg=measured.netWeight;
           measured.captured.netWeightKg=measured.netWeight;
         }
-        container.zone=sortingZone.code;container.zoneId=sortingZone.id;container.activeSessionId=null;container.lastDeviceId=session.deviceId;
+        container.zone=sortingZone.code;container.zoneId=sortingZone.id;container.activeSessionId=session.id;container.lastDeviceId=session.deviceId;
         batch.zone=sortingZone.code;batch.zoneId=sortingZone.id;batch.stageCode=STAGE_CODES.SORTING;batch.updatedAt=now;
         batch.containerTrail??=[];
         batch.containerTrail.push({stageCode:STAGE_CODES.SORTING,zone:sortingZone.code,fromContainerCode:container.code,toContainerCode:container.code,containerId:container.id,containerCode:container.code,weightKg:batch.weightKg,observedWeightKg:measured?measured.netWeight:null,at:now,sessionId:session.id,operatorId:session.operatorId});
@@ -454,7 +456,6 @@ export class StoreMesh {
     return this.run(key,'BATCH_SORTED',()=>{
       const session=this.requireSession(input.sessionId),requestedInputs=input.inputs?.length?input.inputs:[{batchId:input.batchId,containerId:input.containerId}],outputs=input.outputs??[];
       if(!requestedInputs.length||requestedInputs.some(x=>!x.batchId||!x.containerId))throw new DomainError('CONTAINER_SCAN_REQUIRED','Sorting requires one or more scanned input baskets',400);if(new Set(requestedInputs.map(x=>x.batchId)).size!==requestedInputs.length||new Set(requestedInputs.map(x=>x.containerId)).size!==requestedInputs.length)throw new DomainError('SORT_INPUT_DUPLICATE','Each input batch and basket may be scanned only once',409);
-      if(input.requireSortingEntry===true){for(const item of requestedInputs){const c=this.state.containers.find(x=>x.id===item.containerId);if(c&&!c.locked&&c.zone==='SORTING')c.activeSessionId=null}}
       const sources=requestedInputs.map(item=>{const batch=this.assertBatchUsable(this.batch(item.batchId)),container=this.containerForOperation('SORT',{sessionId:session.id,containerId:item.containerId},[batch.id]);return{batch,container}}),parents=sources.map(x=>x.batch),containers=sources.map(x=>x.container),parentIds=new Set(parents.map(x=>x.id));
       if(input.requireSortingEntry===true&&sources.some(x=>x.container.zone!=='SORTING'||x.batch.zone!=='SORTING'))throw new DomainError('SORT_ENTRY_REQUIRED','Input basket must enter sorting before sorting exit',409);
       if(new Set(parents.map(x=>x.product)).size!==1)throw new DomainError('SORT_INPUT_PRODUCT_MISMATCH','All sorting inputs must contain the same product',409);

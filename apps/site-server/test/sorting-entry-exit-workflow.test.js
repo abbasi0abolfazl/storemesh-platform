@@ -214,7 +214,7 @@ test('real PostgreSQL reload preserves sorting entry, SORTING_OUTPUT measurement
   }
 });
 
-test('moveDeliveryContainers releases receiving activeSessionId and enterSorting/sortBatch succeed across distinct active sessions without session lock', () => {
+test('moveDeliveryContainers releases receiving lock while enterSorting and sortBatch enforce active session concurrency lock', () => {
   const app = new StoreMesh({ site: 'IRAN', seedDemoReferences: true });
   app.registerDevice({ code: 'REC-DEVICE', type: 'TERMINAL', assignedStation: 'RECEIVING' }, key());
   app.registerDevice({ code: 'SORT-DEVICE', type: 'TERMINAL', assignedStation: 'SORTING' }, key());
@@ -227,14 +227,24 @@ test('moveDeliveryContainers releases receiving activeSessionId and enterSorting
   app.completeDelivery(delivery.id, { sessionId: receivingSession.id }, key());
   app.moveDeliveryContainers(delivery.id, { sessionId: receivingSession.id, zone: 'COLD_ROOM_DIRTY' }, key());
 
+  // 1. Completed delivery handoff releases receiving lock even while receiving session remains ACTIVE.
   assert.equal(receivingSession.status, 'ACTIVE');
   assert.equal(c1.activeSessionId, null);
   assert.equal(c2.activeSessionId, null);
 
-  // Simulate legacy container that still carries a stale receiving activeSessionId.
+  // 2. enterSorting rejects a basket held by another ACTIVE session.
   c2.activeSessionId = receivingSession.id;
-
   const sortingEntrySession = app.openSession('sorter-entry', 'SORT-DEVICE', 'SORTING', 'SORTING_OPERATOR');
+  assert.throws(
+    () => app.enterSorting({
+      sessionId: sortingEntrySession.id,
+      items: [{ containerId: c1.id, batchId: b1.id }, { containerId: c2.id, batchId: b2.id }],
+    }, key()),
+    (err) => err.code === 'CONTAINER_ASSIGNED_TO_ACTIVE_SESSION' && err.status === 409,
+  );
+  c2.activeSessionId = null;
+
+  // Successful enterSorting assigns ownership to the active sorting session.
   const entered = app.enterSorting({
     sessionId: sortingEntrySession.id,
     items: [{ containerId: c1.id, batchId: b1.id }, { containerId: c2.id, batchId: b2.id }],
@@ -242,32 +252,71 @@ test('moveDeliveryContainers releases receiving activeSessionId and enterSorting
   assert.equal(entered.enteredCount, 2);
   assert.equal(c1.zone, 'SORTING');
   assert.equal(c2.zone, 'SORTING');
-  assert.equal(c1.activeSessionId, null);
-  assert.equal(c2.activeSessionId, null);
+  assert.equal(c1.activeSessionId, sortingEntrySession.id);
+  assert.equal(c2.activeSessionId, sortingEntrySession.id);
 
-  // Simulate stale session lock on an already-entered sorting basket before sorting exit.
-  c1.activeSessionId = sortingEntrySession.id;
-
-  const sortingExitSession = app.openSession('sorter-exit', 'SORT-DEVICE', 'SORTING', 'SORTING_OPERATOR');
+  // 3. A second concurrent ACTIVE session cannot sort locked baskets while sortingEntrySession is ACTIVE.
+  const concurrentSession = app.openSession('sorter-other', 'SORT-DEVICE', 'SORTING', 'SORTING_OPERATOR');
   const outContainer = app.createContainer({ capacityKg: 30, tareWeightKg: 1.2 }, key());
-  app.moveContainer(outContainer.id, 'SORTING', sortingExitSession.id, key());
-  const sorted = app.sortBatch({
-    sessionId: sortingExitSession.id,
+  app.moveContainer(outContainer.id, 'SORTING', sortingEntrySession.id, key());
+  assert.throws(
+    () => app.sortBatch({
+      sessionId: concurrentSession.id,
+      requireSortingEntry: true,
+      inputs: [{ batchId: b1.id, containerId: c1.id }, { batchId: b2.id, containerId: c2.id }],
+      outputs: [{
+        grade: 'A',
+        size: 'L',
+        weightKg: 18,
+        containerId: outContainer.id,
+        destination: 'FRESH_EXPORT',
+        parentContributions: [
+          { batchId: b1.id, inputWeightKg: 10 },
+          { batchId: b2.id, inputWeightKg: 8 },
+        ],
+      }],
+      lossReason: 'OTHER',
+    }, key()),
+    (err) => err.code === 'CONTAINER_ASSIGNED_TO_ACTIVE_SESSION' && err.status === 409,
+  );
+
+  // 4. Same ACTIVE session can sort c1 directly.
+  const out1 = app.createContainer({ capacityKg: 30, tareWeightKg: 1.2 }, key());
+  app.moveContainer(out1.id, 'SORTING', sortingEntrySession.id, key());
+  const sortedSame = app.sortBatch({
+    sessionId: sortingEntrySession.id,
     requireSortingEntry: true,
-    inputs: [{ batchId: b1.id, containerId: c1.id }, { batchId: b2.id, containerId: c2.id }],
+    inputs: [{ batchId: b1.id, containerId: c1.id }],
     outputs: [{
       grade: 'A',
       size: 'L',
-      weightKg: 18,
-      containerId: outContainer.id,
+      weightKg: 9,
+      containerId: out1.id,
       destination: 'FRESH_EXPORT',
-      parentContributions: [
-        { batchId: b1.id, inputWeightKg: 10 },
-        { batchId: b2.id, inputWeightKg: 8 },
-      ],
     }],
     lossReason: 'OTHER',
   }, key());
-  assert.equal(sorted.children.length, 1);
-  assert.equal(sorted.lossKg, 2);
+  assert.equal(sortedSame.children.length, 1);
+  assert.equal(sortedSame.lossKg, 1);
+
+  // 5. After completing sortingEntrySession, another ACTIVE session can sort c2 cleanly.
+  app.updateSession(sortingEntrySession.id, 'COMPLETE');
+  assert.equal(c2.activeSessionId, null);
+  const out2 = app.createContainer({ capacityKg: 30, tareWeightKg: 1.2 }, key());
+  app.moveContainer(out2.id, 'SORTING', concurrentSession.id, key());
+  const sortedAfterClose = app.sortBatch({
+    sessionId: concurrentSession.id,
+    requireSortingEntry: true,
+    inputs: [{ batchId: b2.id, containerId: c2.id }],
+    outputs: [{
+      grade: 'A',
+      size: 'L',
+      weightKg: 9,
+      containerId: out2.id,
+      destination: 'FRESH_EXPORT',
+    }],
+    lossReason: 'OTHER',
+  }, key());
+  assert.equal(sortedAfterClose.children.length, 1);
+  assert.equal(sortedAfterClose.lossKg, 1);
 });

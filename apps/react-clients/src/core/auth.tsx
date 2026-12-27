@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { apiRequest, createSiteApi, decodeJwtClaims, resolveApiBase, type JwtClaims, type SiteApiClient } from './api';
+import { apiRequest, createSiteApi, decodeJwtClaims, newIdempotencyKey, resolveApiBase, type JwtClaims, type SiteApiClient } from './api';
 
 const DEFAULT_TOKEN_KEY = 'storemesh_terminal_token';
 const DEVICE_KEY = 'storemesh_device_id';
@@ -106,6 +106,7 @@ export function AuthProvider({
 
   const logout = useCallback(() => {
     const oldToken = tokenRef.current;
+    const activeSessionId = sessionIdRef.current;
     const jti = decodeJwtClaims(oldToken).jti;
     persistToken('');
     setSessionId('');
@@ -115,8 +116,24 @@ export function AuthProvider({
     lastVerifiedAtRef.current = 0;
     pendingSessionRef.current = null;
     setSelectedRole(null);
-    if (oldToken && jti) {
-      void apiRequest(resolveApiBase(), `/api/auth/sessions/${encodeURIComponent(jti)}/revoke`, oldToken, { method: 'POST', body: {} }).catch(() => {});
+    if (oldToken) {
+      const apiBase = resolveApiBase();
+      void (async () => {
+        if (activeSessionId) {
+          try {
+            await apiRequest(apiBase, `/api/sessions/${encodeURIComponent(activeSessionId)}/complete`, oldToken, { method: 'POST', body: {}, idempotencyKey: newIdempotencyKey() });
+          } catch {
+            // ignore session completion errors during logout
+          }
+        }
+        if (jti) {
+          try {
+            await apiRequest(apiBase, `/api/auth/sessions/${encodeURIComponent(jti)}/revoke`, oldToken, { method: 'POST', body: {} });
+          } catch {
+            // ignore revoke errors during logout
+          }
+        }
+      })();
     }
   }, [persistToken]);
 
@@ -215,6 +232,22 @@ export function AuthProvider({
         devices.find((d: any) => d.status === 'ACTIVE');
       const resolvedDeviceId = activeTerminal?.code || targetDeviceCode || 'BROWSER-DEVICE';
       const resolvedStation = activeTerminal?.assignedStation || desiredStation || resolvedDeviceId;
+
+      const staleSameDeviceSessions = sessions.filter(
+        (s: any) =>
+          s.operatorId === operatorId &&
+          s.deviceId === resolvedDeviceId &&
+          s.status === 'ACTIVE' &&
+          (s.station !== resolvedStation || (desiredRole && s.selectedRole !== desiredRole)),
+      );
+      for (const stale of staleSameDeviceSessions) {
+        try {
+          await api.completeSession(stale.id);
+        } catch {
+          // ignore if session already transitioned concurrently
+        }
+        assertSameUser();
+      }
 
       if (sessionIdRef.current && roleOverride === undefined && stationOverride === undefined) {
         const current = sessions.find((s: any) => s.id === sessionIdRef.current);
