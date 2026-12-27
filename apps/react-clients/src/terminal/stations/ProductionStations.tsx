@@ -122,6 +122,7 @@ export function SortingEntryStation() {
         }
       }
       setStagedIds([]);
+      setNotice({ tone: 'success', text: 'ورود به سورتینگ با موفقیت ثبت شد.' });
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -131,9 +132,9 @@ export function SortingEntryStation() {
   };
 
   return (
-    <div className="mx-auto max-w-[1180px] space-y-4 p-4" dir="rtl">
+    <div className="mx-auto max-w-[1180px] space-y-2.5 p-2.5 sm:space-y-4 sm:p-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
-      <Card className="p-5">
+      <Card className="p-3.5 sm:p-5">
         <h3 className="text-[18px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی سورتینگ</h3>
         <NoticeBanner inline>
           سبدهای سردخانه یا دریافت را اسکن کنید. در صورت نیاز با کلیک روی وضعیت وزن هر سبد، وزن جدید باسکول ({faKg(weightKg)} kg) را ثبت کنید.
@@ -352,7 +353,7 @@ export function SortingExitStation() {
         <div className="terminal-sorting-balance my-3 grid grid-cols-3 gap-2 rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-2.5 text-[14px]">
           <span>ورودی: <b className="font-mono tabular-nums" dir="ltr">{inputWeightKg.toFixed(3)} kg</b></span>
           <span>خروجی ثبت‌شده: <b className="font-mono tabular-nums text-[#176b50]" dir="ltr">{outputTotalKg.toFixed(3)} kg</b></span>
-          <span>افت: <b className="font-mono tabular-nums text-[#bc6c16]" dir="ltr">{lossKg.toFixed(3)} kg</b></span>
+          <span>افت: <b className="font-mono tabular-nums text-[#8a4b08]" dir="ltr">{lossKg.toFixed(3)} kg</b></span>
         </div>
 
         {loading && !inventory.length ? (
@@ -486,6 +487,7 @@ export function SortingExitStation() {
               <button
                 key={key}
                 type="button"
+                aria-label={key === '⌫' ? 'پاک کردن' : key}
                 onClick={() =>
                   setWeightNumpad((prev) => {
                     if (!prev) return prev;

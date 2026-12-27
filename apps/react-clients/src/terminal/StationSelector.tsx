@@ -51,7 +51,7 @@ export function StationSelector({
                 onClick={onRecent}
                 className="terminal-station-card group flex min-h-[122px] flex-col items-center justify-center rounded-2xl border border-[#d5e2dc] bg-white p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#176b50] hover:shadow-lg"
               >
-                <span className="mb-3 grid h-[52px] w-12 place-items-center rounded-xl bg-[#e4f3ed] text-[26px] text-[#176b50]">
+                <span aria-hidden="true" className="mb-3 grid h-[52px] w-12 place-items-center rounded-xl bg-[#e4f3ed] text-[26px] text-[#176b50]">
                   ↟
                 </span>
                 <b className="text-[17px] leading-6 text-[#17342d] group-hover:text-[#176b50]">تحویل‌های اخیر</b>

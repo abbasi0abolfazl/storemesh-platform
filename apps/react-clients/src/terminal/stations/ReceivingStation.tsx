@@ -7,7 +7,7 @@ import { useScannerField } from '../../core/scanner';
 import { readSingleUseTypes } from '../../core/singleUseTypes';
 import { QrCodeImage, SingleUseQrPrintPortal } from '../../shared/QrCode';
 import { ScannerInput } from '../../shared/ScannerInput';
-import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, PagedModal, StatusBadge } from '../../shared/UIPrimitives';
+import { ActionButton, Card, ConfirmModal, EmptyState, ModalDialog, NoticeBanner, PagedModal, StatusBadge } from '../../shared/UIPrimitives';
 
 interface ExpectedRow {
   id: number;
@@ -92,6 +92,7 @@ export function ReceivingStation({
   const [exceptionError, setExceptionError] = useState('');
   const [exceptionReturnToList, setExceptionReturnToList] = useState(false);
   const [viewingDeliveryStep, setViewingDeliveryStep] = useState(false);
+  const [pendingCancelBasketId, setPendingCancelBasketId] = useState<string | null>(null);
 
   // Touch-friendly terminal basket paged modal & single-use container creation
   const [showBasketList, setShowBasketList] = useState(false);
@@ -1035,7 +1036,7 @@ export function ReceivingStation({
                 دریافت و انتقال کامل شد
               </h2>
               {!terminalMode && (
-                <p className="mt-1 text-[14px] text-[#718079]">
+                <p className="mt-1 text-[14px] text-[#4e6059]">
                   محموله {completedDelivery.code} به مقصد «{zones.find((z) => z.code === (completedDelivery.coldStorageZone || coldDestination))?.name || completedDelivery.coldStorageZone || coldDestination}» تحویل و در سیستم ثبت شد.
                 </p>
               )}
@@ -1056,7 +1057,7 @@ export function ReceivingStation({
                 ['مجموع خالص (kg)', faKg(deliveryBaskets.reduce((sum, b) => sum + Number(b.weightKg || 0), 0))],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-xl bg-[#f1f6f3] px-3 py-2.5 text-center">
-                  <span className="text-[#718079]">{label}: </span>
+                  <span className="text-[#4e6059]">{label}: </span>
                   <b className="text-[#18302a]">{value}</b>
                 </div>
               ))}
@@ -1065,15 +1066,15 @@ export function ReceivingStation({
             <>
           <div className={`grid grid-cols-3 gap-2 ${terminalMode ? 'my-3' : 'my-5'}`}>
             <div className="rounded-xl bg-[#f1f6f3] p-2.5 text-center">
-              <small className="block text-[12px] text-[#718079]">تعداد ظروف</small>
+              <small className="block text-[12px] text-[#4e6059]">تعداد ظروف</small>
               <b className="text-[15px] text-[#18302a]">{faKg(deliveryBaskets.length)}</b>
             </div>
             <div className="rounded-xl bg-[#f1f6f3] p-2.5 text-center">
-              <small className="block text-[12px] text-[#718079]">روش انتقال</small>
+              <small className="block text-[12px] text-[#4e6059]">روش انتقال</small>
               <b className="text-[15px] text-[#18302a]">کل بچ یکجا</b>
             </div>
             <div className="rounded-xl bg-[#f1f6f3] p-2.5 text-center">
-              <small className="block text-[12px] text-[#718079]">موقعیت فعلی</small>
+              <small className="block text-[12px] text-[#4e6059]">موقعیت فعلی</small>
               <b className="text-[15px] text-[#176b50]">
                 {zones.find((z) => z.code === (completedDelivery.coldStorageZone || coldDestination))?.name || completedDelivery.coldStorageZone || coldDestination}
               </b>
@@ -1081,10 +1082,10 @@ export function ReceivingStation({
           </div>
 
           <div className="mb-4 grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-xl border border-[#e2eae6] bg-white p-3 text-right text-[14px]">
-            <div><small className="text-[#718079]">تأمین‌کننده: </small><b>{completedDelivery.supplierName || completedDelivery.supplierCode}</b></div>
-            <div><small className="text-[#718079]">کد تحویل: </small><b className="font-mono">{completedDelivery.code}</b></div>
-            <div><small className="text-[#718079]">دریافت نهایی: </small><b className="font-mono text-[#176b50]">{faKg(completedDelivery.receivedTotalKg)} kg</b></div>
-            <div><small className="text-[#718079]">زمان ثبت: </small><b>{dtTehran(completedDelivery.completedAt || completedDelivery.startedAt)}</b></div>
+            <div><small className="text-[#4e6059]">تأمین‌کننده: </small><b>{completedDelivery.supplierName || completedDelivery.supplierCode}</b></div>
+            <div><small className="text-[#4e6059]">کد تحویل: </small><b className="font-mono">{completedDelivery.code}</b></div>
+            <div><small className="text-[#4e6059]">دریافت نهایی: </small><b className="font-mono text-[#176b50]">{faKg(completedDelivery.receivedTotalKg)} kg</b></div>
+            <div><small className="text-[#4e6059]">زمان ثبت: </small><b>{dtTehran(completedDelivery.completedAt || completedDelivery.startedAt)}</b></div>
           </div>
 
             </>
@@ -1092,12 +1093,12 @@ export function ReceivingStation({
 
           {deliveryBaskets.length > 0 && (
             <div className="mb-4 flex flex-wrap items-center gap-1.5 text-right">
-              <span className="py-1 text-[13px] font-bold text-[#718079]">سبدها:</span>
+              <span className="py-1 text-[13px] font-bold text-[#4e6059]">سبدها:</span>
               {deliveryBaskets.map((b) => {
                 const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || b.code;
                 return (
-                  <span key={b.id} className={`rounded-full px-2.5 py-1 text-[12px] ${b.exceptionalOverrides?.length ? 'bg-[#fff3d6] text-[#8a5d0c]' : 'bg-[#eef5f1]'}`}>
-                    <b className="font-mono">{containerCode}{b.exceptionalOverrides?.length ? ' 🔸' : ''}</b> · {faKg(b.weightKg)} kg
+                  <span key={b.id} className={`rounded-full px-2.5 py-1 text-[12px] ${b.exceptionalOverrides?.length ? 'bg-[#fff3d6] text-[#8a4b08]' : 'bg-[#eef5f1]'}`}>
+                    <b className="font-mono">{containerCode}{b.exceptionalOverrides?.length ? <span aria-hidden="true"> 🔸</span> : null}</b> · {faKg(b.weightKg)} kg
                     {b.exceptionalOverrides?.length ? ` · استثنا: ${zones.find((zone) => zone.code === b.exceptionalOverrides.at(-1)?.after?.zone)?.name || b.exceptionalOverrides.at(-1)?.after?.zone || 'مقصد ثبت‌شده'}` : ''}
                   </span>
                 );
@@ -1133,7 +1134,7 @@ export function ReceivingStation({
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="text-[18px] font-extrabold text-[#18302a]">۴. محل فیزیکی و تحویل محموله</h3>
-              <p className="mt-0.5 text-[13px] text-[#718079]">
+              <p className="mt-0.5 text-[13px] text-[#4e6059]">
                 {(completedDelivery || activeDelivery)?.code} · {(completedDelivery || activeDelivery)?.supplierName || (completedDelivery || activeDelivery)?.supplierCode}
               </p>
             </div>
@@ -1161,7 +1162,7 @@ export function ReceivingStation({
               className={`rounded-xl border-2 p-3.5 text-right ${moveMode === 'batch' ? 'border-[#176b50] bg-[#eaf6f0]' : 'border-[#d8e4df] bg-white'}`}
             >
               <b className="block text-[14px] text-[#18302a]">انتقال کل بچ یکجا</b>
-              <small className="text-[12px] text-[#5c726b]">ثبت قطعی در سردخانه مقصد</small>
+              <small className="text-[12px] text-[#4e6059]">ثبت قطعی در سردخانه مقصد</small>
             </button>
             <button
               type="button"
@@ -1182,7 +1183,7 @@ export function ReceivingStation({
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
             <label
               className={`flex h-12 cursor-pointer items-center gap-2 rounded-lg border-2 px-4 text-[14px] ${
-                coldRoomOn ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-[#f8fbfa] text-[#5c726b]'
+                coldRoomOn ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-[#f8fbfa] text-[#4e6059]'
               }`}
             >
               <input
@@ -1191,7 +1192,7 @@ export function ReceivingStation({
                 onChange={(e) => setColdRoomOn(e.target.checked)}
                 className="h-5 w-5 accent-[#176b50]"
               />
-              <b>سردخانه روشن است <span className="text-[#d92d20]">*</span></b>
+              <b>سردخانه روشن است <span className="text-[#b42318]">*</span></b>
             </label>
             <div className="flex gap-2">
               <button
@@ -1221,10 +1222,10 @@ export function ReceivingStation({
                 return (
                   <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] px-3 py-2 text-[13px]">
                     <div>
-                      <b className="font-mono text-[#17342d]">{b.rootBatchCode || b.code}{b.exceptionalOverrides?.length ? <span aria-label="استثنا" title="استثنا" className="mr-1">🔸</span> : null}</b>
-                      <span className="mx-2 text-[#718079]">ظرف: {containerCode}</span>
+                      <b className="font-mono text-[#17342d]">{b.rootBatchCode || b.code}{b.exceptionalOverrides?.length ? <span aria-hidden="true" title="استثنا" className="mr-1">🔸</span> : null}</b>
+                      <span className="mx-2 text-[#4e6059]">ظرف: {containerCode}</span>
                       <StatusBadge text={statusLabel(b.status)} tone={b.status === 'CANCELLED' ? 'bad' : 'good'} />
-                      {b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[11px] font-bold text-[#8a5d0c]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}
+                      {b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}
                     </div>
                     <div className="flex items-center gap-2">
                       <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
@@ -1264,13 +1265,13 @@ export function ReceivingStation({
           <Card className={`terminal-receiving-setup-card ${terminalMode ? 'p-3' : 'p-5'}`}>
             <h2 className="font-extrabold text-[#18302a]" style={{ fontSize: 20 }}>مشخصات محموله</h2>
             {!terminalMode && (
-              <p className="mt-1 text-[14px] text-[#718079]">
+              <p className="mt-1 text-[14px] text-[#4e6059]">
                 ارسال ثبت‌شده از ارسال‌کننده را انتخاب کنید؛ سپس ظروف را یکی‌یکی اسکن و توزین کنید.
               </p>
             )}
 
             {senderDeclarations.length === 0 && !activeDelivery && (
-              <p className={`${terminalMode ? 'mt-2' : 'mt-4'} text-[13px] text-[#718079]`}>
+              <p className={`${terminalMode ? 'mt-2' : 'mt-4'} text-[13px] text-[#4e6059]`}>
                 ارسال ثبت‌شده‌ای در انتظار نیست؛ ابتدا ارسال‌کننده باید بار را در بخش ارسال ثبت کند.
               </p>
             )}
@@ -1280,7 +1281,7 @@ export function ReceivingStation({
                   <b className="text-[13px] font-extrabold text-[#17342d]">
                     ارسال‌های ثبت‌شده ({senderDeclarations.length.toLocaleString('fa-IR')})
                   </b>
-                  <span className="text-[11px] font-bold text-[#176b50]">یک محموله را انتخاب کنید</span>
+                  <span className="text-[12px] font-bold text-[#176b50]">یک محموله را انتخاب کنید</span>
                 </div>
                 <div className={`mt-1.5 grid gap-2 ${terminalMode ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
                   {senderDeclarations.slice(0, 6).map((d) => {
@@ -1374,9 +1375,9 @@ export function ReceivingStation({
                   <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-2.5 text-[14px]">
                     <div>
                       <b className="font-mono text-[#17342d]">{d.code}</b>
-                      <span className="mx-2 text-[#5c726b]">{d.supplierName || d.supplierCode}</span>
+                      <span className="mx-2 text-[#4e6059]">{d.supplierName || d.supplierCode}</span>
                       <span className="font-mono text-[#176b50]">{faKg(d.receivedTotalKg)} kg</span>
-                      {d.coldStorageMovedAt && <span className="mr-2 text-[13px] text-[#148057]">✓ سردخانه</span>}
+                      {d.coldStorageMovedAt && <span className="mr-2 text-[13px] text-[#0e6242]">✓ سردخانه</span>}
                     </div>
                     <button
                       type="button"
@@ -1650,14 +1651,14 @@ export function ReceivingStation({
                     <div key={b.id} className="rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <b className="font-mono text-[15px] text-[#17342d]">{b.rootBatchCode || b.code}{b.exceptionalOverrides?.length ? <span aria-label="استثنا" title="استثنا" className="mr-1">🔸</span> : null}</b>
-                          <span className="mx-2 text-[13px] text-[#718079]">ظرف: {containerCode}</span>
+                          <b className="font-mono text-[15px] text-[#17342d]">{b.rootBatchCode || b.code}{b.exceptionalOverrides?.length ? <span aria-hidden="true" title="استثنا" className="mr-1">🔸</span> : null}</b>
+                          <span className="mx-2 text-[13px] text-[#4e6059]">ظرف: {containerCode}</span>
                           <StatusBadge text={statusLabel(b.status)} tone={b.status === 'CANCELLED' ? 'bad' : 'good'} />
-                          {b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[11px] font-bold text-[#8a5d0c]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}
+                          {b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}
                         </div>
                         <b className="font-mono text-[16px] text-[#176b50]">{faKg(b.weightKg)} kg</b>
                       </div>
-                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#5c726b]">
+                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#4e6059]">
                         <span>{b.product} · گرید {b.grade} · {b.size} · {dtTehran(b.createdAt)}</span>
                         <div className="flex flex-wrap gap-1.5">
                           <button
@@ -1696,8 +1697,8 @@ export function ReceivingStation({
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleCancelBasket(b.id)}
-                            className="rounded border border-[#efc4c4] bg-white px-2 py-1 text-[13px] font-bold text-[#b84242]"
+                            onClick={() => setPendingCancelBasketId(b.id)}
+                            className="rounded border border-[#efc4c4] bg-white px-2 py-1 text-[13px] font-bold text-[#a62b2b]"
                           >
                             لغو
                           </button>
@@ -1837,7 +1838,7 @@ export function ReceivingStation({
                 <div className="text-[12px] text-[#425b52] break-words">
                   {productLabel} · {gradeLabel} · {sizeLabel}
                   {b.exceptionalOverrides?.length ? (
-                    <span className="mr-1 inline-block rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[11px] font-bold text-[#8a5d0c]">
+                    <span className="mr-1 inline-block rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">
                       استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || 'مقصد ثبت‌شده'}
                     </span>
                   ) : null}
@@ -1888,7 +1889,7 @@ export function ReceivingStation({
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleCancelBasket(b.id)}
+                    onClick={() => setPendingCancelBasketId(b.id)}
                     className="min-h-[40px] rounded-lg border border-[#efc4c4] bg-white px-3 py-1 text-[12px] font-bold text-[#a62b2b]"
                   >
                     لغو
@@ -1900,8 +1901,8 @@ export function ReceivingStation({
                 style={{ gridTemplateColumns: '.35fr 1.1fr 1.2fr .8fr 1.55fr' }}
               >
                 <span className="tabular-nums">{basketPage * 4 + idx + 1}</span>
-                <b className="font-mono break-all" dir="ltr">{containerCode}{b.exceptionalOverrides?.length ? <span aria-label="استثنا" title="استثنا" className="mr-1 inline-block h-2 w-2 rounded-full bg-[#e09316]" /> : null}</b>
-                <span className="break-words">{productLabel} · {gradeLabel} · {sizeLabel}{b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 inline-block rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[11px] font-bold text-[#8a5d0c]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}</span>
+                <b className="font-mono break-all" dir="ltr">{containerCode}{b.exceptionalOverrides?.length ? <span aria-label="استثنا" title="استثنا" className="mr-1 inline-block h-2 w-2 rounded-full bg-[#b45309]" /> : null}</b>
+                <span className="break-words">{productLabel} · {gradeLabel} · {sizeLabel}{b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 inline-block rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}</span>
                 <b className="font-mono tabular-nums text-[#176b50]" dir="ltr">{faKg(b.weightKg)} kg</b>
                 <div className="flex flex-wrap gap-1">
                   {!completedDelivery && (
@@ -1949,7 +1950,7 @@ export function ReceivingStation({
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleCancelBasket(b.id)}
+                    onClick={() => setPendingCancelBasketId(b.id)}
                     className="min-h-[34px] rounded border border-[#efc4c4] bg-white px-2.5 py-1 text-[12px] font-bold text-[#a62b2b]"
                   >
                     لغو
@@ -2066,6 +2067,21 @@ export function ReceivingStation({
           </div>
         )}
       </ModalDialog>
+
+      <ConfirmModal
+        open={Boolean(pendingCancelBasketId)}
+        title="تأیید لغو سبد"
+        message="آیا مطمئن هستید که این سبد لغو و از فهرست تحویل حذف شود؟"
+        confirmLabel="لغو سبد"
+        busy={busy}
+        onCancel={() => setPendingCancelBasketId(null)}
+        onConfirm={async () => {
+          if (!pendingCancelBasketId) return;
+          const id = pendingCancelBasketId;
+          setPendingCancelBasketId(null);
+          await handleCancelBasket(id);
+        }}
+      />
 
       {createdSingleUse?.code && (
         <SingleUseQrPrintPortal

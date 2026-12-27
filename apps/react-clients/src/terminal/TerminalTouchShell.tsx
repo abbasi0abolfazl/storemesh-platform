@@ -6,11 +6,16 @@ let lastCycleAt = 0;
 function openTouchSelectPicker(select: HTMLSelectElement, options: HTMLOptionElement[]) {
   const existing = document.querySelector('[data-terminal-select-picker="1"]');
   if (existing) existing.remove();
+  const prevActive = document.activeElement as HTMLElement | null;
+  const appRoot = document.getElementById('root');
+  const wasInert = appRoot ? appRoot.inert : false;
+  if (appRoot) appRoot.inert = true;
   const host = select.closest('.raspberry-terminal') || document.body;
   const backdrop = document.createElement('div');
   backdrop.setAttribute('data-terminal-select-picker', '1');
   backdrop.setAttribute('role', 'dialog');
   backdrop.setAttribute('aria-modal', 'true');
+  backdrop.setAttribute('aria-label', select.getAttribute('aria-label') || 'انتخاب گزینه');
   backdrop.dir = 'rtl';
   backdrop.style.cssText = 'position:fixed;inset:0;z-index:220;display:flex;align-items:center;justify-content:center;background:rgba(15,56,47,0.52);padding:12px;';
   const card = document.createElement('div');
@@ -26,10 +31,28 @@ function openTouchSelectPicker(select: HTMLSelectElement, options: HTMLOptionEle
   closeBtn.style.cssText = 'min-height:36px;padding:4px 12px;border-radius:8px;border:1px solid #cbd9d3;background:#fff;color:#17342d;font-size:13px;font-weight:700;cursor:pointer;';
   const cleanup = () => {
     window.removeEventListener('keydown', onKey);
+    if (appRoot) appRoot.inert = wasInert;
     backdrop.remove();
+    prevActive?.focus?.();
   };
   const onKey = (ev: KeyboardEvent) => {
-    if (ev.key === 'Escape') cleanup();
+    if (ev.key === 'Escape') {
+      cleanup();
+      return;
+    }
+    if (ev.key === 'Tab') {
+      const focusables = Array.from(card.querySelectorAll<HTMLElement>('button:not(:disabled)'));
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (ev.shiftKey && (document.activeElement === first || !card.contains(document.activeElement))) {
+        ev.preventDefault();
+        last.focus();
+      } else if (!ev.shiftKey && (document.activeElement === last || !card.contains(document.activeElement))) {
+        ev.preventDefault();
+        first.focus();
+      }
+    }
   };
   closeBtn.onclick = cleanup;
   backdrop.onclick = (ev) => {
@@ -45,7 +68,7 @@ function openTouchSelectPicker(select: HTMLSelectElement, options: HTMLOptionEle
     const selected = opt.value === select.value;
     btn.type = 'button';
     btn.textContent = selected ? `✓ ${opt.textContent || opt.value}` : (opt.textContent || opt.value);
-    btn.style.cssText = `min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid ${selected ? '#176b50' : '#d5e2dc'};background:${selected ? '#176b50' : '#fff'};color:${selected ? '#fff' : '#17342d'};font-size:13px;font-weight:700;text-align:right;cursor:pointer;`;
+    btn.style.cssText = `min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid ${selected ? '#176b50' : '#d5e2dc'};background:${selected ? '#176b50' : '#fff'};color:${selected ? '#fff' : '#17342d'};font-size:13px;font-weight:700;text-align:right;overflow-wrap:anywhere;cursor:pointer;`;
     btn.onclick = () => {
       setter?.call(select, opt.value);
       select.dispatchEvent(new Event('input', { bubbles: true }));
@@ -124,9 +147,9 @@ export function RaspberryTerminalStyles() {
       .raspberry-terminal button { min-height: var(--term-control-h); }
       .raspberry-terminal input:not([type="checkbox"]):not([type="radio"]), .raspberry-terminal select { min-height: var(--term-control-h); font-size: var(--term-font) !important; }
       .raspberry-terminal select:not([multiple]) { appearance:none; cursor:pointer; padding-inline-start:12px !important; padding-inline-end:28px !important; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23176b50' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat:no-repeat !important; background-position:left 10px center !important; user-select:none; }
-      .raspberry-terminal .terminal-shared-scale select:not([multiple]) { min-width:98px; white-space:nowrap; padding-inline-start:8px !important; padding-inline-end:22px !important; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239fc4b6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-position:left 6px center !important; }
+      .raspberry-terminal .terminal-shared-scale select:not([multiple]) { min-width:102px; white-space:nowrap; padding-left:24px !important; padding-right:8px !important; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239fc4b6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-position:left 6px center !important; }
       .raspberry-terminal .proto-paged-list button, .raspberry-terminal .proto-modal-close { min-height:0 !important; }
-      .raspberry-terminal .proto-paged-list button { height:30px; padding-top:0; padding-bottom:0; }
+      .raspberry-terminal .proto-paged-list button { height:36px; padding-top:0; padding-bottom:0; }
 
       .raspberry-terminal-header { min-height: var(--term-header-h) !important; height: var(--term-header-h) !important; padding-inline: var(--term-pad-x) !important; gap: clamp(4px, 1vw, 14px) !important; }
       .raspberry-terminal-header > div:first-child { gap: clamp(6px, 1vw, 14px) !important; }
@@ -172,8 +195,12 @@ export function RaspberryTerminalStyles() {
         .terminal-login-scan-box .text-\[48px\] { font-size:34px; }
         .terminal-login-scan-box p.mt-3 { margin-top:6px; }
         .terminal-receiving-scan-card, .terminal-receiving-capture-actions { padding:10px !important; }
-        .terminal-receiving-dimensions { margin-top:10px !important; padding:12px 4% 4px !important; }
+        .terminal-receiving-dimensions { margin-top:8px !important; padding:10px 3% 4px !important; column-gap:8px !important; }
         .raspberry-station-content .terminal-fit-canvas > div { padding: 6px 10px !important; }
+      }
+      @media (max-width:480px) {
+        .raspberry-terminal-header { height:auto !important; min-height:var(--term-header-h) !important; flex-wrap:wrap; padding-block:6px !important; }
+        .raspberry-terminal-header > div:last-child { flex-wrap:wrap; max-width:100%; }
       }
       @media (max-width:860px) {
         .raspberry-terminal-header { padding-inline:8px !important; gap:6px !important; }
@@ -281,7 +308,8 @@ export function TerminalAutoFit({
           canvas.style.height = `${naturalH}px`;
           sizer.style.height = `${Math.ceil(naturalH * scale)}px`;
           sizer.style.overflow = 'hidden';
-          host.style.overflow = ratio < minScale ? 'auto' : 'hidden';
+          host.style.overflowX = 'hidden';
+          host.style.overflowY = ratio < minScale ? 'auto' : 'hidden';
         }
       });
     };

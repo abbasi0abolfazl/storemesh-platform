@@ -699,7 +699,7 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
             </Card>
           ))}
           {catalogs.products.length === 0 && (
-            <Card className="p-5 text-[14px] text-[#718079]">هنوز محصولی ثبت نشده است؛ اول محصول را از بالا اضافه کنید.</Card>
+            <Card className="p-5 text-[14px] text-[#4e6059]">هنوز محصولی ثبت نشده است؛ اول محصول را از بالا اضافه کنید.</Card>
           )}
         </div>
       ) : (
@@ -1088,11 +1088,11 @@ export function WebUsersScreen() {
             ) : (
               <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
                 <div>
-                  <span className="text-[13px] text-[#718079]">نام و نام خانوادگی</span>
+                  <span className="text-[13px] text-[#4e6059]">نام و نام خانوادگی</span>
                   <b className="mt-0.5 block text-[15px] text-[#18302a]">{editingUser.name || editingUser.username}</b>
                 </div>
                 <div>
-                  <span className="text-[13px] text-[#718079]">نام کاربری</span>
+                  <span className="text-[13px] text-[#4e6059]">نام کاربری</span>
                   <b className="mt-0.5 block font-mono text-[15px] text-[#18302a]" dir="ltr">{editingUser.username}</b>
                 </div>
               </div>
@@ -1125,7 +1125,7 @@ export function WebUsersScreen() {
                             setBusy(false);
                           }
                         }}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#a62b2b] hover:bg-[#fbe8e8]"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#a62b2b] hover:bg-[#fbe8e8] sm:h-9 sm:w-9"
                       >
                         <TrashIcon size={14} />
                       </button>
@@ -1215,6 +1215,7 @@ export function WebUsersScreen() {
                 <input
                   type="password"
                   minLength={8}
+                  aria-label="رمز عبور جدید کاربر"
                   value={resetPwd}
                   onChange={(e) => setResetPwd(e.target.value)}
                   placeholder="رمز عبور جدید (حداقل ۸ کاراکتر)"

@@ -286,6 +286,19 @@ export function StatusBadge({
   );
 }
 
+function getNoticeStackRoot(): HTMLElement {
+  const host = document.querySelector('.raspberry-terminal') || document.body;
+  let stack = host.querySelector(':scope > [data-sm-notice-stack="1"]') as HTMLElement | null;
+  if (!stack) {
+    stack = document.createElement('div');
+    stack.setAttribute('data-sm-notice-stack', '1');
+    stack.dir = 'rtl';
+    stack.className = 'pointer-events-none fixed inset-x-0 top-3 z-[200] flex flex-col items-center gap-2 px-3';
+    host.appendChild(stack);
+  }
+  return stack;
+}
+
 export function NoticeBanner({
   children,
   tone = 'info',
@@ -335,29 +348,27 @@ export function NoticeBanner({
       </div>
     );
   }
-  // Fixed overlay above every modal (z-120) so a warning raised while a
-  // window is open is seen on top of it, never hidden behind it.
+  // Fixed overlay stacked inside shared container above every modal (z-120)
+  // so multiple warnings raised together stack cleanly and never overlap.
   const noticeNode = (
-    <div className="pointer-events-none fixed inset-x-0 top-3 z-[200] flex justify-center px-3" dir="rtl">
-      <div
-        role={tone === 'error' || tone === 'warn' ? 'alert' : 'status'}
-        className={`pointer-events-auto flex w-full max-w-[560px] items-start gap-2 rounded-xl border px-3.5 py-2.5 text-[15px] font-bold leading-6 shadow-lg ${styles[tone]}`}
+    <div
+      role={tone === 'error' || tone === 'warn' ? 'alert' : 'status'}
+      className={`pointer-events-auto flex w-full max-w-[560px] items-start gap-2 rounded-xl border px-3.5 py-2.5 text-[15px] font-bold leading-6 shadow-lg ${styles[tone]}`}
+      dir="rtl"
+    >
+      <div className="min-w-0 flex-1">{children}</div>
+      <button
+        type="button"
+        aria-label="بستن اعلان"
+        onClick={() => setVisible(false)}
+        className="inline-flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-md text-[16px] font-bold leading-6 opacity-80 hover:bg-black/5 hover:opacity-100"
       >
-        <div className="min-w-0 flex-1">{children}</div>
-        <button
-          type="button"
-          aria-label="بستن اعلان"
-          onClick={() => setVisible(false)}
-          className="inline-flex min-h-[32px] min-w-[32px] shrink-0 items-center justify-center rounded-md text-[16px] font-bold leading-6 opacity-80 hover:bg-black/5 hover:opacity-100"
-        >
-          <CloseIcon size={15} />
-        </button>
-      </div>
+        <CloseIcon size={15} />
+      </button>
     </div>
   );
   if (typeof document !== 'undefined') {
-    const portalRoot = document.querySelector('.raspberry-terminal') || document.body;
-    return createPortal(noticeNode, portalRoot);
+    return createPortal(noticeNode, getNoticeStackRoot());
   }
   return noticeNode;
 }
@@ -395,15 +406,34 @@ export function ModalDialog({
     const appRoot = document.getElementById('root');
     const wasInert = appRoot ? appRoot.inert : false;
     if (appRoot) appRoot.inert = true;
+    const getFocusables = () =>
+      Array.from(
+        cardHostRef.current?.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        ) || [],
+      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const list = getFocusables();
+        if (!list.length) return;
+        const first = list[0];
+        const last = list[list.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !cardHostRef.current?.contains(document.activeElement))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !cardHostRef.current?.contains(document.activeElement))) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     requestAnimationFrame(() => {
-      const firstFocusable = cardHostRef.current?.querySelector<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      );
-      firstFocusable?.focus();
+      getFocusables()[0]?.focus();
     });
     return () => {
       window.removeEventListener('keydown', onKey);
@@ -420,38 +450,17 @@ export function ModalDialog({
     const cardEl = cardHost.firstElementChild as HTMLElement | null;
     if (!cardEl) return;
 
-    let frame = 0;
-    const fitModal = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        box.style.transform = 'none';
-        box.style.transformOrigin = 'center center';
-        cardEl.style.maxHeight = 'none';
-        cardEl.style.overflow = 'visible';
-
-        const availH = Math.max(120, window.innerHeight - 16);
-        const availW = Math.max(200, window.innerWidth - 16);
-        const naturalH = Math.max(box.scrollHeight, box.offsetHeight);
-        const naturalW = Math.max(box.scrollWidth, box.offsetWidth);
-        const ratio = Math.min(1, availH / Math.max(1, naturalH), availW / Math.max(1, naturalW));
-
-        box.style.transform = 'none';
-        cardEl.style.maxHeight = 'calc(100dvh - 16px)';
-        cardEl.style.overflow = 'auto';
-      });
+    const syncMaxHeight = () => {
+      cardEl.style.maxHeight = 'calc(100dvh - 16px)';
+      cardEl.style.overflow = 'auto';
     };
-
-    const resize = new ResizeObserver(fitModal);
-    const mutations = new MutationObserver(fitModal);
+    const resize = new ResizeObserver(syncMaxHeight);
     resize.observe(box);
-    mutations.observe(box, { subtree: true, childList: true, characterData: true });
-    window.addEventListener('resize', fitModal);
-    fitModal();
+    window.addEventListener('resize', syncMaxHeight);
+    syncMaxHeight();
     return () => {
-      cancelAnimationFrame(frame);
       resize.disconnect();
-      mutations.disconnect();
-      window.removeEventListener('resize', fitModal);
+      window.removeEventListener('resize', syncMaxHeight);
     };
   }, [open, maxWidthClass]);
 
@@ -468,19 +477,19 @@ export function ModalDialog({
     >
       <div ref={boxRef} className={`w-full ${maxWidthClass}`} onClick={(e) => e.stopPropagation()}>
         <div ref={cardHostRef}>
-          <Card className="proto-modal-card relative w-full overflow-auto p-4 sm:p-6">
+          <Card className="proto-modal-card relative max-h-[calc(100dvh-16px)] w-full overflow-auto p-4 sm:p-6">
             <div className="mb-3 flex items-start justify-between gap-3">
               <div>
                 {title && <h3 id={titleId} className="text-[20px] font-bold text-[#18302a]">{title}</h3>}
-                {subtitle && <p className="mt-0.5 text-[13px] text-[#4d5f58]">{subtitle}</p>}
+                {subtitle && <p className="mt-0.5 text-[13px] text-[#4e6059]">{subtitle}</p>}
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="بستن"
-                className="proto-modal-close grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#dce5e0] text-lg text-[#365148] hover:bg-[#f2f6f4]"
+                className="proto-modal-close grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#dce5e0] text-[#365148] hover:bg-[#f2f6f4]"
               >
-                ×
+                <CloseIcon size={16} />
               </button>
             </div>
             {children}
@@ -519,11 +528,11 @@ export function StatCard({
       }`}
       dir="rtl"
     >
-      <span className="text-[13px] text-[#718079]">{label}</span>
+      <span className="text-[13px] text-[#4e6059]">{label}</span>
       <span className="text-[24px] font-bold" style={{ color: tone || '#18302a' }}>
         {value}
       </span>
-      {sub && <span className="text-[12px] text-[#718079]">{sub}</span>}
+      {sub && <span className="text-[12px] text-[#4e6059]">{sub}</span>}
     </Tag>
   );
 }
@@ -542,7 +551,7 @@ export function TableHeader({
       dir="rtl"
     >
       {cols.map((c, idx) => (
-        <span key={`${c}-${idx}`} className="text-[13px] font-bold text-[#718079]">
+        <span key={`${c}-${idx}`} className="text-[13px] font-bold text-[#4e6059]">
           {c}
         </span>
       ))}

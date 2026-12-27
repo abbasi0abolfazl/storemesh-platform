@@ -113,7 +113,7 @@ export function WebReceivingScreen() {
                 >
                 <div>
                   <b className="block font-mono text-[#17342d]">{d.code}</b>
-                  <small className="text-[12px] text-[#718079]">{dtTehran(d.startedAt)}</small>
+                  <small className="text-[12px] text-[#4e6059]">{dtTehran(d.startedAt)}</small>
                 </div>
                 <b className="font-mono text-[#365c4f]">{d.batchCode || d.rootBatchCode || '—'}</b>
                 <span>{d.supplierName || d.supplierCode || '—'}</span>

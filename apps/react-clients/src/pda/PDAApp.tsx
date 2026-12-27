@@ -9,6 +9,7 @@ import { ScannerInput } from '../shared/ScannerInput';
 import {
   ActionButton,
   Card,
+  ConfirmModal,
   ConsumablesIcon,
   EmptyState,
   InventoryIcon,
@@ -137,6 +138,7 @@ function PDAContent() {
   const [loadingData, setLoadingData] = useState<boolean>(false);
   const [restrictedSections, setRestrictedSections] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
+  const [pendingQueueRemove, setPendingQueueRemove] = useState<QueuedMutation | null>(null);
 
   // Shared PDA state loaded from site-server
   const [containers, setContainers] = useState<any[]>([]);
@@ -414,11 +416,11 @@ function PDAContent() {
               <p className="truncate text-[13px] text-[#b7cec5] sm:text-[14px]">{pdaScreenHeader[screen].subtitle}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
-              <span className={`whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold ${online ? 'bg-[#176b50] text-[#c9f7e4]' : 'bg-[#6b2020] text-[#ffdada]'}`}>
+              <span className={`whitespace-nowrap rounded-full px-2 py-1 text-[12px] font-bold ${online ? 'bg-[#176b50] text-[#c9f7e4]' : 'bg-[#6b2020] text-[#ffdada]'}`}>
                 {online ? '● آنلاین' : '○ آفلاین'}
               </span>
-              <button type="button" onClick={() => { setPwdError(''); setShowPwdModal(true); }} className="min-h-[34px] rounded-lg bg-[#194f41] px-2.5 text-[12px] font-bold">رمز</button>
-              <button type="button" onClick={logout} className="min-h-[34px] rounded-lg bg-[#6b2020] px-2.5 text-[12px] font-bold">خروج</button>
+              <button type="button" onClick={() => { setPwdError(''); setShowPwdModal(true); }} className="min-h-[38px] min-w-[44px] rounded-lg bg-[#194f41] px-2.5 text-[12px] font-bold">رمز</button>
+              <button type="button" onClick={logout} className="min-h-[38px] min-w-[44px] rounded-lg bg-[#6b2020] px-2.5 text-[12px] font-bold">خروج</button>
             </div>
           </div>
         </header>
@@ -506,10 +508,10 @@ function PDAContent() {
                       <div key={i} className="flex items-center justify-between border-b border-[#edf2ef] py-2 text-[14px]">
                         <div>
                           <span className="font-mono font-bold text-[#18302a]">{item.id}</span>
-                          <span className="mr-2 text-[13px] text-[#718079]">{item.type}</span>
+                          <span className="mr-2 text-[13px] text-[#4e6059]">{item.type}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[13px] text-[#718079]">{item.time}</span>
+                          <span className="text-[13px] text-[#4e6059]">{item.time}</span>
                           <StatusBadge text="OK" tone="good" />
                         </div>
                       </div>
@@ -742,16 +744,33 @@ function PDAContent() {
                       disabled={busy}
                       aria-label={`حذف ${q.label}`}
                       title="حذف"
-                      onClick={async () => { try { setQueue(await removeQueued(queueScope, q.id)); } catch (error) { setNotice({ tone: 'error', text: translateOperationalError(error) }); } }}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#a62b2b] hover:bg-[#fbe8e8]"
+                      onClick={() => setPendingQueueRemove(q)}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#a62b2b] hover:bg-[#fbe8e8]"
                     >
                       <TrashIcon size={15} />
                     </button>
                   </div>
-                  <div className="mt-1 text-[13px] text-[#4d5f58]">{dtTehran(q.createdAt)}</div>
+                  <div className="mt-1 text-[13px] text-[#4e6059]">{dtTehran(q.createdAt)}</div>
                   {q.lastError && <div className="mt-1 text-[13px] text-[#a62b2b]">{q.lastError}</div>}
                 </Card>
               ))}
+              <ConfirmModal
+                open={Boolean(pendingQueueRemove)}
+                title="حذف عملیات از صف آفلاین"
+                message={`آیا عملیات «${pendingQueueRemove?.label || ''}» از صف آفلاین حذف شود؟`}
+                confirmLabel="حذف"
+                busy={busy}
+                onCancel={() => setPendingQueueRemove(null)}
+                onConfirm={async () => {
+                  if (!pendingQueueRemove) return;
+                  try {
+                    setQueue(await removeQueued(queueScope, pendingQueueRemove.id));
+                    setPendingQueueRemove(null);
+                  } catch (error) {
+                    setNotice({ tone: 'error', text: translateOperationalError(error) });
+                  }
+                }}
+              />
             </div>
           )}
         </main>
@@ -780,7 +799,7 @@ function PDAContent() {
             <span className="max-w-full truncate text-[11px] font-bold">صف</span>
             {screen === 'queue' && <div className="mt-0.5 h-1 w-1 rounded-full bg-[#176b50]" />}
             {queue.length > 0 && (
-              <div className="absolute left-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#c64545] px-1">
+              <div className="absolute left-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#b42318] px-1">
                 <span className="text-[10px] font-extrabold text-white">{queue.length}</span>
               </div>
             )}

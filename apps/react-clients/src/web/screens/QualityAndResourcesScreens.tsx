@@ -221,7 +221,7 @@ export function WebContainersScreen() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="کل ظرف‌ها" value={faKg(containers.length)} />
         <StatCard label="آزاد" value={faKg(freeCount)} tone="#176b50" />
-        <StatCard label="در حال استفاده" value={faKg(inUseCount)} tone="#bc6c16" />
+        <StatCard label="در حال استفاده" value={faKg(inUseCount)} tone="#8a4b08" />
         <StatCard label="خراب / از رده خارج" value={faKg(damagedCount)} tone="#b43b3b" />
       </div>
 
@@ -238,7 +238,7 @@ export function WebContainersScreen() {
                 aria-label={`حذف نوع ${t.name}`}
                 title={`حذف ${t.name}`}
                 onClick={() => setConfirmTypeDelete(t)}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#a62b2b] hover:bg-[#fbe8e8]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#a62b2b] hover:bg-[#fbe8e8]"
               >
                 <TrashIcon size={14} />
               </button>
@@ -390,7 +390,7 @@ export function WebContainersScreen() {
                   <div>
                     <b className="font-mono">{c.code}</b> · {containerTypes.find((item) => item.code === c.modelCode)?.name || c.modelCode || c.type} · زون {c.zone}{' '}
                     <StatusBadge text={statusLabel(c.status)} tone={c.status === 'AVAILABLE' ? 'good' : isDamaged(c) ? 'bad' : 'neutral'} />
-                    <div className="mt-1 text-[13px] leading-5 text-[#718079]">
+                    <div className="mt-1 text-[13px] leading-5 text-[#4e6059]">
                       ظرفیت: {faKg(c.capacityKg)} kg · تار: {c.tareWeightKg != null ? `${faKg(c.tareWeightKg)} kg` : 'ندارد'}
                       {Array.isArray(c.designatedZones) && c.designatedZones.length > 0 && (
                         <> · زون‌های مجاز: {c.designatedZones.join('، ')}</>

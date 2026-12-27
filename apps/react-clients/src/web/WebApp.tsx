@@ -182,7 +182,7 @@ export function WebApp() {
             <button
               type="button"
               onClick={goBack}
-              className="min-h-[36px] shrink-0 whitespace-nowrap rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-[12px] font-bold text-white hover:bg-white/20 sm:text-[13px]"
+              className="min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-[12px] font-bold text-white hover:bg-white/20 sm:min-h-[36px] sm:text-[13px]"
             >
               → بازگشت
             </button>
@@ -205,7 +205,7 @@ export function WebApp() {
           <button
             type="button"
             onClick={logout}
-            className="min-h-[36px] whitespace-nowrap rounded-lg bg-[#c6a45c] px-3 py-1 text-[12px] font-bold text-[#17342d] sm:text-[13px]"
+            className="min-h-[40px] whitespace-nowrap rounded-lg bg-[#c6a45c] px-3 py-1 text-[12px] font-bold text-[#17342d] sm:min-h-[36px] sm:text-[13px]"
           >
             خروج
           </button>
@@ -315,13 +315,15 @@ export function WebApp() {
                 key={item.id}
                 type="button"
                 disabled={!allowed}
+                aria-disabled={!allowed || undefined}
+                title={!allowed ? 'در این نسخه غیرفعال است' : undefined}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => navigate(item.id)}
                 className={`flex min-h-[46px] flex-col items-center justify-center rounded-lg text-[11px] font-bold transition-colors disabled:opacity-35 ${
                   active ? 'bg-[#e8f4ee] text-[#176b50]' : 'text-[#4d5f58]'
                 }`}
               >
-                <span className="text-[15px] leading-none mb-0.5">{item.icon}</span>
+                <span aria-hidden="true" className="text-[15px] leading-none mb-0.5">{item.icon}</span>
                 <span>{item.label}</span>
               </button>
             );

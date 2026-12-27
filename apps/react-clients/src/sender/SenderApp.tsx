@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { apiRequest, newIdempotencyKey, resolveApiBase } from '../core/api';
 import { TsMark } from '../shared/BrandMark';
-import { CheckIcon, EditIcon, TrashIcon } from '../shared/UIPrimitives';
+import { CheckIcon, ConfirmModal, EditIcon, TrashIcon } from '../shared/UIPrimitives';
 import warehouseImg from './warehouse-vector.svg';
 
 interface OptionItem { code: string; name: string; productCodes?: string[] }
@@ -463,6 +463,7 @@ export function SenderApp() {
   };
 
   const [copiedCode, setCopiedCode] = useState(false);
+  const [pendingLoadEdit, setPendingLoadEdit] = useState<SenderDeclarationItem | null>(null);
 
   const selectedSupplierName =
     suppliers.find((s) => s.code === supplierCode)?.name || supplierCode;
@@ -640,14 +641,14 @@ export function SenderApp() {
             <button
               type="button"
               onClick={logout}
-              className="min-h-[40px] rounded-lg border border-[#d4e2dc] bg-[#f7faf8] px-3 text-[13px] font-bold text-[#425b52] transition hover:border-[#b84242] hover:text-[#b84242]"
+              className="min-h-[40px] rounded-lg border border-[#d4e2dc] bg-[#f7faf8] px-3 text-[13px] font-bold text-[#425b52] transition hover:border-[#a62b2b] hover:text-[#a62b2b]"
             >
               خروج
             </button>
           </div>
 
           {editSavedNotice && (
-            <div className="rounded-xl border border-[#b7e2ce] bg-[#e2f5ec] px-3.5 py-2.5 text-[13px] font-bold text-[#148057]">
+            <div className="rounded-xl border border-[#b7e2ce] bg-[#e2f5ec] px-3.5 py-2.5 text-[13px] font-bold text-[#0e6242]">
               {editSavedNotice}
             </div>
           )}
@@ -688,7 +689,7 @@ export function SenderApp() {
                   </b>
                 </div>
                 <div>
-                  <span className="text-[#718079]">زمان ثبت</span>
+                  <span className="text-[#4e6059]">زمان ثبت</span>
                   <b className="mt-0.5 block text-[14px] text-[#18302a]">
                     {new Date(doneSummary.createdAt).toLocaleString('fa-IR', {
                       dateStyle: 'short',
@@ -698,19 +699,19 @@ export function SenderApp() {
                 </div>
                 {doneSummary.senderName && (
                   <div>
-                    <span className="text-[#718079]">نام فرستنده</span>
+                    <span className="text-[#4e6059]">نام فرستنده</span>
                     <b className="mt-0.5 block text-[14px] text-[#18302a]">{doneSummary.senderName}</b>
                   </div>
                 )}
                 {doneSummary.phone && (
                   <div>
-                    <span className="text-[#718079]">شماره تماس</span>
+                    <span className="text-[#4e6059]">شماره تماس</span>
                     <b className="mt-0.5 block font-mono text-[14px] text-[#18302a]" dir="ltr">{doneSummary.phone}</b>
                   </div>
                 )}
                 {doneSummary.note && (
                   <div className="col-span-2 sm:col-span-3">
-                    <span className="text-[#718079]">توضیح</span>
+                    <span className="text-[#4e6059]">توضیح</span>
                     <b className="mt-0.5 block text-[13px] font-medium text-[#18302a]">{doneSummary.note}</b>
                   </div>
                 )}
@@ -742,7 +743,7 @@ export function SenderApp() {
             </div>
           )}
 
-          <p className="text-center text-[12px] text-[#718079]">
+          <p className="text-center text-[12px] text-[#4e6059]">
             این رسید را نزد خود نگه دارید؛ اطلاعات بار هنگام دریافت در انبار دیده می‌شود.
           </p>
 
@@ -794,7 +795,7 @@ export function SenderApp() {
                 <button
                   type="button"
                   onClick={logout}
-                  className="min-h-[40px] shrink-0 rounded-lg border border-[#d4e2dc] bg-[#f7faf8] px-3 text-[13px] font-bold text-[#425b52] transition hover:border-[#b84242] hover:text-[#b84242]"
+                  className="min-h-[40px] shrink-0 rounded-lg border border-[#d4e2dc] bg-[#f7faf8] px-3 text-[13px] font-bold text-[#425b52] transition hover:border-[#a62b2b] hover:text-[#a62b2b]"
                 >
                   خروج
                 </button>
@@ -851,7 +852,7 @@ export function SenderApp() {
                           ردیف {(idx + 1).toLocaleString('fa-IR')}
                         </span>
                         {missingGrade && (
-                          <span className="rounded-md bg-[#fdecec] px-2 py-0.5 text-[11px] font-bold text-[#b84242]">
+                          <span className="rounded-md bg-[#fdecec] px-2 py-0.5 text-[12px] font-bold text-[#a62b2b]">
                             گرید انتخاب نشده
                           </span>
                         )}
@@ -1010,10 +1011,10 @@ export function SenderApp() {
                         <div className="flex flex-wrap items-center gap-2">
                           <b className="font-mono text-[#176b50]" dir="ltr">{item.code}</b>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                            className={`rounded-full px-2 py-0.5 text-[12px] font-bold ${
                               item.status === 'PENDING'
-                                ? 'bg-[#fff4dd] text-[#9b600b]'
-                                : 'bg-[#e2f5ec] text-[#148057]'
+                                ? 'bg-[#fff4dd] text-[#8a4b08]'
+                                : 'bg-[#e2f5ec] text-[#0e6242]'
                             }`}
                           >
                             {item.status === 'PENDING' ? 'در انتظار پذیرش' : 'پذیرش شده'}
@@ -1026,8 +1027,15 @@ export function SenderApp() {
                       {item.status === 'PENDING' && (
                         <button
                           type="button"
-                          onClick={() => loadDeclarationForEdit(item)}
-                          className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-[#176b50] bg-white px-3 text-[12px] font-bold text-[#176b50] transition hover:bg-[#eef7f3]"
+                          onClick={() => {
+                            const hasUnsaved = !editingId && (rows.some((r) => Number(r.weightKg) > 0 || Boolean(r.grade)) || Boolean(senderName.trim()) || Boolean(phone.trim()) || Boolean(note.trim()));
+                            if (hasUnsaved) {
+                              setPendingLoadEdit(item);
+                            } else {
+                              loadDeclarationForEdit(item);
+                            }
+                          }}
+                          className="inline-flex min-h-[42px] shrink-0 items-center gap-1 rounded-lg border border-[#176b50] bg-white px-3 text-[12px] font-bold text-[#176b50] transition hover:bg-[#eef7f3] sm:min-h-[36px]"
                         >
                           <EditIcon size={13} />
                           ویرایش
@@ -1050,15 +1058,15 @@ export function SenderApp() {
 
               <div className="space-y-2.5 rounded-2xl bg-[#f5faf8] p-3.5 text-[13px]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#647a72]">تأمین‌کننده</span>
+                  <span className="text-[#4e6059]">تأمین‌کننده</span>
                   <b className="truncate text-[#18302a]">{selectedSupplierName}</b>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#647a72]">محصول</span>
+                  <span className="text-[#4e6059]">محصول</span>
                   <b className="truncate text-[#18302a]">{selectedProductName}</b>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#647a72]">ردیف معتبر</span>
+                  <span className="text-[#4e6059]">ردیف معتبر</span>
                   <b className="font-mono text-[#18302a]">{validRows.length.toLocaleString('fa-IR')}</b>
                 </div>
                 <div className="border-t border-[#dceae3] pt-2.5 flex items-center justify-between gap-2">
@@ -1071,7 +1079,7 @@ export function SenderApp() {
 
               {validRows.length > 0 && (
                 <div className="space-y-1.5">
-                  <span className="block text-[12px] font-bold text-[#647a72]">تفکیک گریدها</span>
+                  <span className="block text-[12px] font-bold text-[#4e6059]">تفکیک گریدها</span>
                   {validRows.map((r) => {
                     const gName = grades.find((g) => g.code === r.grade)?.name || r.grade;
                     const sName = r.size ? sizes.find((s) => s.code === r.size)?.name || r.size : '';
@@ -1121,7 +1129,7 @@ export function SenderApp() {
           <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d4e2dc] bg-white/95 px-3 py-2.5 backdrop-blur-sm sm:hidden" dir="rtl">
             <div className="mx-auto flex max-w-[680px] items-center gap-3">
               <div className="min-w-0 flex-1">
-                <span className="block text-[11px] text-[#647a72]">جمع وزن ({validRows.length.toLocaleString('fa-IR')} ردیف)</span>
+                <span className="block text-[12px] text-[#4e6059]">جمع وزن ({validRows.length.toLocaleString('fa-IR')} ردیف)</span>
                 <b className="font-mono text-[16px] font-extrabold text-[#176b50]" dir="ltr">
                   {totalKg.toLocaleString('fa-IR')} kg
                 </b>
@@ -1135,6 +1143,20 @@ export function SenderApp() {
               </button>
             </div>
           </div>
+          <ConfirmModal
+            open={Boolean(pendingLoadEdit)}
+            title="جایگزینی اطلاعات فرم"
+            message={`اطلاعات فعلی فرم ذخیره نشده است. با ویرایش ارسال ${pendingLoadEdit?.code || ''}، مقادیر فعلی جایگزین می‌شوند؛ ادامه می‌دهید؟`}
+            confirmLabel="ادامه و ویرایش"
+            danger={false}
+            onCancel={() => setPendingLoadEdit(null)}
+            onConfirm={() => {
+              if (!pendingLoadEdit) return;
+              const target = pendingLoadEdit;
+              setPendingLoadEdit(null);
+              loadDeclarationForEdit(target);
+            }}
+          />
         </form>
       )}
     </main>
