@@ -40,6 +40,7 @@ export function StationSelector({
 }) {
   return (
     <main className="raspberry-station-selector flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f2f6f4] p-3" dir="rtl">
+      <h1 className="sr-only">انتخاب ایستگاه کاری ترمینال</h1>
       <div className="mx-auto flex min-h-0 w-full max-w-[1280px] flex-1 flex-col gap-2">
         <section className="flex min-h-0 flex-1 flex-col">
           <div className="terminal-station-grid mx-auto grid min-h-0 w-full flex-1 grid-cols-2 gap-2 sm:grid-cols-5 sm:auto-rows-fr">
@@ -77,7 +78,7 @@ export function StationSelector({
               );
             })}
           </div>
-          <p className="terminal-icons-credit mt-2 text-center text-[11px] text-[#8aa79b]">
+          <p className="terminal-icons-credit mt-2 text-center text-[11px] text-[#4d5f58]">
             Icons by{' '}
             <a href="https://icons8.com" target="_blank" rel="noreferrer" className="underline">
               Icons8

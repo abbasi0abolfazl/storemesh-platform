@@ -183,7 +183,7 @@ export function SortingEntryStation() {
 
         <div className="mt-4 flex items-center justify-between rounded-xl bg-[#eaf6f0] p-3 text-[14px]">
           <span>{stagedItems.length} سبد آماده ورود به سورتینگ</span>
-          <b>مجموع {totalInputKg.toFixed(3)} kg</b>
+          <b className="font-mono tabular-nums" dir="ltr">مجموع {totalInputKg.toFixed(3)} kg</b>
         </div>
 
         <div className="mt-4">
@@ -225,34 +225,40 @@ export function SortingExitStation() {
   const [outputs, setOutputs] = useState([{ id: 1, containerId: '', grade: '', size: '', weightKg: '', destination: 'FRESH_EXPORT' }]);
   const [lossReason, setLossReason] = useState('');
   const [weightNumpad, setWeightNumpad] = useState<{ rowId: number; value: string } | null>(null);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const [inv, cont, gr, sz] = await Promise.all([
-      api.inventory(),
-      api.containers(),
-      api.masterData('grades'),
-      api.masterData('sizes'),
-    ]);
-    const eligible = inv.filter(
-      (b: any) =>
-        b.status === 'RECEIVED' &&
-        b.containerId &&
-        ['SORTING', 'COLD_ROOM_CLEAN', 'COLD_ROOM_DIRTY'].includes(String(b.zone || '')),
-    );
-    setInventory(eligible);
-    setContainers(cont);
-    setGrades(gr);
-    setSizes(sz);
-    setSelectedBatchId((prev) => (eligible.some((b: any) => b.id === prev) ? prev : eligible[0]?.id || ''));
-    setOutputs((prev) =>
-      prev.map((row) => ({
-        ...row,
-        grade: gr.some((g: any) => g.code === row.grade) ? row.grade : gr[0]?.code || '',
-        size: sz.some((x: any) => x.code === row.size) ? row.size : sz[0]?.code || '',
-      })),
-    );
+    setLoading(true);
+    try {
+      const [inv, cont, gr, sz] = await Promise.all([
+        api.inventory(),
+        api.containers(),
+        api.masterData('grades'),
+        api.masterData('sizes'),
+      ]);
+      const eligible = inv.filter(
+        (b: any) =>
+          b.status === 'RECEIVED' &&
+          b.containerId &&
+          ['SORTING', 'COLD_ROOM_CLEAN', 'COLD_ROOM_DIRTY'].includes(String(b.zone || '')),
+      );
+      setInventory(eligible);
+      setContainers(cont);
+      setGrades(gr);
+      setSizes(sz);
+      setSelectedBatchId((prev) => (eligible.some((b: any) => b.id === prev) ? prev : eligible[0]?.id || ''));
+      setOutputs((prev) =>
+        prev.map((row) => ({
+          ...row,
+          grade: gr.some((g: any) => g.code === row.grade) ? row.grade : gr[0]?.code || '',
+          size: sz.some((x: any) => x.code === row.size) ? row.size : sz[0]?.code || '',
+        })),
+      );
+    } finally {
+      setLoading(false);
+    }
   }, [api]);
 
   useEffect(() => {
@@ -328,6 +334,7 @@ export function SortingExitStation() {
       setLossReason('');
       setOutputs([{ id: Date.now(), containerId: '', grade: grades[0]?.code || '', size: sizes[0]?.code || '', weightKg: '', destination: 'FRESH_EXPORT' }]);
       setSelectedBatchId('');
+      setNotice({ tone: 'success', text: 'خروج از سورتینگ با موفقیت ثبت شد.' });
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -343,12 +350,16 @@ export function SortingExitStation() {
       <Card className="p-5">
         <h3 className="text-[18px] font-extrabold text-[#18302a]">ثبت خروج از سورتینگ و تعیین مقصد</h3>
         <div className="terminal-sorting-balance my-3 grid grid-cols-3 gap-2 rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-2.5 text-[14px]">
-          <span>ورودی: <b>{inputWeightKg.toFixed(3)} kg</b></span>
-          <span>خروجی ثبت‌شده: <b className="text-[#176b50]">{outputTotalKg.toFixed(3)} kg</b></span>
-          <span>افت: <b className="text-[#bc6c16]">{lossKg.toFixed(3)} kg</b></span>
+          <span>ورودی: <b className="font-mono tabular-nums" dir="ltr">{inputWeightKg.toFixed(3)} kg</b></span>
+          <span>خروجی ثبت‌شده: <b className="font-mono tabular-nums text-[#176b50]" dir="ltr">{outputTotalKg.toFixed(3)} kg</b></span>
+          <span>افت: <b className="font-mono tabular-nums text-[#bc6c16]" dir="ltr">{lossKg.toFixed(3)} kg</b></span>
         </div>
 
-        {!inventory.length ? (
+        {loading && !inventory.length ? (
+          <div aria-busy="true" className="rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-6 text-center text-[14px] font-bold text-[#4d5f58]">
+            در حال دریافت موجودی سورتینگ...
+          </div>
+        ) : !inventory.length ? (
           <EmptyState>سبدی برای خروج از سورتینگ نیست؛ اول از «ورود به سورتینگ» سبد را وارد کنید.</EmptyState>
         ) : (
         <form onSubmit={submitSort} className="space-y-4">
@@ -421,9 +432,10 @@ export function SortingExitStation() {
                 </select>
                 <button
                   type="button"
+                  aria-label={`حذف ردیف خروجی ${i + 1}`}
                   disabled={outputs.length === 1}
                   onClick={() => setOutputs((prev) => prev.filter((r) => r.id !== row.id))}
-                  className="h-11 rounded-lg border border-[#efc4c4] bg-white text-[14px] font-bold text-[#b84242] disabled:opacity-40"
+                  className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-lg border border-[#efc4c4] bg-white text-[14px] font-bold text-[#a62b2b] disabled:opacity-40"
                 >
                   <TrashIcon />
                 </button>

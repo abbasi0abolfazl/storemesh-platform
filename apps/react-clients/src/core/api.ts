@@ -265,13 +265,13 @@ export function createSiteApi(
       (await get<{ items?: any[] }>(`/api/sender-declarations${status ? `?status=${encodeURIComponent(status)}` : ''}`)).items ?? [],
     useSenderDeclaration: (id: string, deliveryId?: string) =>
       post<any>(`/api/sender-declarations/${encodeURIComponent(id)}/use`, deliveryId ? { deliveryId } : {}),
-    startDelivery: (payload: { supplierCode: string; sessionId: string; expectedGradeWeights?: Array<{ grade: string; weightKg: number }> }) =>
+    startDelivery: (payload: { supplierCode: string; sessionId: string; expectedGradeWeights?: Array<{ grade: string; weightKg: number; size?: string }> }) =>
       post<any>('/api/deliveries', payload),
     updateDeliveryExpected: (
       deliveryId: string,
       payload: {
         sessionId: string;
-        expectedGradeWeights: Array<{ grade: string; weightKg: number }>;
+        expectedGradeWeights: Array<{ grade: string; weightKg: number; size?: string }>;
         supplierCode?: string;
       },
     ) => post<any>(`/api/deliveries/${encodeURIComponent(deliveryId)}/expected`, payload),

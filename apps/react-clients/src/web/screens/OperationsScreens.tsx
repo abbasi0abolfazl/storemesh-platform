@@ -3,7 +3,7 @@ import { useAuth } from '../../core/auth';
 import { dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
 import { TerminalSharedScaleBar } from '../../shared/ScaleConsole';
 import { InventoryBatchRow } from '../../shared/InventoryComponents';
-import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatCard, StatusBadge, TableHeader, TableRow } from '../../shared/UIPrimitives';
+import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, RefreshIcon, StatCard, StatusBadge, TableHeader, TableRow } from '../../shared/UIPrimitives';
 import { FreshExportStation, PackagingStation, ShippingStation } from '../../terminal/stations/PackagingShippingStations';
 import {
   DryerOutputStation,
@@ -46,14 +46,14 @@ export function WebReceivingScreen() {
 
   return (
     <div className="space-y-4" dir="rtl">
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-[24px] font-bold text-[#18302a]">دریافت</h2>
-          <p className="text-[15px] text-[#718079]">تعریف محموله ورودی، ثبت و توزین ظروف و تحویل به سردخانه</p>
+          <h2 className="text-[22px] font-bold text-[#18302a]">عملیات دریافت و توزین</h2>
+          <p className="text-[14px] text-[#4d5f58]">تعریف محموله ورودی، ثبت و توزین ظروف و تحویل به سردخانه</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <StatusBadge text="سایت ایران" tone="good" />
-          <ActionButton secondary onClick={load}>↻ بروزرسانی</ActionButton>
+          <ActionButton secondary onClick={load}><RefreshIcon size={15} className="ml-1.5" />بروزرسانی</ActionButton>
           <ActionButton onClick={() => setShowStation((v) => !v)}>
             {showStation ? 'مخفی کردن ایستگاه دریافت' : '＋ عملیات دریافت و توزین'}
           </ActionButton>
@@ -65,7 +65,7 @@ export function WebReceivingScreen() {
       {showStation && (
         <Card className="overflow-hidden">
           <TerminalSharedScaleBar stationLabel="دریافت (وب)" />
-          <ReceivingStation key={editDeliveryId || 'receiving'} initialDeliveryId={editDeliveryId} />
+          <ReceivingStation key={editDeliveryId || 'receiving'} initialDeliveryId={editDeliveryId} embedded />
         </Card>
       )}
 
@@ -95,21 +95,22 @@ export function WebReceivingScreen() {
             <EmptyState>تحویلی با این فیلتر یافت نشد.</EmptyState>
           </div>
         ) : (
-          <div>
-            <div className="grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] gap-3 bg-[#fbfdfc] px-4 py-1.5 text-[12px] font-bold text-[#718079]">
-              <span>کد</span>
-              <span>بچ تجمیعی</span>
-              <span>تأمین‌کننده</span>
-              <span>سبدها</span>
-              <span>وزن</span>
-              <span>وضعیت</span>
-              <span>عملیات</span>
-            </div>
-            {filtered.map((d) => (
-              <div
-                key={d.id}
-                className="grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] items-center gap-3 border-t border-[#e8efeb] px-4 py-1.5 text-[13px]"
-              >
+          <div className="overflow-x-auto">
+            <div className="min-w-[680px]">
+              <div className="web-keep-cols grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] gap-3 bg-[#fbfdfc] px-4 py-1.5 text-[12px] font-bold text-[#4d5f58]">
+                <span>کد</span>
+                <span>بچ تجمیعی</span>
+                <span>تأمین‌کننده</span>
+                <span>سبدها</span>
+                <span>وزن</span>
+                <span>وضعیت</span>
+                <span>عملیات</span>
+              </div>
+              {filtered.map((d) => (
+                <div
+                  key={d.id}
+                  className="web-keep-cols grid grid-cols-[1fr_1fr_1.1fr_.55fr_.75fr_.8fr_.85fr] items-center gap-3 border-t border-[#e8efeb] px-4 py-1.5 text-[13px]"
+                >
                 <div>
                   <b className="block font-mono text-[#17342d]">{d.code}</b>
                   <small className="text-[12px] text-[#718079]">{dtTehran(d.startedAt)}</small>
@@ -144,6 +145,7 @@ export function WebReceivingScreen() {
                 </div>
               </div>
             ))}
+            </div>
           </div>
         )}
       </Card>
@@ -362,16 +364,17 @@ export function WebInventoryScreen() {
           <EmptyState>ظرفی با این شرایط یافت نشد.</EmptyState>
         ) : (
           <div className="max-h-[420px] overflow-auto">
-            <div className="grid grid-cols-[1fr_1fr_.8fr_.8fr_1fr_.8fr] gap-2 bg-[#f7faf8] px-3 py-2 text-[13px] font-bold text-[#718079]">
-              <span>کد ظرف</span>
-              <span>نوع</span>
-              <span>وزن خالی</span>
-              <span>ظرفیت</span>
-              <span>موقعیت</span>
-              <span>وضعیت</span>
-            </div>
-            {filteredContainers.map((c) => (
-              <div key={c.id || c.code} className="grid grid-cols-[1fr_1fr_.8fr_.8fr_1fr_.8fr] items-center gap-2 border-t border-[#edf2ef] px-3 py-2.5 text-[14px]">
+            <div className="min-w-[640px]">
+              <div className="web-keep-cols grid grid-cols-[1fr_1fr_.8fr_.8fr_1fr_.8fr] gap-2 bg-[#f7faf8] px-3 py-2 text-[13px] font-bold text-[#718079]">
+                <span>کد ظرف</span>
+                <span>نوع</span>
+                <span>وزن خالی</span>
+                <span>ظرفیت</span>
+                <span>موقعیت</span>
+                <span>وضعیت</span>
+              </div>
+              {filteredContainers.map((c) => (
+                <div key={c.id || c.code} className="web-keep-cols grid grid-cols-[1fr_1fr_.8fr_.8fr_1fr_.8fr] items-center gap-2 border-t border-[#edf2ef] px-3 py-2.5 text-[14px]">
                 <b className="font-mono text-[#17342d]">{c.code}</b>
                 <span>{c.type || 'سبد'}</span>
                 <span className="font-mono">{c.tareKg != null ? `${faKg(c.tareKg)} kg` : '—'}</span>
@@ -383,6 +386,7 @@ export function WebInventoryScreen() {
                 />
               </div>
             ))}
+            </div>
           </div>
         )}
       </Card>

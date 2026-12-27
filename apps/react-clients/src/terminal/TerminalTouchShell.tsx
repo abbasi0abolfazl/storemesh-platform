@@ -3,8 +3,65 @@ import React, { useEffect, useRef } from 'react';
 let lastCycledSelect: HTMLSelectElement | null = null;
 let lastCycleAt = 0;
 
+function openTouchSelectPicker(select: HTMLSelectElement, options: HTMLOptionElement[]) {
+  const existing = document.querySelector('[data-terminal-select-picker="1"]');
+  if (existing) existing.remove();
+  const host = select.closest('.raspberry-terminal') || document.body;
+  const backdrop = document.createElement('div');
+  backdrop.setAttribute('data-terminal-select-picker', '1');
+  backdrop.setAttribute('role', 'dialog');
+  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.dir = 'rtl';
+  backdrop.style.cssText = 'position:fixed;inset:0;z-index:220;display:flex;align-items:center;justify-content:center;background:rgba(15,56,47,0.52);padding:12px;';
+  const card = document.createElement('div');
+  card.style.cssText = 'width:100%;max-width:520px;max-height:82dvh;display:flex;flex-direction:column;border-radius:16px;background:#fff;border:1px solid #d5e2dc;box-shadow:0 20px 50px rgba(0,0,0,0.28);overflow:hidden;';
+  const header = document.createElement('div');
+  header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #e6eeea;background:#f8fbf9;';
+  const title = document.createElement('b');
+  title.textContent = select.getAttribute('aria-label') || 'انتخاب گزینه';
+  title.style.cssText = 'font-size:15px;color:#17342d;';
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.textContent = 'بستن';
+  closeBtn.style.cssText = 'min-height:36px;padding:4px 12px;border-radius:8px;border:1px solid #cbd9d3;background:#fff;color:#17342d;font-size:13px;font-weight:700;cursor:pointer;';
+  const cleanup = () => {
+    window.removeEventListener('keydown', onKey);
+    backdrop.remove();
+  };
+  const onKey = (ev: KeyboardEvent) => {
+    if (ev.key === 'Escape') cleanup();
+  };
+  closeBtn.onclick = cleanup;
+  backdrop.onclick = (ev) => {
+    if (ev.target === backdrop) cleanup();
+  };
+  window.addEventListener('keydown', onKey);
+  header.append(title, closeBtn);
+  const list = document.createElement('div');
+  list.style.cssText = 'overflow-y:auto;padding:10px;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));';
+  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
+  options.forEach((opt) => {
+    const btn = document.createElement('button');
+    const selected = opt.value === select.value;
+    btn.type = 'button';
+    btn.textContent = selected ? `✓ ${opt.textContent || opt.value}` : (opt.textContent || opt.value);
+    btn.style.cssText = `min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid ${selected ? '#176b50' : '#d5e2dc'};background:${selected ? '#176b50' : '#fff'};color:${selected ? '#fff' : '#17342d'};font-size:13px;font-weight:700;text-align:right;cursor:pointer;`;
+    btn.onclick = () => {
+      setter?.call(select, opt.value);
+      select.dispatchEvent(new Event('input', { bubbles: true }));
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      cleanup();
+    };
+    list.appendChild(btn);
+  });
+  card.append(header, list);
+  backdrop.appendChild(card);
+  host.appendChild(backdrop);
+  closeBtn.focus();
+}
+
 /**
- * Touch-friendly select cycler for Raspberry Pi 800x480 screens where native <select> popups can be awkward.
+ * Touch-friendly select handler for Raspberry Pi 800x480 screens: cycles short lists (<=4) and opens a touch picker grid for longer lists.
  */
 export function cycleTerminalSelect(event: Event | React.SyntheticEvent) {
   const nativeEvent = 'nativeEvent' in event ? event.nativeEvent : event;
@@ -31,11 +88,15 @@ export function cycleTerminalSelect(event: Event | React.SyntheticEvent) {
   if (!options.length) return;
   nativeEvent.preventDefault();
   nativeEvent.stopPropagation();
-  const current = options.findIndex((option) => option.value === select.value);
   const now = performance.now();
   if (lastCycledSelect === select && now - lastCycleAt < 350) return;
   lastCycledSelect = select;
   lastCycleAt = now;
+  if (options.length > 4) {
+    openTouchSelectPicker(select, options);
+    return;
+  }
+  const current = options.findIndex((option) => option.value === select.value);
   const next = options[(current + 1 + options.length) % options.length];
   const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
   setter?.call(select, next.value);
@@ -62,7 +123,8 @@ export function RaspberryTerminalStyles() {
       .raspberry-terminal button, .raspberry-terminal input, .raspberry-terminal select, .raspberry-terminal textarea { touch-action:manipulation; }
       .raspberry-terminal button { min-height: var(--term-control-h); }
       .raspberry-terminal input:not([type="checkbox"]):not([type="radio"]), .raspberry-terminal select { min-height: var(--term-control-h); font-size: var(--term-font) !important; }
-      .raspberry-terminal select:not([multiple]) { appearance:none; cursor:pointer; padding-inline:12px !important; background-image:none !important; user-select:none; }
+      .raspberry-terminal select:not([multiple]) { appearance:none; cursor:pointer; padding-inline-start:12px !important; padding-inline-end:28px !important; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23176b50' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat:no-repeat !important; background-position:left 10px center !important; user-select:none; }
+      .raspberry-terminal .terminal-shared-scale select:not([multiple]) { min-width:98px; white-space:nowrap; padding-inline-start:8px !important; padding-inline-end:22px !important; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239fc4b6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-position:left 6px center !important; }
       .raspberry-terminal .proto-paged-list button, .raspberry-terminal .proto-modal-close { min-height:0 !important; }
       .raspberry-terminal .proto-paged-list button { height:30px; padding-top:0; padding-bottom:0; }
 
@@ -93,12 +155,31 @@ export function RaspberryTerminalStyles() {
 
       @media (max-width:960px) {
         .raspberry-workspace-header .terminal-header-brand, .raspberry-workspace-header .terminal-header-divider { display:none !important; }
-        .raspberry-device-badges { display:none !important; }
+        .raspberry-device-badges { gap:6px !important; padding:2px 7px !important; font-size:10px !important; white-space:nowrap; }
       }
       @media (max-height:680px) {
         .raspberry-station-selector .terminal-icons-credit { display:none !important; }
         .raspberry-login-device { display:none !important; }
-
+      }
+      @media (max-height:540px) {
+        .terminal-login-header { height:44px; }
+        .terminal-login-body { padding:10px 14px; }
+        .terminal-login .raspberry-login-card { border-radius:18px; }
+        .terminal-login .raspberry-login-intro { padding:12px; }
+        .terminal-login-brand h1 { font-size:17px; margin-top:8px; line-height:22px; }
+        .terminal-login-controls { padding:12px 14px; }
+        .terminal-login-scan-box { min-height:118px; padding:12px; }
+        .terminal-login-scan-box .text-\[48px\] { font-size:34px; }
+        .terminal-login-scan-box p.mt-3 { margin-top:6px; }
+        .terminal-receiving-scan-card, .terminal-receiving-capture-actions { padding:10px !important; }
+        .terminal-receiving-dimensions { margin-top:10px !important; padding:12px 4% 4px !important; }
+        .raspberry-station-content .terminal-fit-canvas > div { padding: 6px 10px !important; }
+      }
+      @media (max-width:860px) {
+        .raspberry-terminal-header { padding-inline:8px !important; gap:6px !important; }
+        .raspberry-terminal-header button { padding:3px 8px !important; font-size:11px !important; }
+        .terminal-workspace-title h1, .terminal-workspace-title b { font-size:14px !important; }
+        .terminal-workspace-title small { font-size:10px !important; }
       }
       .terminal-receiving .terminal-receiving-setup-card { padding:10px !important; }
       .terminal-receiving-setup-actions { margin-top:0 !important; }
@@ -192,7 +273,7 @@ export function TerminalAutoFit({
         const shouldAutoFit = window.innerHeight <= 820 || window.innerWidth <= 1280 || ratio >= 0.72;
         if (!shouldAutoFit) return;
 
-        const minScale = 0.56;
+        const minScale = 0.78;
         const scale = Math.max(minScale, Math.min(1, ratio));
         if (scale < 0.995) {
           canvas.style.transform = `scale(${scale})`;
@@ -220,12 +301,12 @@ export function TerminalAutoFit({
   }, [stationKey]);
 
   return (
-    <div ref={hostRef} className={`raspberry-station-content min-h-0 flex-1 overflow-auto ${center ? 'flex flex-col' : ''}`}>
+    <main ref={hostRef} className={`raspberry-station-content min-h-0 flex-1 overflow-auto ${center ? 'flex flex-col' : ''}`}>
       <div ref={sizerRef} className={`relative w-full ${center ? 'my-auto' : ''}`}>
         <div ref={canvasRef} className="terminal-fit-canvas">
           {children}
         </div>
       </div>
-    </div>
+    </main>
   );
 }

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../core/auth';
 import { dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
 import { ContainerQrModal, QrCodeImage, downloadQrPdf } from '../../shared/QrCode';
-import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatCard, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
+import { ActionButton, Card, ConfirmModal, EmptyState, ModalDialog, NoticeBanner, StatCard, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
 import { QualityStation } from '../../terminal/stations/QualityTransferConsumablesStations';
 
 export function WebQualityScreen() {
@@ -115,25 +115,32 @@ export function WebContainersScreen() {
   const [editCapacity, setEditCapacity] = useState('');
   const [editTare, setEditTare] = useState('');
   const [editZones, setEditZones] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
   const [singleUseTypes, setSingleUseTypes] = useState<any[]>([]);
   const [basketTypes, setBasketTypes] = useState<any[]>([]);
   const [newTypeName, setNewTypeName] = useState('');
+  const [confirmTypeDelete, setConfirmTypeDelete] = useState<any | null>(null);
 
   const load = useCallback(async () => {
-    const [cont, zn, sut, catalog] = await Promise.all([
-      api.containers(),
-      api.allMasterData('zones').catch(() => []),
-      api.masterData('singleUseTypes').catch(() => []),
-      api.masterData('containerTypes'),
-    ]);
-    const activeTypes = catalog.filter((item: any) => item.status === 'ACTIVE' && !item.deleted);
-    setContainerTypes(activeTypes);
-    setType((previous) => activeTypes.some((item: any) => item.code === previous) ? previous : activeTypes[0]?.code || '');
-    setSingleUseTypes(sut.filter((x: any) => x.status === 'ACTIVE' && x.name !== 'ظرف یک‌بارمصرف' && x.name !== 'ظرف یکبار مصرف'));
-    setContainers(cont);
-    setZones(zn.filter((z: any) => z.status === 'ACTIVE' && !z.deleted));
+    setLoading(true);
+    try {
+      const [cont, zn, sut, catalog] = await Promise.all([
+        api.containers(),
+        api.allMasterData('zones').catch(() => []),
+        api.masterData('singleUseTypes').catch(() => []),
+        api.masterData('containerTypes'),
+      ]);
+      const activeTypes = catalog.filter((item: any) => item.status === 'ACTIVE' && !item.deleted);
+      setContainerTypes(activeTypes);
+      setType((previous) => activeTypes.some((item: any) => item.code === previous) ? previous : activeTypes[0]?.code || '');
+      setSingleUseTypes(sut.filter((x: any) => x.status === 'ACTIVE' && x.name !== 'ظرف یک‌بارمصرف' && x.name !== 'ظرف یکبار مصرف'));
+      setContainers(cont);
+      setZones(zn.filter((z: any) => z.status === 'ACTIVE' && !z.deleted));
+    } finally {
+      setLoading(false);
+    }
   }, [api]);
 
   useEffect(() => {
@@ -205,6 +212,11 @@ export function WebContainersScreen() {
   return (
     <div className="space-y-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+      {loading && !containers.length && (
+        <div aria-busy="true" className="rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-3 text-[13px] font-bold text-[#4d5f58]">
+          در حال دریافت اطلاعات ظروف...
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="کل ظرف‌ها" value={faKg(containers.length)} />
@@ -216,26 +228,24 @@ export function WebContainersScreen() {
 
       <Card className="p-5">
         <h2 className="mb-1 text-[18px] font-extrabold text-[#17342d]">انواع ظرف یکبار مصرف</h2>
-        <p className="mb-3 text-[13px] text-[#718079]">این فهرست فقط در دیالوگ ظرف یک‌بارمصرفِ دریافت استفاده می‌شود؛ نوع ظرف اصلی «سبد پلاستیکی» است.</p>
+        <p className="mb-3 text-[13px] text-[#4d5f58]">این فهرست فقط در دیالوگ ظرف یک‌بارمصرفِ دریافت استفاده می‌شود؛ نوع ظرف اصلی «سبد پلاستیکی» است.</p>
         <div className="flex flex-wrap items-center gap-2">
           {singleUseTypes.map((t) => (
-            <span key={t.id} className="flex items-center gap-2 rounded-full border border-[#c8e1d7] bg-[#f4faf7] px-3 py-1.5 text-[14px] font-bold text-[#174237]">
+            <span key={t.id} className="flex items-center gap-1.5 rounded-full border border-[#c8e1d7] bg-[#f4faf7] pr-3 pl-1.5 py-1 text-[14px] font-bold text-[#174237]">
               {t.name}
               <button
                 type="button"
-                aria-label="حذف"
-                title="حذف"
-                onClick={async () => {
-                  await api.updateMasterData('singleUseTypes', t.id, { status: 'INACTIVE' }).catch(() => undefined);
-                  await load();
-                }}
-                className="text-[#d64545]"
+                aria-label={`حذف نوع ${t.name}`}
+                title={`حذف ${t.name}`}
+                onClick={() => setConfirmTypeDelete(t)}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#a62b2b] hover:bg-[#fbe8e8]"
               >
                 <TrashIcon size={14} />
               </button>
             </span>
           ))}
           <input
+            aria-label="نام نوع ظرف یکبار مصرف جدید"
             value={newTypeName}
             onChange={(e) => setNewTypeName(e.target.value)}
             placeholder="نوع جدید"
@@ -245,7 +255,7 @@ export function WebContainersScreen() {
                 (e.currentTarget.nextElementSibling as HTMLButtonElement | null)?.click();
               }
             }}
-            className="h-10 w-40 rounded-lg border border-[#cbd9d3] px-3 text-[14px]"
+            className="h-11 w-40 rounded-lg border border-[#cbd9d3] px-3 text-[14px]"
           />
           <button
             type="button"
@@ -261,7 +271,7 @@ export function WebContainersScreen() {
                 setNotice({ tone: 'error', text: translateOperationalError(err) });
               }
             }}
-            className="h-10 rounded-lg border border-[#176b50] bg-white px-3 text-[14px] font-bold text-[#176b50]"
+            className="h-11 rounded-lg border border-[#176b50] bg-white px-3 text-[14px] font-bold text-[#176b50] hover:bg-[#eff8f5]"
           >
             + افزودن نوع
           </button>
@@ -270,28 +280,51 @@ export function WebContainersScreen() {
 
       <Card className="p-5">
         <h2 className="mb-3 text-[18px] font-extrabold text-[#17342d]">تعریف کانتینر / ظرف جدید</h2>
-        <form onSubmit={handleCreate} className="grid gap-2 sm:grid-cols-5">
+        <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-3">
           <select value={type} onChange={(e) => setType(e.target.value)} aria-label="نوع سبد یا ظرف" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
             {containerTypes.length === 0 && <option value="">نوع فعالی در دادهٔ پایه نیست</option>}
             {containerTypes.map((item) => <option key={item.id} value={item.code}>{item.name} ({item.code})</option>)}
           </select>
-          <input type="number" step="0.1" value={capacityKg} onChange={(e) => setCapacityKg(e.target.value)} placeholder="ظرفیت (kg)" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
-          <input type="number" step="0.01" value={tareWeightKg} onChange={(e) => setTareWeightKg(e.target.value)} disabled={type === 'SINGLE_USE'} placeholder="تار (kg)" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px] disabled:opacity-40" />
-          <div className="sm:col-span-5">
+          <input type="number" step="0.1" aria-label="ظرفیت (kg)" value={capacityKg} onChange={(e) => setCapacityKg(e.target.value)} placeholder="ظرفیت (kg)" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
+          <input type="number" step="0.01" aria-label="تار (kg)" value={tareWeightKg} onChange={(e) => setTareWeightKg(e.target.value)} disabled={type === 'SINGLE_USE'} placeholder="تار (kg)" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px] disabled:opacity-40" />
+          <div className="sm:col-span-3">
             <span className="mb-1.5 block text-[14px] font-bold text-[#425b52]">زون‌ها (چند انتخابی)</span>
             <div className="flex flex-wrap gap-1.5">
               {zones.map((z) => {
                 const selected = createZones.includes(z.code);
                 return (
-                  <button key={z.code} type="button" aria-pressed={selected} onClick={() => { setCreateZones((prev) => selected ? prev.filter((x) => x !== z.code) : [...prev, z.code]); setZone(z.code); }} className={`h-10 rounded-lg border px-3 text-[13px] font-bold ${selected ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-white text-[#5c726b]'}`}>
+                  <button key={z.code} type="button" aria-pressed={selected} onClick={() => { setCreateZones((prev) => selected ? prev.filter((x) => x !== z.code) : [...prev, z.code]); setZone(z.code); }} className={`h-10 rounded-lg border px-3 text-[13px] font-bold ${selected ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-white text-[#4d5f58]'}`}>
                     {z.name || z.code} {selected ? '✓' : '+'}
                   </button>
                 );
               })}
             </div>
           </div>
-          <ActionButton type="submit" disabled={busy || !type || createZones.length === 0}>＋ ایجاد ظرف</ActionButton>
+          <div className="sm:col-span-3 flex justify-end">
+            <ActionButton type="submit" loading={busy} disabled={!type || createZones.length === 0}>＋ ایجاد ظرف</ActionButton>
+          </div>
         </form>
+        <ConfirmModal
+          open={Boolean(confirmTypeDelete)}
+          title="غیرفعال‌سازی نوع ظرف"
+          message={`آیا نوع ظرف «${confirmTypeDelete?.name || ''}» غیرفعال شود؟`}
+          confirmLabel="غیرفعال کردن"
+          busy={busy}
+          onCancel={() => setConfirmTypeDelete(null)}
+          onConfirm={async () => {
+            if (!confirmTypeDelete) return;
+            setBusy(true);
+            try {
+              await api.updateMasterData('singleUseTypes', confirmTypeDelete.id, { status: 'INACTIVE' });
+              setConfirmTypeDelete(null);
+              await load();
+            } catch (err) {
+              setNotice({ tone: 'error', text: translateOperationalError(err) });
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
         {lastCreated?.code && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#c8e1d7] bg-[#edf8f3] p-3 text-[14px]">
             <div className="flex items-center gap-3">
@@ -301,7 +334,7 @@ export function WebContainersScreen() {
               <div>
                 <span>آخرین ظرف ساخته‌شده: </span>
                 <b className="font-mono text-[#176b50]">{lastCreated.code}</b>
-                <small className="block text-[#5c726b]">برای نمایش بزرگ روی QR کلیک کنید</small>
+                <small className="block text-[#4d5f58]">برای نمایش بزرگ روی QR کلیک کنید</small>
               </div>
             </div>
             <div className="flex gap-2">
@@ -334,7 +367,7 @@ export function WebContainersScreen() {
       <Card className="p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[18px] font-extrabold text-[#17342d]">رجیستری کانتینرها ({faKg(filtered.length)})</h2>
-          <select value={zoneFilter} onChange={(e) => setZoneFilter(e.target.value)} className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
+          <select aria-label="فیلتر بر اساس زون" value={zoneFilter} onChange={(e) => setZoneFilter(e.target.value)} className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
             <option value="">همه زون‌ها</option>
             {zones.map((z) => <option key={z.code} value={z.code}>{z.name || z.code}</option>)}
           </select>
