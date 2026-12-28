@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { createCloudApi, resolveApiBase, resolveCloudBase } from '../../core/api';
 import { useAuth } from '../../core/auth';
 import { isLocalTestHost } from '../../core/env';
-import { dtTehran, faKg, roleLabel, statusLabel, translateOperationalError } from '../../core/format';
+import { cleanMasterLabel, dtTehran, faKg, roleLabel, statusLabel, translateOperationalError } from '../../core/format';
 import { downloadQrPdf, OperatorQrCard, QrCodeImage } from '../../shared/QrCode';
 import { ActionButton, Card, ConfirmModal, EmptyState, ModalDialog, NoticeBanner, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
 
@@ -139,7 +139,7 @@ export function WebTraceScreen() {
               <div className="text-[12px] text-[#718079]">محصول / گرید</div>
               <b className="mt-0.5 block text-[#18302a]">
                 {matched.product || batchDetail?.batch?.product || '—'}
-                {(matched.grade || batchDetail?.batch?.grade) ? ` · گرید ${matched.grade || batchDetail?.batch?.grade}` : ''}
+                {(matched.grade || batchDetail?.batch?.grade) ? ` · گرید ${cleanMasterLabel(matched.grade || batchDetail?.batch?.grade)}` : ''}
               </b>
             </div>
             <div className="rounded-xl bg-[#f4f7f5] p-3">
@@ -681,7 +681,7 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
                       </div>
                       <div className="space-y-1.5">
                         {linked.map((item) => {
-                          const displayName = item.name || String(item.code || '').replace(/-\d{10,}$/, '');
+                          const displayName = item.name || cleanMasterLabel(item.code);
                           return (
                           <div key={item.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[14px] ${theme.row}`}>
                             <div className="flex min-w-0 items-center gap-2 break-all">
@@ -1108,7 +1108,7 @@ export function WebUsersScreen() {
                   </label>
                   <div>
                     <span className="block font-bold text-[#425b52]">نام کاربری</span>
-                    <b className="mt-1 flex h-11 items-center rounded-lg border border-[#e3ece8] bg-[#f4f7f5] px-3 font-mono text-[14px] text-[#425b52]" dir="ltr">
+                    <b className="mt-1 flex h-11 items-center justify-end rounded-lg border border-[#e3ece8] bg-[#f4f7f5] px-3 font-mono text-[14px] text-[#425b52]" dir="ltr">
                       {editingUser.username}
                     </b>
                   </div>
@@ -1127,7 +1127,7 @@ export function WebUsersScreen() {
                 </div>
                 <div>
                   <span className="text-[13px] text-[#4e6059]">نام کاربری</span>
-                  <b className="mt-0.5 block font-mono text-[15px] text-[#18302a]" dir="ltr">{editingUser.username}</b>
+                  <b className="mt-0.5 block text-right font-mono text-[15px] text-[#18302a]" dir="ltr">{editingUser.username}</b>
                 </div>
               </div>
             )}

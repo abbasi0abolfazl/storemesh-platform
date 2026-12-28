@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "97ed4940fb6c300a3de44680fe6939dad155c79911a911a5256927c716a3e081",
+  "operational_sha256": "2a260ae2e6a2cc38f77ae8788863e8500439ccc429f5c7f71c7a71d359209f56",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-approved uiux merge, English digits & sorting UI commit (2026-12-28, d61f82a)",
-  "approval_evidence": "Owner approved merging feat/mhmdhossein-sorting-entry-exit (f5a4788) into uiux, enforcing English digits site-wide, implementing the approved 800x480 SortingEntry/SortingExit UI redesign (commit d61f82a), and refreshing LF operational_sha256 for ubuntu-latest CI. Verified post-d61f82a: React typecheck/build:all/test (51/51, 0 skipped), plus post-merge contracts (81/81 + 183/8 route parity) and sorting/sender backend tests (6 passed, 1 skipped without DATABASE_URL).",
+  "reviewed_by": "Owner-approved uiux LTR alignment, clean grade/size labels & CI branch rules (2026-12-28)",
+  "approval_evidence": "Owner requested fixing misaligned dir='ltr' values in RTL cards/tables (Sender receipt, RecentDeliveriesPanel, ReceivingStation PagedModal, ProductionSubflows, GovernanceAndSystemScreens), removing displayed auto-generated grade/size code suffixes via shared cleanMasterLabel() across all clients, adding uiux to GitHub Actions triggers, and refreshing LF operational_sha256 for ubuntu-latest CI. Verified: React typecheck (0 errors), build:all (all 4 targets), npm test (51/51, 0 skipped). Backend PG 17 suite was not re-run in this turn.",
   "surfaces": {
     "web": {
       "status": "PASS",
@@ -62,6 +62,12 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
 }
 ```
 <!-- UI-PARITY-RECORD-END -->
+
+
+## 2026-12-28 — RTL/LTR value alignment, clean grade/size labels, and `uiux` CI triggers (`uiux` branch)
+
+- Summary: Fixed misaligned `dir="ltr"` value blocks/flex/grid cells under right-aligned RTL labels (`SenderApp.tsx` receipt summary, `RecentDeliveriesPanel.tsx`, `ReceivingStation.tsx` basket table, `ProductionSubflows.tsx`, `GovernanceAndSystemScreens.tsx` username fields). Added shared `cleanMasterLabel(code, catalog?)` in `core/format.ts` and removed displayed auto-generated `-<timestamp>` grade/size code suffixes across Receiving confirmation, Sorting Entry/Exit & processing stations, Fresh Export, Inventory rows, PDA, Web Trace/Operations/Master Data, and Sender Portal while keeping unique backend codes untouched. Added `uiux` to `push.branches` in `ci.yml` and `frontend-ci.yml`, plus `team/development` to `pull_request.branches` in `frontend-ci.yml`.
+- Verification: `apps/react-clients` (`typecheck` 0 errors, `build:all` all 4 targets, `npm test` **51/51**, 0 skipped), YAML validation (`YAML OK`), and source scan (0 remaining raw grade/size renders). Backend PG 17 suite was not re-run in this turn.
 
 
 ## 2026-12-28 — Merge sorting branch (`f5a4788`), English digits site-wide, and sorting 800x480 UI redesign (`uiux` branch, `d61f82a`)

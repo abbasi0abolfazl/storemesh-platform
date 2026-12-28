@@ -6,7 +6,7 @@ name: backend-ci
 
 on:
   push:
-    branches: [main, team/development]
+    branches: [main, team/development, uiux]
     paths:
       - "apps/site-server/**"
       - "apps/cloud/**"

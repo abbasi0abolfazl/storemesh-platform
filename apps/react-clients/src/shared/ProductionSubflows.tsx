@@ -302,7 +302,7 @@ export function EntryBasketWeighRow({
           {faNumber(rowNumber)}
         </span>
       )}
-      <b className="font-mono text-[13px] text-[#17342d]" dir="ltr">{code}</b>
+      <b className="text-right font-mono text-[13px] text-[#17342d]" dir="ltr">{code}</b>
       {subtitleValue && (
         <span className="rounded-[9px] border border-[#cde3da] bg-[#edf7f3] px-2.5 py-1.5 text-center">
           <small className="block text-[12px] text-[#4e6059]">{subtitleLabel}</small>

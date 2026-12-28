@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../core/auth';
-import { dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
+import { cleanMasterLabel, dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
 import { TerminalSharedScaleBar } from '../../shared/ScaleConsole';
 import { InventoryBatchRow } from '../../shared/InventoryComponents';
 import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, RefreshIcon, StatCard, StatusBadge, TableHeader, TableRow } from '../../shared/UIPrimitives';
@@ -697,7 +697,7 @@ export function WebProductionScreen() {
                     statusLabel(b.status),
                     b.zone || '—',
                     `${faKg(b.weightKg)} kg`,
-                    `${b.product} / ${b.grade}`,
+                    `${cleanMasterLabel(b.product)} / ${cleanMasterLabel(b.grade)}`,
                     <b key="c" className="font-mono">{b.code}</b>,
                   ]}
                   badge={{ text: statusLabel(b.status), color: '#176b50', bg: '#e1f2eb' }}

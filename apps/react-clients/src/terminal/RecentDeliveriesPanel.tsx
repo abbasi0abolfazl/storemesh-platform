@@ -72,13 +72,13 @@ export function RecentDeliveriesPanel({ onEdit }: { onEdit?: (deliveryId: string
                   className="grid grid-cols-[.95fr_.9fr_1.15fr_.45fr_.7fr_.85fr_auto] items-center gap-2 border-t border-[#e8efeb] px-3 py-1.5 text-[12px]"
                 >
                   <div className="min-w-0">
-                    <b className="block truncate font-mono text-[#17342d]" dir="ltr">{row.code}</b>
+                    <b className="block truncate text-right font-mono text-[#17342d]" dir="ltr">{row.code}</b>
                     <small className="block truncate text-[11px] text-[#4d5f58]">{dtTehran(row.startedAt)}</small>
                   </div>
-                  <b className="truncate font-mono text-[#365c4f]" dir="ltr">{row.batchCode || row.rootBatchCode || '—'}</b>
+                  <b className="truncate text-right font-mono text-[#365c4f]" dir="ltr">{row.batchCode || row.rootBatchCode || '—'}</b>
                   <span className="truncate">{row.supplierName || row.supplierCode || '—'}</span>
                   <b className="font-mono">{faKg((row.baskets || []).length)}</b>
-                  <b className="font-mono whitespace-nowrap" dir="ltr">{faKg(row.receivedTotalKg ?? 0)} kg</b>
+                  <b className="text-right font-mono whitespace-nowrap" dir="ltr">{faKg(row.receivedTotalKg ?? 0)} kg</b>
                   <div>
                     <StatusBadge
                       text={statusLabel(row.status)}

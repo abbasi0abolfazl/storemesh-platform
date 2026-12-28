@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../core/auth';
-import { faKg, statusLabel, translateOperationalError } from '../../core/format';
+import { cleanMasterLabel, faKg, statusLabel, translateOperationalError } from '../../core/format';
 import { useLiveScale } from '../../core/scale';
 import { useScannerField } from '../../core/scanner';
 import { ScannerInput } from '../../shared/ScannerInput';
@@ -364,7 +364,7 @@ export function FreshExportStation({ terminalMode = false }: { terminalMode?: bo
             >
               {inventory.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.code} · {b.product} / {b.grade} · {faKg(b.weightKg)} kg
+                  {b.code} · {cleanMasterLabel(b.product)} / {cleanMasterLabel(b.grade)} · {faKg(b.weightKg)} kg
                 </option>
               ))}
             </select>

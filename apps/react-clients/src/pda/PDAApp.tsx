@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../core/auth';
 import { ApiError, newIdempotencyKey, resolveApiBase } from '../core/api';
 import { isLocalTestHost } from '../core/env';
-import { dtTehran, faKg, roleLabel, statusLabel, translateOperationalError } from '../core/format';
+import { cleanMasterLabel, dtTehran, faKg, roleLabel, statusLabel, translateOperationalError } from '../core/format';
 import { useScannerField } from '../core/scanner';
 import { TsMark } from '../shared/BrandMark';
 import { ScannerInput } from '../shared/ScannerInput';
@@ -579,7 +579,7 @@ function PDAContent() {
                     <b className="font-mono">{b.code}</b>
                     <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
                   </div>
-                  <div className="mt-1 text-[13px] text-[#4d5f58]">{b.product} · گرید {b.grade} · {b.zone}</div>
+                  <div className="mt-1 text-[13px] text-[#4d5f58]">{cleanMasterLabel(b.product)} · گرید {cleanMasterLabel(b.grade)} · {b.zone}</div>
                 </Card>
               ))}
             </div>

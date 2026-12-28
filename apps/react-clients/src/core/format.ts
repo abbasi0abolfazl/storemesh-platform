@@ -35,6 +35,17 @@ export function faKg(value: unknown): string {
   return faNumber(value, 3);
 }
 
+/** Displays master-data label without auto-generated `-<timestamp>` code suffixes. */
+export function cleanMasterLabel(
+  code: string | undefined | null,
+  catalog?: Array<{ code?: string; name?: string }>,
+): string {
+  if (!code) return '';
+  const raw = String(code);
+  const found = catalog?.find((item) => item.code === raw);
+  return found?.name || raw.replace(/-\d{10,}$/, '');
+}
+
 export function dtTehran(value: string | number | Date | undefined | null): string {
   if (!value) return '—';
   const parsed = new Date(value);

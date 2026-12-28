@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { apiRequest, newIdempotencyKey, resolveApiBase } from '../core/api';
+import { cleanMasterLabel } from '../core/format';
 import { TsMark } from '../shared/BrandMark';
 import { CheckIcon, ConfirmModal, EditIcon, TrashIcon } from '../shared/UIPrimitives';
 import warehouseImg from './warehouse-vector.svg';
@@ -348,8 +349,8 @@ export function SenderApp() {
         phone: phone.trim() || undefined,
         note: note.trim() || undefined,
         items: valid.map((r) => ({
-          gradeName: grades.find((g) => g.code === r.grade)?.name || r.grade,
-          sizeName: r.size ? (sizes.find((s) => s.code === r.size)?.name || r.size) : undefined,
+          gradeName: cleanMasterLabel(r.grade, grades),
+          sizeName: r.size ? cleanMasterLabel(r.size, sizes) : undefined,
           weightKg: Number(r.weightKg),
         })),
       });
@@ -435,8 +436,8 @@ export function SenderApp() {
       phone: item.phone || undefined,
       note: item.note || undefined,
       items: (item.expectedGradeWeights ?? []).map((rw) => ({
-        gradeName: grades.find((g) => g.code === rw.grade)?.name || rw.grade,
-        sizeName: rw.size ? (sizes.find((s) => s.code === rw.size)?.name || rw.size) : undefined,
+        gradeName: cleanMasterLabel(rw.grade, grades),
+        sizeName: rw.size ? cleanMasterLabel(rw.size, sizes) : undefined,
         weightKg: Number(rw.weightKg),
       })),
     });
@@ -684,13 +685,13 @@ export function SenderApp() {
                 </div>
                 <div>
                   <span className="text-[#4d5f58]">مجموع وزن</span>
-                  <b className="mt-0.5 block font-mono text-[14px] text-[#176b50]" dir="ltr">
+                  <b className="mt-0.5 block text-right font-mono text-[14px] text-[#176b50]" dir="ltr">
                     {doneSummary.totalKg.toLocaleString('en-US')} kg
                   </b>
                 </div>
                 <div>
                   <span className="text-[#4e6059]">زمان ثبت</span>
-                  <b className="mt-0.5 block text-[14px] text-[#18302a]">
+                  <b className="mt-0.5 block text-right font-mono text-[14px] text-[#18302a]" dir="ltr">
                     {new Date(doneSummary.createdAt).toLocaleString('fa-IR-u-nu-latn', {
                       dateStyle: 'short',
                       timeStyle: 'short',
@@ -706,7 +707,7 @@ export function SenderApp() {
                 {doneSummary.phone && (
                   <div>
                     <span className="text-[#4e6059]">شماره تماس</span>
-                    <b className="mt-0.5 block font-mono text-[14px] text-[#18302a]" dir="ltr">{doneSummary.phone}</b>
+                    <b className="mt-0.5 block text-right font-mono text-[14px] text-[#18302a]" dir="ltr">{doneSummary.phone}</b>
                   </div>
                 )}
                 {doneSummary.note && (
@@ -900,7 +901,7 @@ export function SenderApp() {
                           {productGrades
                             .filter((g) => g.code === row.grade || sizePool.some((s) => !rows.some((r) => r.id !== row.id && r.grade === g.code && (r.size || '') === s)))
                             .map((g) => (
-                              <option key={g.code} value={g.code}>{g.name || g.code}</option>
+                              <option key={g.code} value={g.code}>{g.name || cleanMasterLabel(g.code)}</option>
                             ))}
                         </select>
                       </label>
@@ -1081,8 +1082,8 @@ export function SenderApp() {
                 <div className="space-y-1.5">
                   <span className="block text-[12px] font-bold text-[#4e6059]">تفکیک گرید و اندازه</span>
                   {validRows.map((r) => {
-                    const gName = grades.find((g) => g.code === r.grade)?.name || r.grade;
-                    const sName = r.size ? sizes.find((s) => s.code === r.size)?.name || r.size : '';
+                    const gName = cleanMasterLabel(r.grade, grades);
+                    const sName = r.size ? cleanMasterLabel(r.size, sizes) : '';
                     return (
                       <div key={r.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#e6efeb] px-3 py-1.5 text-[12px]">
                         <span className="flex flex-wrap items-center gap-1.5 font-bold text-[#18302a]">

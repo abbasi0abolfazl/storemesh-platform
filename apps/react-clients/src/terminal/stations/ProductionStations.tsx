@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../core/auth';
 import { isLocalTestHost } from '../../core/env';
-import { faKg, faNumber, statusLabel, translateOperationalError } from '../../core/format';
+import { cleanMasterLabel, faKg, faNumber, statusLabel, translateOperationalError } from '../../core/format';
 import {
   allocateParentContributions,
   buildSortingEntryDraftKey,
@@ -127,15 +127,15 @@ export function SortingEntryStation({
   }, [api]);
 
   const productLabel = useCallback(
-    (code: string) => products.find((p: any) => p.code === code)?.name || code,
+    (code: string) => cleanMasterLabel(code, products),
     [products],
   );
   const gradeLabel = useCallback(
-    (code: string) => grades.find((g: any) => g.code === code)?.name || code,
+    (code: string) => cleanMasterLabel(code, grades),
     [grades],
   );
   const sizeLabel = useCallback(
-    (code: string) => sizes.find((s: any) => s.code === code)?.name || code,
+    (code: string) => cleanMasterLabel(code, sizes),
     [sizes],
   );
 
@@ -1345,15 +1345,15 @@ export function SortingExitStation({
   const destinationLabel = (code: string) =>
     SORTING_DESTINATIONS.find(([v]) => v === code)?.[1] || zoneLabel(code);
   const productLabel = useCallback(
-    (code: string) => products.find((p: any) => p.code === code)?.name || code,
+    (code: string) => cleanMasterLabel(code, products),
     [products],
   );
   const gradeLabel = useCallback(
-    (code: string) => grades.find((g: any) => g.code === code)?.name || code,
+    (code: string) => cleanMasterLabel(code, grades),
     [grades],
   );
   const sizeLabel = useCallback(
-    (code: string) => sizes.find((s: any) => s.code === code)?.name || code,
+    (code: string) => cleanMasterLabel(code, sizes),
     [sizes],
   );
 
@@ -1576,8 +1576,8 @@ export function SortingExitStation({
     </React.Fragment>
   );
 
-  const selectedGradeLabel = productGrades.find((g: any) => g.code === draftGrade)?.name || draftGrade || 'انتخاب گرید';
-  const selectedSizeLabel = productSizes.find((s: any) => s.code === draftSize)?.name || draftSize || 'انتخاب سایز';
+  const selectedGradeLabel = draftGrade ? gradeLabel(draftGrade) : 'انتخاب گرید';
+  const selectedSizeLabel = draftSize ? sizeLabel(draftSize) : 'انتخاب سایز';
   const selectedDestLabel = destinationLabel(draftDestination) || 'انتخاب مقصد';
   const selectedLossLabel = lossReason ? lossReasonLabel(lossReason) : '';
   const lossNeedsAmber = !selectedLossLabel;
@@ -1586,14 +1586,14 @@ export function SortingExitStation({
     activePicker === 'grade'
       ? {
           title: 'انتخاب گرید خروجی',
-          options: productGrades.map((g: any) => ({ value: g.code, label: g.name || g.code })),
+          options: productGrades.map((g: any) => ({ value: g.code, label: g.name || cleanMasterLabel(g.code) })),
           selectedValue: draftGrade,
           onSelect: (val: string) => setDraftGrade(val),
         }
       : activePicker === 'size'
         ? {
             title: 'انتخاب سایز خروجی',
-            options: productSizes.map((s: any) => ({ value: s.code, label: s.name || s.code })),
+            options: productSizes.map((s: any) => ({ value: s.code, label: s.name || cleanMasterLabel(s.code) })),
             selectedValue: draftSize,
             onSelect: (val: string) => setDraftSize(val),
           }
@@ -2404,7 +2404,7 @@ export function SliceStation() {
           >
             {inventory.map((b) => (
               <option key={b.id} value={b.id}>
-                {b.code} · {b.product} / {b.grade} · {faKg(b.weightKg)} kg
+                {b.code} · {cleanMasterLabel(b.product)} / {cleanMasterLabel(b.grade)} · {faKg(b.weightKg)} kg
               </option>
             ))}
           </select>
@@ -2672,7 +2672,7 @@ function CycleAndPackagingStation({
                       }
                     />
                     <b className="font-mono">{b.code}</b>
-                    <span>{b.product} / {b.grade}</span>
+                    <span>{cleanMasterLabel(b.product)} / {cleanMasterLabel(b.grade)}</span>
                     <b className="mr-auto font-mono">{faKg(b.weightKg)} kg</b>
                   </label>
                 ))
@@ -2719,7 +2719,7 @@ function CycleAndPackagingStation({
               >
                 {inventory.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.code} · {b.product} / {b.grade} · {faKg(b.weightKg)} kg
+                    {b.code} · {cleanMasterLabel(b.product)} / {cleanMasterLabel(b.grade)} · {faKg(b.weightKg)} kg
                   </option>
                 ))}
               </select>

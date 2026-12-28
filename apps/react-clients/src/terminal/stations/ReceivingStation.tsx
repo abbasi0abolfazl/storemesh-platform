@@ -1,7 +1,7 @@
 import { printQrLabel } from '../../core/print';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../core/auth';
-import { dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
+import { cleanMasterLabel, dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
 import { useLiveScale } from '../../core/scale';
 import { readScannerKeyChar, useScannerField } from '../../core/scanner';
 import { readSingleUseTypes } from '../../core/singleUseTypes';
@@ -492,16 +492,14 @@ export function ReceivingStation({
   const gradeName = useCallback(
     (code: string) => {
       if (!code) return '';
-      const found = allGrades.find((g) => g.code === code) || grades.find((g) => g.code === code);
-      return found?.name || code.replace(/-\d{10,}$/, '');
+      return cleanMasterLabel(code, allGrades.length ? allGrades : grades);
     },
     [allGrades, grades],
   );
   const sizeName = useCallback(
     (code: string) => {
       if (!code) return '';
-      const found = allSizes.find((s) => s.code === code) || sizes.find((s) => s.code === code);
-      return found?.name || code.replace(/-\d{10,}$/, '');
+      return cleanMasterLabel(code, allSizes.length ? allSizes : sizes);
     },
     [allSizes, sizes],
   );
@@ -1098,7 +1096,7 @@ export function ReceivingStation({
                 ['موقعیت فعلی', zones.find((z) => z.code === (completedDelivery.coldStorageZone || coldDestination))?.name || completedDelivery.coldStorageZone || coldDestination],
                 ['تأمین‌کننده', completedDelivery.supplierName || completedDelivery.supplierCode],
                 ['زمان ثبت', dtTehran(completedDelivery.completedAt || completedDelivery.startedAt)],
-                ['محصول', [...new Set(deliveryBaskets.map((b) => [b.product, b.grade, b.size].filter(Boolean).join(' · ')))].join('، ') || '—'],
+                ['محصول', [...new Set(deliveryBaskets.map((b) => [cleanMasterLabel(b.product, products), gradeName(b.grade), sizeName(b.size)].filter(Boolean).join(' · ')))].join('، ') || '—'],
                 ['کنترل کیفیت', [...new Set(deliveryBaskets.map((b) => b.qcStatus).filter(Boolean))].map(statusLabel).join('، ') || '—'],
                 ['مجموع ناخالص (kg)', deliveryBaskets.every((b) => b.grossWeightKg != null) ? faKg(deliveryBaskets.reduce((sum, b) => sum + Number(b.grossWeightKg), 0)) : '—'],
                 ['مجموع خالص (kg)', faKg(deliveryBaskets.reduce((sum, b) => sum + Number(b.weightKg || 0), 0))],
@@ -1985,9 +1983,9 @@ export function ReceivingStation({
                 style={{ gridTemplateColumns: '.35fr 1.1fr 1.2fr .8fr 1.55fr' }}
               >
                 <span className="tabular-nums">{basketPage * 4 + idx + 1}</span>
-                <b className="font-mono break-all" dir="ltr">{containerCode}{b.exceptionalOverrides?.length ? <span aria-label="استثنا" title="استثنا" className="mr-1 inline-block h-2 w-2 rounded-full bg-[#b45309]" /> : null}</b>
+                <b className="text-right font-mono break-all" dir="ltr">{containerCode}{b.exceptionalOverrides?.length ? <span aria-label="استثنا" title="استثنا" className="mr-1 inline-block h-2 w-2 rounded-full bg-[#b45309]" /> : null}</b>
                 <span className="break-words">{productLabel} · <span className="font-bold text-[#0e6242]">گرید {gradeLabel}</span>{sizeLabel ? <> · <span className="font-bold text-[#8a4b08]">اندازه {sizeLabel}</span></> : ''}{!canModify ? <span className="mr-1 inline-block"><StatusBadge text={statusLabel(b.status)} tone="warn" /></span> : null}{b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 inline-block rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}</span>
-                <b className="font-mono tabular-nums text-[#176b50]" dir="ltr">{faKg(b.weightKg)} kg</b>
+                <b className="text-right font-mono tabular-nums text-[#176b50]" dir="ltr">{faKg(b.weightKg)} kg</b>
                 <div className="flex flex-wrap gap-1">
                   {!completedDelivery && (
                   <button
