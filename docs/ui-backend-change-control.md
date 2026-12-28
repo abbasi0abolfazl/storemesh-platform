@@ -1,6 +1,6 @@
 # UI / Backend Change Control
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 ## Current UI parity gate
 
@@ -28,22 +28,22 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "66a6d9254218d9fc9ac62a29093b6327c5ce0d49060934d1154108b2c8f3fc23",
+  "operational_sha256": "cf1a4f435326eae5a7efba6975c0116c45adbc84ab40f86a2429e87bac90ebd4",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-approved uiux audit & verification review (2026-12-27)",
-  "approval_evidence": "Owner approved updating LF parity fingerprints for ubuntu-latest CI after full React typecheck/build:all/test (34/34), contracts (80/80 + 182/8 parity), real PostgreSQL 17.12 suite (site-server 585/585, cloud 12/12, 0 skipped), and live Playwright + WCAG 2.2 AA inspection across 320px-1920px & 800x480 for Web, Terminal, PDA, and Sender (commits 39688c1, 81d60a9, f578e32).",
+  "reviewed_by": "Owner-approved uiux commit & parity update (2026-12-28, 97a230c)",
+  "approval_evidence": "Owner approved committing and pushing receiving reopen guard & modular NoticeBanner fixes (commit 97a230c) and refreshing LF operational_sha256 for ubuntu-latest CI. Verified post-97a230c: React typecheck/build:all/test (34/34), direct reopenDelivery guard smoke test (PASS), sender-declaration-edit (1/1), and non-PG receiving tests (25 passed, 2 skipped without DATABASE_URL).",
   "surfaces": {
     "web": {
       "status": "PASS",
-      "evidence": "WebLogin and unlocked sections (receiving, master-data, containers, users, system) verified at 320px-1920px: closed sidebar visibility, h1=1, max-w-[1360px], ConfirmModal replacements, AA contrast updates, ModalDialog Tab trap + Escape/focus restore, 0 unlabeled inputs, self-hosted Vazirmatn.woff2, and 0 console/network errors."
+      "evidence": "WebLogin and unlocked sections (receiving, master-data, containers, users, system) verified at 320px-1920px; post-00294e3 verified MasterData Products distinct emerald Grade vs amber Size cards (1280x800, 0 console errors) and Users Create ModalDialog retaining focus during sequential typing ('علی رضایی', inputFocused=1, closeFocused=0, Escape closes)."
     },
     "terminal": {
       "status": "PASS",
-      "evidence": "TerminalLogin, StationSelector, RecentDeliveriesPanel (320x568 & 800x480, h1=1, 0 overflow), and unlocked stations (receiving with size sync + live row progress + cancelled basket removal, sorting-entry, sorting-exit) verified at 800x480 & 1280x720 with touch select picker, compact hardware badges, single-line SCALE-01 selector, and 0 console/network errors."
+      "evidence": "TerminalLogin, StationSelector, RecentDeliveriesPanel, and unlocked stations verified at 800x480 & 1280x720; post-00294e3 verified Receiving capture centered scan prompt, clean grade/size labels without raw code suffixes (A-1798296917456 -> A), and distinct Grade vs Size badges with 0 console errors and no horizontal overflow."
     },
     "pda": {
       "status": "PASS",
-      "evidence": "PDALogin (zoom restored), Role Selector, and all 7 SVG-icon tabs verified at 320x568, 375x812, and 1280x720: 0 horizontal overflow, aria-current='page', ConfirmModal queue delete, 0 unlabeled inputs, plus full logged-in Sender Portal verification (320-1920px, h1=1, (grade,size) pair lock, edit-after-submit, unsaved-draft ConfirmModal)."
+      "evidence": "PDALogin (zoom restored), Role Selector, and all 7 SVG-icon tabs verified at 320x568, 375x812, and 1280x720; Sender Portal distinct Grade/Size summary badges and shared ModalDialog focus fix built and covered by 34/34 React tests."
     }
   },
   "single_product": {
@@ -62,6 +62,18 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
 }
 ```
 <!-- UI-PARITY-RECORD-END -->
+
+
+## 2026-12-28 — Receiving reopen guard and modular NoticeBanner (`uiux` branch, `97a230c`)
+
+- Summary: Blocked `StoreMesh.reopenDelivery` with `409 DELIVERY_ALREADY_ADVANCED` when any non-cancelled delivery basket has progressed beyond `RECEIVED` or has downstream records; cleared `editDeliveryId` on exit and regular station entry in `TerminalApp.tsx` (decoupled `receivingKey` from `editDeliveryId`); prevented `ReceivingStation.tsx` `handleStartDelivery` from merging a new `selectedDeclarationId` into an open delivery (removed swallowed `.catch(() => undefined)` on `useSenderDeclaration`); displayed real basket status badges and disabled actions when `status !== 'RECEIVED'`; added `DELIVERY_ALREADY_OPEN`, `DELIVERY_ALREADY_ADVANCED`, and `CONSUMED` labels in `format.ts`; exported `useNotice()` and added `onClose`, `8000ms` default auto-dismiss for `tone="error"`, and hover/focus pause in `NoticeBanner`, wired into `ProductionStations.tsx` (all 6 components), `ReceivingStation.tsx`, and `TerminalApp.tsx`.
+- Verification: `apps/react-clients` (`typecheck`, `build:all`, **34/34** unit tests), direct `reopenDelivery` smoke test (**PASS**), `sender-declaration-edit.test.js` (**1/1**), and 6 non-PG receiving test files (**25 passed, 0 failed, 2 skipped** requiring `DATABASE_URL`).
+
+
+## 2026-12-28 — Scan prompt alignment, grade/size visual distinction, and ModalDialog focus fix (`uiux` branch, `00294e3`)
+
+- Summary: Centered `سبد را اسکن کنید` in `ReceivingStation.tsx`, resolved inactive grade/size display names via `allMasterData` (stripping generated `-<timestamp>` suffixes as fallback) across labels/chips/lists, visually differentiated Grades (emerald) and Sizes (amber) across `GovernanceAndSystemScreens.tsx`, `ReceivingStation.tsx`, and `SenderApp.tsx`, and stored `ModalDialog`'s `onClose` callback in a ref (`useEffect` depends only on `[open]`) so typing inside modals never jumps focus to the close button.
+- Verification: `apps/react-clients` (`typecheck`, `build:all`, **34/34** unit tests passed); targeted browser checks confirmed live rendering on `localhost:8080` (MasterData Products and Create User modal sequential typing) and `localhost:8081` (Receiving capture view).
 
 
 ## 2026-12-27 — Unlocked Web, Terminal 800x480, PDA, and Sender UI/UX hardening (`uiux` branch)

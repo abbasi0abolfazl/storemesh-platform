@@ -22,12 +22,14 @@ export function ReceivingStation({
   embedded = false,
   initialDeliveryId = '',
   onRegisterStepBack,
+  onEditDeliveryHandled,
 }: {
   initialScanCode?: string;
   terminalMode?: boolean;
   embedded?: boolean;
   initialDeliveryId?: string;
   onRegisterStepBack?: (handler: (() => boolean) | null) => void;
+  onEditDeliveryHandled?: () => void;
 }) {
   const { api, claims, sessionId, ensureSession } = useAuth();
   const { weightKg, setActiveCode, captureMeasurement, refreshDevices } = useLiveScale();
@@ -48,7 +50,9 @@ export function ReceivingStation({
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [grades, setGrades] = useState<any[]>([]);
+  const [allGrades, setAllGrades] = useState<any[]>([]);
   const [sizes, setSizes] = useState<any[]>([]);
+  const [allSizes, setAllSizes] = useState<any[]>([]);
   const [zones, setZones] = useState<any[]>([]);
   const [containers, setContainers] = useState<any[]>([]);
   const [deliveries, setDeliveries] = useState<any[]>([]);
@@ -108,11 +112,11 @@ export function ReceivingStation({
     setLoading(true);
     try {
       const currentSessionId = await ensureSession(undefined, 'RECEIVING').catch(() => sessionId || '');
-      const [sup, prod, gr, sz, zn, cont, deliv, inv, exc, cfg, declarations] = await Promise.all([
+      const [sup, prod, grAll, szAll, zn, cont, deliv, inv, exc, cfg, declarations] = await Promise.all([
         api.masterData('suppliers'),
         api.masterData('products'),
-        api.masterData('grades'),
-        api.masterData('sizes'),
+        api.allMasterData ? api.allMasterData('grades') : api.masterData('grades'),
+        api.allMasterData ? api.allMasterData('sizes') : api.masterData('sizes'),
         api.masterData('zones'),
         api.containers(),
         api.deliveries(),
@@ -121,9 +125,13 @@ export function ReceivingStation({
         api.configurations().catch(() => []),
         api.senderDeclarations('PENDING').catch(() => []),
       ]);
+      const gr = grAll.filter((x: any) => x.status === 'ACTIVE' && !x.deleted);
+      const sz = szAll.filter((x: any) => x.status === 'ACTIVE' && !x.deleted);
       setSuppliers(sup);
       setProducts(prod);
+      setAllGrades(grAll);
       setGrades(gr);
+      setAllSizes(szAll);
       setSizes(sz);
       setZones(zn);
       setContainers(cont);
@@ -159,6 +167,7 @@ export function ReceivingStation({
       // completed) and land on capture so more baskets can be added.
       if (initialDeliveryId && !initialDeliveryHandledRef.current) {
         initialDeliveryHandledRef.current = true;
+        onEditDeliveryHandled?.();
         const target = deliv.find((d: any) => d.id === initialDeliveryId);
         if (target && target.status !== 'CANCELLED') {
           if (target.status === 'COMPLETED') {
@@ -481,9 +490,39 @@ export function ReceivingStation({
   );
 
   const gradeName = useCallback(
-    (code: string) => grades.find((g) => g.code === code)?.name || code,
-    [grades],
+    (code: string) => {
+      if (!code) return '';
+      const found = allGrades.find((g) => g.code === code) || grades.find((g) => g.code === code);
+      return found?.name || code.replace(/-\d{10,}$/, '');
+    },
+    [allGrades, grades],
   );
+  const sizeName = useCallback(
+    (code: string) => {
+      if (!code) return '';
+      const found = allSizes.find((s) => s.code === code) || sizes.find((s) => s.code === code);
+      return found?.name || code.replace(/-\d{10,}$/, '');
+    },
+    [allSizes, sizes],
+  );
+
+  const gradeSelectOptions = useMemo(() => {
+    const active = grades.filter((g: any) => g.productCodes?.includes(product) || g.code === grade);
+    if (grade && !active.some((g: any) => g.code === grade)) {
+      const inactiveMatch = allGrades.find((g: any) => g.code === grade);
+      return [...active, inactiveMatch || { code: grade, name: gradeName(grade) }];
+    }
+    return active;
+  }, [grades, allGrades, product, grade, gradeName]);
+
+  const sizeSelectOptions = useMemo(() => {
+    const active = sizes.filter((s: any) => s.productCodes?.includes(product) || s.code === size);
+    if (size && !active.some((s: any) => s.code === size)) {
+      const inactiveMatch = allSizes.find((s: any) => s.code === size);
+      return [...active, inactiveMatch || { code: size, name: sizeName(size) }];
+    }
+    return active;
+  }, [sizes, allSizes, product, size, sizeName]);
 
   const receivingPolicy = useMemo(() => {
     const cfg = configs.find((c) => c.scope === 'RECEIVING' && c.status === 'ACTIVE')?.values || {};
@@ -577,13 +616,18 @@ export function ReceivingStation({
       // Returning to the setup form edits the same open delivery instead
       // of creating a new one.
       if (hasOpenDelivery && activeDelivery) {
+        if (selectedDeclarationId) {
+          setNotice({
+            tone: 'warn',
+            text: `یک تحویل باز (${activeDelivery.code}) در این نشست فعال است؛ ابتدا آن را تکمیل یا لغو کنید تا ارسال جدید به آن متصل نشود.`,
+          });
+          return;
+        }
         await api.updateDeliveryExpected(activeDelivery.id, {
           sessionId: sid,
           supplierCode: effectiveSupplierCode,
           expectedGradeWeights: validExpected,
         });
-        if (selectedDeclarationId) await api.useSenderDeclaration(selectedDeclarationId, activeDelivery.id).catch(() => undefined);
-        setSelectedDeclarationId('');
         setViewingDeliveryStep(false);
         setStage('capture');
         await loadAll();
@@ -594,7 +638,9 @@ export function ReceivingStation({
         sessionId: sid,
         ...(validExpected.length ? { expectedGradeWeights: validExpected } : {}),
       });
-      if (selectedDeclarationId) await api.useSenderDeclaration(selectedDeclarationId, created.id).catch(() => undefined);
+      if (selectedDeclarationId) {
+        await api.useSenderDeclaration(selectedDeclarationId, created.id);
+      }
       setSelectedDeclarationId('');
       setCompletedDeliveryId('');
       setFulfillment(null);
@@ -674,8 +720,8 @@ export function ReceivingStation({
         }
         if (rowBlockedByCompletion) {
           if (nextIncompletePair) {
-            const nextG = grades.find((x) => x.code === nextIncompletePair.grade)?.name || nextIncompletePair.grade;
-            const nextS = nextIncompletePair.size ? sizes.find((x) => x.code === nextIncompletePair.size)?.name || nextIncompletePair.size : '';
+            const nextG = gradeName(nextIncompletePair.grade);
+            const nextS = nextIncompletePair.size ? sizeName(nextIncompletePair.size) : '';
             throw new Error(
               `وزن اعلام‌شده این ردیف کامل شده است؛ به ردیف بعدی (${nextG}${nextS ? ` · ${nextS}` : ''}) بروید یا «ثبت مازاد وزن» را بزنید.`,
             );
@@ -728,10 +774,10 @@ export function ReceivingStation({
             setGrade(nextRow.grade);
             if (nextRow.size) setSize(nextRow.size);
             setAllowOverExpected(false);
-            const curG = grades.find((x) => x.code === grade)?.name || grade;
-            const curS = size ? sizes.find((x) => x.code === size)?.name || size : '';
-            const nxtG = grades.find((x) => x.code === nextRow.grade)?.name || nextRow.grade;
-            const nxtS = nextRow.size ? sizes.find((x) => x.code === nextRow.size)?.name || nextRow.size : '';
+            const curG = gradeName(grade);
+            const curS = size ? sizeName(size) : '';
+            const nxtG = gradeName(nextRow.grade);
+            const nxtS = nextRow.size ? sizeName(nextRow.size) : '';
             setNotice({
               tone: 'success',
               text: `وزن ردیف ${curG}${curS ? ` · ${curS}` : ''} تکمیل شد؛ انتخابگر به ${nxtG}${nxtS ? ` · ${nxtS}` : ''} رفت.`,
@@ -1017,7 +1063,7 @@ export function ReceivingStation({
 
   return (
     <div className={terminalMode ? 'terminal-receiving mx-auto max-w-[1280px] space-y-4 p-4' : embedded ? 'space-y-4 p-3 sm:p-4' : 'mx-auto max-w-[1280px] space-y-4 p-4'} dir="rtl">
-      {notice && <NoticeBanner key={notice.id} tone={notice.tone}>{notice.text}</NoticeBanner>}
+      {notice && <NoticeBanner key={notice.id} tone={notice.tone} onClose={() => setNotice(null)}>{notice.text}</NoticeBanner>}
 
       {shortageAlerts.length > 0 && stage === 'setup' && !shortageSeen && (
         <NoticeBanner tone="warn" durationMs={6000}>
@@ -1291,10 +1337,10 @@ export function ReceivingStation({
                     const rowChips = gradeItems
                       .filter((g: any) => g.grade)
                       .map((g: any) => {
-                        const gName = grades.find((x) => x.code === g.grade)?.name || g.grade;
+                        const gName = gradeName(g.grade);
                         const sCode = g.size || d.sizeCode;
-                        const sName = sCode ? (sizes.find((x) => x.code === sCode)?.name || sCode) : '';
-                        return `${gName}${sName ? ` (${sName})` : ''} · ${faKg(g.weightKg)} kg`;
+                        const sName = sCode ? sizeName(sCode) : '';
+                        return `گرید ${gName}${sName ? ` · اندازه ${sName}` : ''} · ${faKg(g.weightKg)} kg`;
                       });
                     const timeLabel = d.createdAt
                       ? new Date(d.createdAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
@@ -1399,11 +1445,11 @@ export function ReceivingStation({
           <Card className={terminalMode ? 'terminal-receiving-capture-shell' : 'p-5'}>
             <form onSubmit={handleReceiveOrUpdateBasket} className={terminalMode ? "space-y-4" : "mt-4 space-y-3"}>
               <div className={terminalMode ? "terminal-receiving-scan-card" : "space-y-3"}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="rounded-xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] px-4 py-2 text-[15px] font-extrabold text-[#18302a]">
+              <div className="relative flex min-h-[42px] items-center justify-center px-12 sm:px-0">
+                <span className="rounded-xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] px-5 py-2 text-[15px] font-extrabold text-[#18302a]">
                   سبد را اسکن کنید
                 </span>
-                <span className="rounded-full bg-[#dff3e9] px-3 py-1 text-[13px] font-bold text-[#0e6242]">
+                <span className="absolute left-0 rounded-full bg-[#dff3e9] px-3 py-1 text-[13px] font-bold text-[#0e6242]">
                   {faKg(deliveryBaskets.length + 1)}{expectedContainerCount > 0 ? ` / ${faKg(expectedContainerCount)}` : ''}
                 </span>
               </div>
@@ -1418,8 +1464,8 @@ export function ReceivingStation({
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {declaredPairProgress.map((pair, pairIdx) => {
-                      const gLabel = grades.find((x) => x.code === pair.grade)?.name || pair.grade;
-                      const sLabel = pair.size ? sizes.find((x) => x.code === pair.size)?.name || pair.size : '';
+                      const gLabel = gradeName(pair.grade);
+                      const sLabel = pair.size ? sizeName(pair.size) : '';
                       const isActive = grade === pair.grade && (!pair.size || size === pair.size);
                       return (
                         <button
@@ -1429,7 +1475,7 @@ export function ReceivingStation({
                             setGrade(pair.grade);
                             if (pair.size) setSize(pair.size);
                           }}
-                          className={`!min-h-[30px] rounded-lg border px-2.5 py-0.5 text-[12px] font-bold transition ${
+                          className={`inline-flex !min-h-[30px] items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-[12px] font-bold transition ${
                             isActive
                               ? pair.completed
                                 ? 'border-[#146e48] bg-[#146e48] text-white'
@@ -1440,7 +1486,17 @@ export function ReceivingStation({
                           }`}
                         >
                           {pair.completed ? '✓ ' : ''}
-                          {gLabel}{sLabel ? ` · ${sLabel}` : ''}: {faKg(pair.receivedKg)} / {faKg(pair.weightKg)} kg
+                          <span>گرید {gLabel}</span>
+                          {sLabel ? (
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[11px] font-extrabold ${
+                                isActive ? 'bg-white/20 text-white' : 'bg-[#fff1cf] text-[#8a4b08]'
+                              }`}
+                            >
+                              اندازه {sLabel}
+                            </span>
+                          ) : null}
+                          <span className="font-mono tabular-nums" dir="ltr">{faKg(pair.receivedKg)} / {faKg(pair.weightKg)} kg</span>
                         </button>
                       );
                     })}
@@ -1497,30 +1553,36 @@ export function ReceivingStation({
                   </select>
                 </label>
                 <label htmlFor="rcv-grade" className="text-[13px] font-bold text-[#425b52]">
-                  {terminalMode ? 'گرید اولیه' : 'گرید'}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>{terminalMode ? 'گرید اولیه' : 'گرید'}</span>
+                    <span className="rounded bg-[#dff3e9] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0e6242]">کیفیت</span>
+                  </span>
                   <select
                     id="rcv-grade"
                     aria-label={terminalMode ? 'گرید اولیه' : 'گرید'}
                     value={grade}
                     onChange={(e) => setGrade(e.target.value)}
-                    className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
+                    className="mt-1 h-12 w-full rounded-xl border border-[#b7dcd0] bg-[#fbfdfc] px-2.5 text-[14px]"
                   >
-                    {grades.filter((g: any) => g.productCodes?.includes(product) || g.code === grade).map((g) => (
-                      <option key={g.code} value={g.code}>{g.name || g.code}</option>
+                    {gradeSelectOptions.map((g) => (
+                      <option key={g.code} value={g.code}>{g.name || gradeName(g.code)}</option>
                     ))}
                   </select>
                 </label>
                 <label htmlFor="rcv-size" className="text-[13px] font-bold text-[#425b52]">
-                  {terminalMode ? 'اندازه اولیه' : 'اندازه'}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>{terminalMode ? 'اندازه اولیه' : 'اندازه'}</span>
+                    <span className="rounded bg-[#fff1cf] px-1.5 py-0.5 text-[10px] font-extrabold text-[#8a4b08]">ابعاد</span>
+                  </span>
                   <select
                     id="rcv-size"
                     aria-label={terminalMode ? 'اندازه اولیه' : 'اندازه'}
                     value={size}
                     onChange={(e) => setSize(e.target.value)}
-                    className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
+                    className="mt-1 h-12 w-full rounded-xl border border-[#e4d5ad] bg-[#fffcf8] px-2.5 text-[14px]"
                   >
-                    {sizes.filter((s: any) => s.productCodes?.includes(product) || s.code === size).map((s) => (
-                      <option key={s.code} value={s.code}>{s.name || s.code}</option>
+                    {sizeSelectOptions.map((s) => (
+                      <option key={s.code} value={s.code}>{s.name || sizeName(s.code)}</option>
                     ))}
                   </select>
                 </label>
@@ -1648,35 +1710,41 @@ export function ReceivingStation({
               <div className="max-h-[380px] space-y-2 overflow-auto">
                 {deliveryBaskets.map((b) => {
                   const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || '—';
+                  const canModify = b.status === 'RECEIVED';
+                  const lockedTitle = 'این سبد وارد مراحل بعدی شده و از دریافت قابل تغییر نیست';
                   return (
                     <div key={b.id} className="rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <b className="font-mono text-[15px] text-[#17342d]">{b.rootBatchCode || b.code}{b.exceptionalOverrides?.length ? <span aria-hidden="true" title="استثنا" className="mr-1">🔸</span> : null}</b>
                           <span className="mx-2 text-[13px] text-[#4e6059]">ظرف: {containerCode}</span>
-                          <StatusBadge text={statusLabel(b.status)} tone={b.status === 'CANCELLED' ? 'bad' : 'good'} />
+                          <StatusBadge text={statusLabel(b.status)} tone={b.status === 'CANCELLED' ? 'bad' : canModify ? 'good' : 'warn'} />
                           {b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}
                         </div>
                         <b className="font-mono text-[16px] text-[#176b50]">{faKg(b.weightKg)} kg</b>
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#4e6059]">
-                        <span>{b.product} · گرید {b.grade} · {b.size} · {dtTehran(b.createdAt)}</span>
+                        <span>{products.find((p) => p.code === b.product)?.name || b.product} · <span className="font-bold text-[#0e6242]">گرید {gradeName(b.grade)}</span>{b.size ? <> · <span className="font-bold text-[#8a4b08]">اندازه {sizeName(b.size)}</span></> : ''} · {dtTehran(b.createdAt)}</span>
                         <div className="flex flex-wrap gap-1.5">
                           <button
                             type="button"
+                            disabled={!canModify}
+                            title={!canModify ? lockedTitle : undefined}
                             onClick={() => {
                               setEditingBasketId(b.id);
                               setProduct(b.product || product);
                               setGrade(b.grade || grade);
                               setSize(b.size || size);
                             }}
-                            className="rounded border border-[#cbd8d2] bg-white px-2 py-1 text-[13px] font-bold text-[#174237]"
+                            className="rounded border border-[#cbd8d2] bg-white px-2 py-1 text-[13px] font-bold text-[#174237] disabled:cursor-not-allowed disabled:opacity-45"
                           >
                             ویرایش
                           </button>
                           {completedDelivery && (
                             <button
                               type="button"
+                              disabled={!canModify}
+                              title={!canModify ? lockedTitle : undefined}
                               onClick={() => {
                                 setPostConfirmBasket(b);
                                 setProduct(b.product || product);
@@ -1684,22 +1752,26 @@ export function ReceivingStation({
                                 setSize(b.size || size);
                                 setPostConfirmManualKg(String(b.weightKg || ''));
                               }}
-                              className="rounded border border-[#cbd8d2] bg-white px-2 py-1 text-[13px] font-bold text-[#176b50]"
+                              className="rounded border border-[#cbd8d2] bg-white px-2 py-1 text-[13px] font-bold text-[#176b50] disabled:cursor-not-allowed disabled:opacity-45"
                             >
                               اصلاح
                             </button>
                           )}
                           <button
                             type="button"
+                            disabled={!canModify}
+                            title={!canModify ? lockedTitle : undefined}
                             onClick={() => { setExceptionReturnToList(false); setExceptionReason(''); setExceptionScope('single'); setOverrideBasket(b); }}
-                            className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-1 text-[13px] font-bold text-[#8a5d0c]"
+                            className="rounded border border-[#e6d1a5] bg-[#fffaf0] px-2 py-1 text-[13px] font-bold text-[#8a5d0c] disabled:cursor-not-allowed disabled:opacity-45"
                           >
                             تصمیم استثنایی
                           </button>
                           <button
                             type="button"
+                            disabled={!canModify}
+                            title={!canModify ? lockedTitle : undefined}
                             onClick={() => setPendingCancelBasketId(b.id)}
-                            className="rounded border border-[#efc4c4] bg-white px-2 py-1 text-[13px] font-bold text-[#a62b2b]"
+                            className="rounded border border-[#efc4c4] bg-white px-2 py-1 text-[13px] font-bold text-[#a62b2b] disabled:cursor-not-allowed disabled:opacity-45"
                           >
                             لغو
                           </button>
@@ -1824,8 +1896,10 @@ export function ReceivingStation({
         {deliveryBaskets.slice(basketPage * 4, (basketPage + 1) * 4).map((b, idx) => {
           const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || '—';
           const productLabel = products.find((p) => p.code === b.product)?.name || b.product;
-          const gradeLabel = grades.find((g) => g.code === b.grade)?.name || b.grade;
-          const sizeLabel = sizes.find((s) => s.code === b.size)?.name || b.size;
+          const gradeLabel = gradeName(b.grade);
+          const sizeLabel = sizeName(b.size);
+          const canModify = b.status === 'RECEIVED';
+          const lockedTitle = 'این سبد وارد مراحل بعدی شده و از دریافت قابل تغییر نیست';
           return (
             <React.Fragment key={b.id}>
               <div className="space-y-2 border-t border-[#edf2ef] p-3 text-[13px] sm:hidden">
@@ -1833,11 +1907,12 @@ export function ReceivingStation({
                   <div className="flex items-center gap-2">
                     <span className="rounded-md bg-[#edf2ef] px-2 py-0.5 text-[12px] font-bold tabular-nums">{basketPage * 4 + idx + 1}</span>
                     <b className="font-mono break-all" dir="ltr">{containerCode}</b>
+                    {!canModify && <StatusBadge text={statusLabel(b.status)} tone="warn" />}
                   </div>
                   <b className="font-mono tabular-nums text-[#176b50]" dir="ltr">{faKg(b.weightKg)} kg</b>
                 </div>
                 <div className="text-[12px] text-[#425b52] break-words">
-                  {productLabel} · {gradeLabel} · {sizeLabel}
+                  {productLabel} · <span className="font-bold text-[#0e6242]">گرید {gradeLabel}</span>{sizeLabel ? <> · <span className="font-bold text-[#8a4b08]">اندازه {sizeLabel}</span></> : ''}
                   {b.exceptionalOverrides?.length ? (
                     <span className="mr-1 inline-block rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">
                       استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || 'مقصد ثبت‌شده'}
@@ -1848,6 +1923,8 @@ export function ReceivingStation({
                   {!completedDelivery ? (
                     <button
                       type="button"
+                      disabled={!canModify}
+                      title={!canModify ? lockedTitle : undefined}
                       onClick={() => {
                         setEditingBasketId(b.id);
                         setProduct(b.product || product);
@@ -1855,13 +1932,15 @@ export function ReceivingStation({
                         setSize(b.size || size);
                         setShowBasketList(false);
                       }}
-                      className="min-h-[40px] flex-1 rounded-lg border border-[#cbd8d2] bg-white px-3 py-1 text-[12px] font-bold text-[#174237]"
+                      className="min-h-[40px] flex-1 rounded-lg border border-[#cbd8d2] bg-white px-3 py-1 text-[12px] font-bold text-[#174237] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       ویرایش
                     </button>
                   ) : (
                     <button
                       type="button"
+                      disabled={!canModify}
+                      title={!canModify ? lockedTitle : undefined}
                       onClick={() => {
                         setPostConfirmBasket(b);
                         setProduct(b.product || product);
@@ -1870,13 +1949,15 @@ export function ReceivingStation({
                         setPostConfirmManualKg(String(b.weightKg || ''));
                         setShowBasketList(false);
                       }}
-                      className="min-h-[40px] flex-1 rounded-lg border border-[#cbd8d2] bg-white px-3 py-1 text-[12px] font-bold text-[#176b50]"
+                      className="min-h-[40px] flex-1 rounded-lg border border-[#cbd8d2] bg-white px-3 py-1 text-[12px] font-bold text-[#176b50] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       اصلاح
                     </button>
                   )}
                   <button
                     type="button"
+                    disabled={!canModify}
+                    title={!canModify ? lockedTitle : undefined}
                     onClick={() => {
                       setExceptionReturnToList(true);
                       setExceptionReason('');
@@ -1884,14 +1965,16 @@ export function ReceivingStation({
                       setOverrideBasket(b);
                       setShowBasketList(false);
                     }}
-                    className="min-h-[40px] flex-1 rounded-lg border border-[#e6d1a5] bg-[#fffaf0] px-3 py-1 text-[12px] font-bold text-[#8a5d0c]"
+                    className="min-h-[40px] flex-1 rounded-lg border border-[#e6d1a5] bg-[#fffaf0] px-3 py-1 text-[12px] font-bold text-[#8a5d0c] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     استثناء
                   </button>
                   <button
                     type="button"
+                    disabled={!canModify}
+                    title={!canModify ? lockedTitle : undefined}
                     onClick={() => setPendingCancelBasketId(b.id)}
-                    className="min-h-[40px] rounded-lg border border-[#efc4c4] bg-white px-3 py-1 text-[12px] font-bold text-[#a62b2b]"
+                    className="min-h-[40px] rounded-lg border border-[#efc4c4] bg-white px-3 py-1 text-[12px] font-bold text-[#a62b2b] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     لغو
                   </button>
@@ -1903,12 +1986,14 @@ export function ReceivingStation({
               >
                 <span className="tabular-nums">{basketPage * 4 + idx + 1}</span>
                 <b className="font-mono break-all" dir="ltr">{containerCode}{b.exceptionalOverrides?.length ? <span aria-label="استثنا" title="استثنا" className="mr-1 inline-block h-2 w-2 rounded-full bg-[#b45309]" /> : null}</b>
-                <span className="break-words">{productLabel} · {gradeLabel} · {sizeLabel}{b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 inline-block rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}</span>
+                <span className="break-words">{productLabel} · <span className="font-bold text-[#0e6242]">گرید {gradeLabel}</span>{sizeLabel ? <> · <span className="font-bold text-[#8a4b08]">اندازه {sizeLabel}</span></> : ''}{!canModify ? <span className="mr-1 inline-block"><StatusBadge text={statusLabel(b.status)} tone="warn" /></span> : null}{b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 inline-block rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}</span>
                 <b className="font-mono tabular-nums text-[#176b50]" dir="ltr">{faKg(b.weightKg)} kg</b>
                 <div className="flex flex-wrap gap-1">
                   {!completedDelivery && (
                   <button
                     type="button"
+                    disabled={!canModify}
+                    title={!canModify ? lockedTitle : undefined}
                     onClick={() => {
                       setEditingBasketId(b.id);
                       setProduct(b.product || product);
@@ -1916,7 +2001,7 @@ export function ReceivingStation({
                       setSize(b.size || size);
                       setShowBasketList(false);
                     }}
-                    className="min-h-[34px] rounded border border-[#cbd8d2] bg-white px-2.5 py-1 text-[12px] font-bold text-[#174237]"
+                    className="min-h-[34px] rounded border border-[#cbd8d2] bg-white px-2.5 py-1 text-[12px] font-bold text-[#174237] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     ویرایش
                   </button>
@@ -1924,6 +2009,8 @@ export function ReceivingStation({
                   {completedDelivery && (
                     <button
                       type="button"
+                      disabled={!canModify}
+                      title={!canModify ? lockedTitle : undefined}
                       onClick={() => {
                         setPostConfirmBasket(b);
                         setProduct(b.product || product);
@@ -1932,27 +2019,31 @@ export function ReceivingStation({
                         setPostConfirmManualKg(String(b.weightKg || ''));
                         setShowBasketList(false);
                       }}
-                      className="min-h-[34px] rounded border border-[#cbd8d2] bg-white px-2.5 py-1 text-[12px] font-bold text-[#176b50]"
+                      className="min-h-[34px] rounded border border-[#cbd8d2] bg-white px-2.5 py-1 text-[12px] font-bold text-[#176b50] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       اصلاح
                     </button>
                   )}
                   <button
                     type="button"
+                    disabled={!canModify}
+                    title={!canModify ? lockedTitle : undefined}
                     onClick={() => {
                       setExceptionReturnToList(true);
                       setExceptionReason('');
                       setExceptionScope('single'); setOverrideBasket(b);
                       setShowBasketList(false);
                     }}
-                    className="min-h-[34px] rounded border border-[#e6d1a5] bg-[#fffaf0] px-2.5 py-1 text-[12px] font-bold text-[#8a5d0c]"
+                    className="min-h-[34px] rounded border border-[#e6d1a5] bg-[#fffaf0] px-2.5 py-1 text-[12px] font-bold text-[#8a5d0c] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     استثناء
                   </button>
                   <button
                     type="button"
+                    disabled={!canModify}
+                    title={!canModify ? lockedTitle : undefined}
                     onClick={() => setPendingCancelBasketId(b.id)}
-                    className="min-h-[34px] rounded border border-[#efc4c4] bg-white px-2.5 py-1 text-[12px] font-bold text-[#a62b2b]"
+                    className="min-h-[34px] rounded border border-[#efc4c4] bg-white px-2.5 py-1 text-[12px] font-bold text-[#a62b2b] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     لغو
                   </button>

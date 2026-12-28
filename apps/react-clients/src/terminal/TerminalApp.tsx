@@ -31,6 +31,7 @@ function TerminalWorkspace() {
   const [station, setStation] = useState<TerminalStationId | null>(null);
   const [recentOpen, setRecentOpen] = useState(false);
   const [editDeliveryId, setEditDeliveryId] = useState('');
+  const [receivingKey, setReceivingKey] = useState(0);
   const [initialScanCode, setInitialScanCode] = useState('');
   const [capturing, setCapturing] = useState(false);
   const [captureBanner, setCaptureBanner] = useState('');
@@ -71,13 +72,22 @@ function TerminalWorkspace() {
     }
     setActiveStation('');
     setScaleStation('');
+    setEditDeliveryId('');
     setStation(null);
   };
 
-  const handleSelectStation = (next: TerminalStationId, scanCode = '') => {
+  const handleSelectStation = (
+    next: TerminalStationId,
+    scanCode = '',
+    options?: { keepEditDelivery?: boolean },
+  ) => {
     if (!TEST_TERMINAL_STATIONS.includes(next)) return;
     const def = TERMINAL_STATIONS.find((s) => s.id === next);
     const stationCode = def?.scalePurpose || '';
+    if (!options?.keepEditDelivery) {
+      setEditDeliveryId('');
+      if (next === 'receiving') setReceivingKey((k) => k + 1);
+    }
     setActiveStation(stationCode);
     setScaleStation(stationCode);
     setRecentOpen(false);
@@ -201,6 +211,7 @@ function TerminalWorkspace() {
                 onClick={() => {
                   setActiveStation('');
                   setScaleStation('');
+                  setEditDeliveryId('');
                   setStation(null);
                   setRecentOpen(false);
                 }}
@@ -217,6 +228,7 @@ function TerminalWorkspace() {
                 onClick={() => {
                   setActiveStation('');
                   setScaleStation('');
+                  setEditDeliveryId('');
                   setStation(null);
                   setRecentOpen(false);
                   logout();
@@ -234,7 +246,13 @@ function TerminalWorkspace() {
       {!token ? (
         <TerminalLogin />
       ) : recentOpen ? (
-        <RecentDeliveriesPanel onEdit={(id) => { setEditDeliveryId(id); handleSelectStation('receiving'); }} />
+        <RecentDeliveriesPanel
+          onEdit={(id) => {
+            setEditDeliveryId(id);
+            setReceivingKey((k) => k + 1);
+            handleSelectStation('receiving', '', { keepEditDelivery: true });
+          }}
+        />
       ) : !station ? (
         <StationSelector onSelect={handleSelectStation} onRecent={() => setRecentOpen(true)} />
       ) : (
@@ -246,17 +264,18 @@ function TerminalWorkspace() {
           />
           {captureBanner && (
             <div className="px-4 pt-2">
-              <NoticeBanner tone="info">{captureBanner}</NoticeBanner>
+              <NoticeBanner tone="info" onClose={() => setCaptureBanner('')}>{captureBanner}</NoticeBanner>
             </div>
           )}
           <TerminalAutoFit stationKey={station}>
             {station === 'receiving' && (
               <ReceivingStation
-                key={editDeliveryId || 'receiving'}
+                key={receivingKey}
                 initialScanCode={initialScanCode}
                 initialDeliveryId={editDeliveryId}
                 terminalMode
                 onRegisterStepBack={registerStepBack}
+                onEditDeliveryHandled={() => setEditDeliveryId('')}
               />
             )}
             {station === 'sorting-entry' && <SortingEntryStation onRegisterStepBack={registerStepBack} />}
