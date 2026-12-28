@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "a73c04ce0a221aac463a279f065d68ab66a97a35544e015b98c24119be0f9c7a",
+  "operational_sha256": "cf1a4f435326eae5a7efba6975c0116c45adbc84ab40f86a2429e87bac90ebd4",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-approved uiux commit & parity update (2026-12-28)",
-  "approval_evidence": "Owner approved committing and pushing UI fixes on uiux (commit 00294e3: centered Receiving scan prompt, inactive-safe grade/size name lookup without raw code suffixes, distinct grade/size visual chips across Web/Terminal/Sender, and ModalDialog onClose ref fix preserving input focus while typing) and refreshing LF operational_sha256 for ubuntu-latest CI. React typecheck/build:all/test (34/34) passed post-00294e3 alongside targeted browser checks on localhost:8080 and localhost:8081.",
+  "reviewed_by": "Owner-approved uiux commit & parity update (2026-12-28, 97a230c)",
+  "approval_evidence": "Owner approved committing and pushing receiving reopen guard & modular NoticeBanner fixes (commit 97a230c) and refreshing LF operational_sha256 for ubuntu-latest CI. Verified post-97a230c: React typecheck/build:all/test (34/34), direct reopenDelivery guard smoke test (PASS), sender-declaration-edit (1/1), and non-PG receiving tests (25 passed, 2 skipped without DATABASE_URL).",
   "surfaces": {
     "web": {
       "status": "PASS",
@@ -62,6 +62,12 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
 }
 ```
 <!-- UI-PARITY-RECORD-END -->
+
+
+## 2026-12-28 — Receiving reopen guard and modular NoticeBanner (`uiux` branch, `97a230c`)
+
+- Summary: Blocked `StoreMesh.reopenDelivery` with `409 DELIVERY_ALREADY_ADVANCED` when any non-cancelled delivery basket has progressed beyond `RECEIVED` or has downstream records; cleared `editDeliveryId` on exit and regular station entry in `TerminalApp.tsx` (decoupled `receivingKey` from `editDeliveryId`); prevented `ReceivingStation.tsx` `handleStartDelivery` from merging a new `selectedDeclarationId` into an open delivery (removed swallowed `.catch(() => undefined)` on `useSenderDeclaration`); displayed real basket status badges and disabled actions when `status !== 'RECEIVED'`; added `DELIVERY_ALREADY_OPEN`, `DELIVERY_ALREADY_ADVANCED`, and `CONSUMED` labels in `format.ts`; exported `useNotice()` and added `onClose`, `8000ms` default auto-dismiss for `tone="error"`, and hover/focus pause in `NoticeBanner`, wired into `ProductionStations.tsx` (all 6 components), `ReceivingStation.tsx`, and `TerminalApp.tsx`.
+- Verification: `apps/react-clients` (`typecheck`, `build:all`, **34/34** unit tests), direct `reopenDelivery` smoke test (**PASS**), `sender-declaration-edit.test.js` (**1/1**), and 6 non-PG receiving test files (**25 passed, 0 failed, 2 skipped** requiring `DATABASE_URL`).
 
 
 ## 2026-12-28 — Scan prompt alignment, grade/size visual distinction, and ModalDialog focus fix (`uiux` branch, `00294e3`)
