@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "cf1a4f435326eae5a7efba6975c0116c45adbc84ab40f86a2429e87bac90ebd4",
+  "operational_sha256": "97ed4940fb6c300a3de44680fe6939dad155c79911a911a5256927c716a3e081",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-approved uiux commit & parity update (2026-12-28, 97a230c)",
-  "approval_evidence": "Owner approved committing and pushing receiving reopen guard & modular NoticeBanner fixes (commit 97a230c) and refreshing LF operational_sha256 for ubuntu-latest CI. Verified post-97a230c: React typecheck/build:all/test (34/34), direct reopenDelivery guard smoke test (PASS), sender-declaration-edit (1/1), and non-PG receiving tests (25 passed, 2 skipped without DATABASE_URL).",
+  "reviewed_by": "Owner-approved uiux merge, English digits & sorting UI commit (2026-12-28, d61f82a)",
+  "approval_evidence": "Owner approved merging feat/mhmdhossein-sorting-entry-exit (f5a4788) into uiux, enforcing English digits site-wide, implementing the approved 800x480 SortingEntry/SortingExit UI redesign (commit d61f82a), and refreshing LF operational_sha256 for ubuntu-latest CI. Verified post-d61f82a: React typecheck/build:all/test (51/51, 0 skipped), plus post-merge contracts (81/81 + 183/8 route parity) and sorting/sender backend tests (6 passed, 1 skipped without DATABASE_URL).",
   "surfaces": {
     "web": {
       "status": "PASS",
@@ -62,6 +62,12 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
 }
 ```
 <!-- UI-PARITY-RECORD-END -->
+
+
+## 2026-12-28 — Merge sorting branch (`f5a4788`), English digits site-wide, and sorting 800x480 UI redesign (`uiux` branch, `d61f82a`)
+
+- Summary: Fast-forward merged `origin/feat/mhmdhossein-sorting-entry-exit` (`f5a4788`) into `uiux` with zero deletions and all prior `uiux` fixes preserved. Switched `faNumber`/`faKg` to `en-US`, date/time formatters to `fa-IR-u-nu-latn`, and hardcoded UI digits across Web, Terminal, PDA, and Sender to English (`0-9`). Redesigned `SortingEntryStation` and `SortingExitStation` in `ProductionStations.tsx` (with `gap-x-2` on dense `InlinePagedBasketList` headers in `StationModals.tsx`): moved `＋ افزودن بچ` next to scan prompt in Entry, added `سبد منتظر` suggestion strip, clarified optional reweigh (`وزن قبلی · بازتوزین`), compact icon delete buttons, unified emerald Grade / amber Size chips across both stations, replaced premature `-68.320 افت` KPI on Exit with calm `باقیمانده (در انتظار)` while `outputs.length === 0`, added clean non-dashed Step 2 scan indicator, and tightened dense row heights for 4 paginated baskets in `800×480`.
+- Verification: `apps/react-clients` (`typecheck`, `build:all`, **51/51** unit tests, 0 skipped), `packages/contracts` (**81/81** + **183/8** route parity post-`f5a4788`), and `sorting-entry-exit-workflow.test.js` + `sender-declaration-edit.test.js` (**6 passed, 1 skipped** without `DATABASE_URL`).
 
 
 ## 2026-12-28 — Receiving reopen guard and modular NoticeBanner (`uiux` branch, `97a230c`)
