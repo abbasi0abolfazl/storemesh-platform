@@ -2,9 +2,9 @@ name: frontend-ci
 
 on:
   push:
-    branches: [main, team/development]
+    branches: [main, team/development, uiux]
   pull_request:
-    branches: [main]
+    branches: [main, team/development]
 
 permissions:
   contents: read

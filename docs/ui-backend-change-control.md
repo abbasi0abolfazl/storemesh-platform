@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "cf1a4f435326eae5a7efba6975c0116c45adbc84ab40f86a2429e87bac90ebd4",
+  "operational_sha256": "2a260ae2e6a2cc38f77ae8788863e8500439ccc429f5c7f71c7a71d359209f56",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-approved uiux commit & parity update (2026-12-28, 97a230c)",
-  "approval_evidence": "Owner approved committing and pushing receiving reopen guard & modular NoticeBanner fixes (commit 97a230c) and refreshing LF operational_sha256 for ubuntu-latest CI. Verified post-97a230c: React typecheck/build:all/test (34/34), direct reopenDelivery guard smoke test (PASS), sender-declaration-edit (1/1), and non-PG receiving tests (25 passed, 2 skipped without DATABASE_URL).",
+  "reviewed_by": "Owner-approved uiux LTR alignment, clean grade/size labels & CI branch rules (2026-12-28)",
+  "approval_evidence": "Owner requested fixing misaligned dir='ltr' values in RTL cards/tables (Sender receipt, RecentDeliveriesPanel, ReceivingStation PagedModal, ProductionSubflows, GovernanceAndSystemScreens), removing displayed auto-generated grade/size code suffixes via shared cleanMasterLabel() across all clients, adding uiux to GitHub Actions triggers, and refreshing LF operational_sha256 for ubuntu-latest CI. Verified: React typecheck (0 errors), build:all (all 4 targets), npm test (51/51, 0 skipped). Backend PG 17 suite was not re-run in this turn.",
   "surfaces": {
     "web": {
       "status": "PASS",
@@ -62,6 +62,18 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
 }
 ```
 <!-- UI-PARITY-RECORD-END -->
+
+
+## 2026-12-28 — RTL/LTR value alignment, clean grade/size labels, and `uiux` CI triggers (`uiux` branch)
+
+- Summary: Fixed misaligned `dir="ltr"` value blocks/flex/grid cells under right-aligned RTL labels (`SenderApp.tsx` receipt summary, `RecentDeliveriesPanel.tsx`, `ReceivingStation.tsx` basket table, `ProductionSubflows.tsx`, `GovernanceAndSystemScreens.tsx` username fields). Added shared `cleanMasterLabel(code, catalog?)` in `core/format.ts` and removed displayed auto-generated `-<timestamp>` grade/size code suffixes across Receiving confirmation, Sorting Entry/Exit & processing stations, Fresh Export, Inventory rows, PDA, Web Trace/Operations/Master Data, and Sender Portal while keeping unique backend codes untouched. Added `uiux` to `push.branches` in `ci.yml` and `frontend-ci.yml`, plus `team/development` to `pull_request.branches` in `frontend-ci.yml`.
+- Verification: `apps/react-clients` (`typecheck` 0 errors, `build:all` all 4 targets, `npm test` **51/51**, 0 skipped), YAML validation (`YAML OK`), and source scan (0 remaining raw grade/size renders). Backend PG 17 suite was not re-run in this turn.
+
+
+## 2026-12-28 — Merge sorting branch (`f5a4788`), English digits site-wide, and sorting 800x480 UI redesign (`uiux` branch, `d61f82a`)
+
+- Summary: Fast-forward merged `origin/feat/mhmdhossein-sorting-entry-exit` (`f5a4788`) into `uiux` with zero deletions and all prior `uiux` fixes preserved. Switched `faNumber`/`faKg` to `en-US`, date/time formatters to `fa-IR-u-nu-latn`, and hardcoded UI digits across Web, Terminal, PDA, and Sender to English (`0-9`). Redesigned `SortingEntryStation` and `SortingExitStation` in `ProductionStations.tsx` (with `gap-x-2` on dense `InlinePagedBasketList` headers in `StationModals.tsx`): moved `＋ افزودن بچ` next to scan prompt in Entry, added `سبد منتظر` suggestion strip, clarified optional reweigh (`وزن قبلی · بازتوزین`), compact icon delete buttons, unified emerald Grade / amber Size chips across both stations, replaced premature `-68.320 افت` KPI on Exit with calm `باقیمانده (در انتظار)` while `outputs.length === 0`, added clean non-dashed Step 2 scan indicator, and tightened dense row heights for 4 paginated baskets in `800×480`.
+- Verification: `apps/react-clients` (`typecheck`, `build:all`, **51/51** unit tests, 0 skipped), `packages/contracts` (**81/81** + **183/8** route parity post-`f5a4788`), and `sorting-entry-exit-workflow.test.js` + `sender-declaration-edit.test.js` (**6 passed, 1 skipped** without `DATABASE_URL`).
 
 
 ## 2026-12-28 — Receiving reopen guard and modular NoticeBanner (`uiux` branch, `97a230c`)

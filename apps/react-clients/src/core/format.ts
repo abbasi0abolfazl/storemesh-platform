@@ -25,7 +25,7 @@ export function roleLabel(code: string | undefined | null): string {
 export function faNumber(value: unknown, maxDigits = 3): string {
   const numeric = Number(value) || 0;
   const safe = Object.is(numeric, -0) ? 0 : numeric;
-  return new Intl.NumberFormat('fa-IR', {
+  return new Intl.NumberFormat('en-US', {
     minimumFractionDigits: 0,
     maximumFractionDigits: maxDigits,
   }).format(safe);
@@ -35,11 +35,22 @@ export function faKg(value: unknown): string {
   return faNumber(value, 3);
 }
 
+/** Displays master-data label without auto-generated `-<timestamp>` code suffixes. */
+export function cleanMasterLabel(
+  code: string | undefined | null,
+  catalog?: Array<{ code?: string; name?: string }>,
+): string {
+  if (!code) return '';
+  const raw = String(code);
+  const found = catalog?.find((item) => item.code === raw);
+  return found?.name || raw.replace(/-\d{10,}$/, '');
+}
+
 export function dtTehran(value: string | number | Date | undefined | null): string {
   if (!value) return '—';
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return '—';
-  return new Intl.DateTimeFormat('fa-IR', {
+  return new Intl.DateTimeFormat('fa-IR-u-nu-latn', {
     dateStyle: 'short',
     timeStyle: 'short',
     timeZone: 'Asia/Tehran',

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../core/auth';
 import { ApiError, newIdempotencyKey, resolveApiBase } from '../core/api';
 import { isLocalTestHost } from '../core/env';
-import { dtTehran, faKg, roleLabel, statusLabel, translateOperationalError } from '../core/format';
+import { cleanMasterLabel, dtTehran, faKg, roleLabel, statusLabel, translateOperationalError } from '../core/format';
 import { useScannerField } from '../core/scanner';
 import { TsMark } from '../shared/BrandMark';
 import { ScannerInput } from '../shared/ScannerInput';
@@ -110,7 +110,7 @@ function PDALogin() {
             </form>
           )}
         </Card>
-        <p className="text-[13px] text-[#b7cec5]">TStock · نسخه ۳.۲.۱</p>
+        <p className="text-[13px] text-[#b7cec5]">TStock · نسخه 3.2.1</p>
       </div>
     </main>
   );
@@ -368,7 +368,7 @@ function PDAContent() {
       const found = await api.traceSearch(code);
       setTraceMatch(found);
       setRecentScans((prev) => [
-        { id: code, type: found?.matchedObject?.type || 'QR', time: new Date().toLocaleTimeString('fa-IR') },
+        { id: code, type: found?.matchedObject?.type || 'QR', time: new Date().toLocaleTimeString('fa-IR-u-nu-latn') },
         ...prev.slice(0, 4),
       ]);
     } catch (err) {
@@ -579,7 +579,7 @@ function PDAContent() {
                     <b className="font-mono">{b.code}</b>
                     <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
                   </div>
-                  <div className="mt-1 text-[13px] text-[#4d5f58]">{b.product} · گرید {b.grade} · {b.zone}</div>
+                  <div className="mt-1 text-[13px] text-[#4d5f58]">{cleanMasterLabel(b.product)} · گرید {cleanMasterLabel(b.grade)} · {b.zone}</div>
                 </Card>
               ))}
             </div>
@@ -833,7 +833,7 @@ function PDAContent() {
             <input type="password" value={curPwd} onChange={(e) => setCurPwd(e.target.value)} required placeholder="رمز فعلی" dir="ltr" className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] px-3" />
           </label>
           <label className="block text-[13px] font-bold text-[#3a554c]">
-            رمز عبور جدید (حداقل ۸ کاراکتر)
+            رمز عبور جدید (حداقل 8 کاراکتر)
             <input type="password" minLength={8} value={newPwd} onChange={(e) => setNewPwd(e.target.value)} required placeholder="رمز جدید" dir="ltr" className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] px-3" />
           </label>
           <ActionButton type="submit" loading={pwdBusy} fullWidth>{pwdBusy ? 'در حال ثبت...' : 'تغییر رمز'}</ActionButton>

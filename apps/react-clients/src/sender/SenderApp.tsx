@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { apiRequest, newIdempotencyKey, resolveApiBase } from '../core/api';
+import { cleanMasterLabel } from '../core/format';
 import { TsMark } from '../shared/BrandMark';
 import { CheckIcon, ConfirmModal, EditIcon, TrashIcon } from '../shared/UIPrimitives';
 import warehouseImg from './warehouse-vector.svg';
@@ -271,7 +272,7 @@ export function SenderApp() {
     const seenPairs = new Set<string>();
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
-      const rowNum = (i + 1).toLocaleString('fa-IR');
+      const rowNum = (i + 1).toLocaleString('en-US');
       if (!r.grade) {
         setError(`لطفاً در ردیف ${rowNum} گرید را انتخاب کنید.`);
         return;
@@ -348,8 +349,8 @@ export function SenderApp() {
         phone: phone.trim() || undefined,
         note: note.trim() || undefined,
         items: valid.map((r) => ({
-          gradeName: grades.find((g) => g.code === r.grade)?.name || r.grade,
-          sizeName: r.size ? (sizes.find((s) => s.code === r.size)?.name || r.size) : undefined,
+          gradeName: cleanMasterLabel(r.grade, grades),
+          sizeName: r.size ? cleanMasterLabel(r.size, sizes) : undefined,
           weightKg: Number(r.weightKg),
         })),
       });
@@ -435,8 +436,8 @@ export function SenderApp() {
       phone: item.phone || undefined,
       note: item.note || undefined,
       items: (item.expectedGradeWeights ?? []).map((rw) => ({
-        gradeName: grades.find((g) => g.code === rw.grade)?.name || rw.grade,
-        sizeName: rw.size ? (sizes.find((s) => s.code === rw.size)?.name || rw.size) : undefined,
+        gradeName: cleanMasterLabel(rw.grade, grades),
+        sizeName: rw.size ? cleanMasterLabel(rw.size, sizes) : undefined,
         weightKg: Number(rw.weightKg),
       })),
     });
@@ -684,14 +685,14 @@ export function SenderApp() {
                 </div>
                 <div>
                   <span className="text-[#4d5f58]">مجموع وزن</span>
-                  <b className="mt-0.5 block font-mono text-[14px] text-[#176b50]" dir="ltr">
-                    {doneSummary.totalKg.toLocaleString('fa-IR')} kg
+                  <b className="mt-0.5 block text-right font-mono text-[14px] text-[#176b50]" dir="ltr">
+                    {doneSummary.totalKg.toLocaleString('en-US')} kg
                   </b>
                 </div>
                 <div>
                   <span className="text-[#4e6059]">زمان ثبت</span>
-                  <b className="mt-0.5 block text-[14px] text-[#18302a]">
-                    {new Date(doneSummary.createdAt).toLocaleString('fa-IR', {
+                  <b className="mt-0.5 block text-right font-mono text-[14px] text-[#18302a]" dir="ltr">
+                    {new Date(doneSummary.createdAt).toLocaleString('fa-IR-u-nu-latn', {
                       dateStyle: 'short',
                       timeStyle: 'short',
                     })}
@@ -706,7 +707,7 @@ export function SenderApp() {
                 {doneSummary.phone && (
                   <div>
                     <span className="text-[#4e6059]">شماره تماس</span>
-                    <b className="mt-0.5 block font-mono text-[14px] text-[#18302a]" dir="ltr">{doneSummary.phone}</b>
+                    <b className="mt-0.5 block text-right font-mono text-[14px] text-[#18302a]" dir="ltr">{doneSummary.phone}</b>
                   </div>
                 )}
                 {doneSummary.note && (
@@ -718,7 +719,7 @@ export function SenderApp() {
               </div>
 
               <div className="border-t border-[#e3ece8] pt-3">
-                <span className="mb-2 block text-[12px] font-bold text-[#527065]">جزئیات گرید و وزن ({doneSummary.items.length.toLocaleString('fa-IR')} ردیف)</span>
+                <span className="mb-2 block text-[12px] font-bold text-[#527065]">جزئیات گرید و وزن ({doneSummary.items.length.toLocaleString('en-US')} ردیف)</span>
                 <div className="space-y-1.5">
                   {doneSummary.items.map((item, idx) => (
                     <div
@@ -734,7 +735,7 @@ export function SenderApp() {
                         )}
                       </div>
                       <b className="font-mono text-[14px] text-[#176b50]" dir="ltr">
-                        {item.weightKg.toLocaleString('fa-IR')} kg
+                        {item.weightKg.toLocaleString('en-US')} kg
                       </b>
                     </div>
                   ))}
@@ -826,7 +827,7 @@ export function SenderApp() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <b className="text-[14px] font-extrabold text-[#17342d]">گرید، وزن و اندازه ارسالی</b>
                 <span className="rounded-full bg-[#e8f4ee] px-3 py-1 text-[13px] font-bold text-[#176b50]">
-                  مجموع: <b className="font-mono">{totalKg.toLocaleString('fa-IR')}</b> kg
+                  مجموع: <b className="font-mono">{totalKg.toLocaleString('en-US')}</b> kg
                 </span>
               </div>
 
@@ -849,7 +850,7 @@ export function SenderApp() {
                     <div className="mb-2.5 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="rounded-md bg-[#eaf3ef] px-2.5 py-0.5 text-[12px] font-extrabold text-[#176b50]">
-                          ردیف {(idx + 1).toLocaleString('fa-IR')}
+                          ردیف {(idx + 1).toLocaleString('en-US')}
                         </span>
                         {missingGrade && (
                           <span className="rounded-md bg-[#fdecec] px-2 py-0.5 text-[12px] font-bold text-[#a62b2b]">
@@ -858,7 +859,7 @@ export function SenderApp() {
                         )}
                         {Number(row.weightKg) > 0 && (
                           <span className="font-mono text-[12px] font-bold text-[#3c564e]" dir="ltr">
-                            {Number(row.weightKg).toLocaleString('fa-IR')} kg
+                            {Number(row.weightKg).toLocaleString('en-US')} kg
                           </span>
                         )}
                       </div>
@@ -900,7 +901,7 @@ export function SenderApp() {
                           {productGrades
                             .filter((g) => g.code === row.grade || sizePool.some((s) => !rows.some((r) => r.id !== row.id && r.grade === g.code && (r.size || '') === s)))
                             .map((g) => (
-                              <option key={g.code} value={g.code}>{g.name || g.code}</option>
+                              <option key={g.code} value={g.code}>{g.name || cleanMasterLabel(g.code)}</option>
                             ))}
                         </select>
                       </label>
@@ -963,7 +964,7 @@ export function SenderApp() {
                 {unusedPairs.length === 0 && productGrades.length > 0
                   ? 'همه ترکیب‌های گرید و اندازه اضافه شده‌اند'
                   : rows.length >= 20
-                    ? 'حداکثر ۲۰ ردیف مجاز است'
+                    ? 'حداکثر 20 ردیف مجاز است'
                     : !allRowsComplete
                       ? 'برای افزودن ردیف جدید، ابتدا گرید و وزن ردیف فعلی را کامل کنید'
                       : '+ افزودن ردیف جدید'}
@@ -998,7 +999,7 @@ export function SenderApp() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[13px] font-extrabold text-[#17342d]">ارسال‌های ثبت‌شده اخیر شما</span>
                   <span className="rounded-full bg-[#edf5f1] px-2.5 py-0.5 font-mono text-[12px] font-bold text-[#176b50]">
-                    {recentDeclarations.length.toLocaleString('fa-IR')} مورد
+                    {recentDeclarations.length.toLocaleString('en-US')} مورد
                   </span>
                 </div>
                 <div className="space-y-2">
@@ -1021,7 +1022,7 @@ export function SenderApp() {
                           </span>
                         </div>
                         <p className="truncate text-[12px] text-[#526b62]">
-                          {item.productName || item.productCode} · <b className="font-mono" dir="ltr">{Number(item.expectedTotalKg ?? 0).toLocaleString('fa-IR')} kg</b>
+                          {item.productName || item.productCode} · <b className="font-mono" dir="ltr">{Number(item.expectedTotalKg ?? 0).toLocaleString('en-US')} kg</b>
                         </p>
                       </div>
                       {item.status === 'PENDING' && (
@@ -1067,12 +1068,12 @@ export function SenderApp() {
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[#4e6059]">ردیف معتبر</span>
-                  <b className="font-mono text-[#18302a]">{validRows.length.toLocaleString('fa-IR')}</b>
+                  <b className="font-mono text-[#18302a]">{validRows.length.toLocaleString('en-US')}</b>
                 </div>
                 <div className="border-t border-[#dceae3] pt-2.5 flex items-center justify-between gap-2">
                   <span className="font-bold text-[#3c564e]">وزن کل ارسالی</span>
                   <b className="font-mono text-[20px] font-extrabold text-[#176b50]" dir="ltr">
-                    {totalKg.toLocaleString('fa-IR')} kg
+                    {totalKg.toLocaleString('en-US')} kg
                   </b>
                 </div>
               </div>
@@ -1081,15 +1082,15 @@ export function SenderApp() {
                 <div className="space-y-1.5">
                   <span className="block text-[12px] font-bold text-[#4e6059]">تفکیک گرید و اندازه</span>
                   {validRows.map((r) => {
-                    const gName = grades.find((g) => g.code === r.grade)?.name || r.grade;
-                    const sName = r.size ? sizes.find((s) => s.code === r.size)?.name || r.size : '';
+                    const gName = cleanMasterLabel(r.grade, grades);
+                    const sName = r.size ? cleanMasterLabel(r.size, sizes) : '';
                     return (
                       <div key={r.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#e6efeb] px-3 py-1.5 text-[12px]">
                         <span className="flex flex-wrap items-center gap-1.5 font-bold text-[#18302a]">
                           <span className="rounded bg-[#dff3e9] px-1.5 py-0.5 text-[#0e6242]">گرید {gName}</span>
                           {sName ? <span className="rounded bg-[#fff1cf] px-1.5 py-0.5 text-[#8a4b08]">اندازه {sName}</span> : null}
                         </span>
-                        <b className="font-mono text-[#176b50]" dir="ltr">{Number(r.weightKg).toLocaleString('fa-IR')} kg</b>
+                        <b className="font-mono text-[#176b50]" dir="ltr">{Number(r.weightKg).toLocaleString('en-US')} kg</b>
                       </div>
                     );
                   })}
@@ -1130,9 +1131,9 @@ export function SenderApp() {
           <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d4e2dc] bg-white/95 px-3 py-2.5 backdrop-blur-sm sm:hidden" dir="rtl">
             <div className="mx-auto flex max-w-[680px] items-center gap-3">
               <div className="min-w-0 flex-1">
-                <span className="block text-[12px] text-[#4e6059]">جمع وزن ({validRows.length.toLocaleString('fa-IR')} ردیف)</span>
+                <span className="block text-[12px] text-[#4e6059]">جمع وزن ({validRows.length.toLocaleString('en-US')} ردیف)</span>
                 <b className="font-mono text-[16px] font-extrabold text-[#176b50]" dir="ltr">
-                  {totalKg.toLocaleString('fa-IR')} kg
+                  {totalKg.toLocaleString('en-US')} kg
                 </b>
               </div>
               <button

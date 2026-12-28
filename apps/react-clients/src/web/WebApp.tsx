@@ -369,14 +369,14 @@ export function WebApp() {
             />
           </label>
           <label className="block text-[13px] font-bold text-[#3a554c]">
-            رمز عبور جدید (حداقل ۸ کاراکتر)
+            رمز عبور جدید (حداقل 8 کاراکتر)
             <input
               type="password"
               required
               minLength={8}
               value={newPwd}
               onChange={(e) => setNewPwd(e.target.value)}
-              placeholder="رمز جدید (حداقل ۸ کاراکتر)"
+              placeholder="رمز جدید (حداقل 8 کاراکتر)"
               dir="ltr"
               className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] px-3 text-[15px]"
             />

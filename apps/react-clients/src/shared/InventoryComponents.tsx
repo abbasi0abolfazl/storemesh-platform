@@ -1,5 +1,5 @@
 import React from 'react';
-import { dtTehran, faKg, statusLabel } from '../core/format';
+import { cleanMasterLabel, dtTehran, faKg, statusLabel } from '../core/format';
 import { StatusBadge } from './UIPrimitives';
 
 export function computeAgingDays(isoDate?: string | null): number {
@@ -137,7 +137,7 @@ export function InventoryBatchRow({
         <div>
           <small className="block text-[12px] text-[#718079]">محصول / گرید</small>
           <b className="text-[14px] text-[#17342d]">
-            {batch.product || '—'} · {batch.grade || '—'} {batch.size ? `(${batch.size})` : ''}
+            {cleanMasterLabel(batch.product) || '—'} · {cleanMasterLabel(batch.grade) || '—'} {batch.size ? `(${cleanMasterLabel(batch.size)})` : ''}
           </b>
         </div>
         <div>
