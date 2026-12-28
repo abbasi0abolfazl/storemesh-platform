@@ -650,19 +650,52 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
                     (x) => x.status === 'ACTIVE' && (x.productCodes || []).includes(product.code),
                   );
                   const draft = drafts[draftKey(product.code, type)] || { code: '', name: '' };
+                  const isSize = type === 'sizes';
+                  const theme = isSize
+                    ? {
+                        section: 'border-[#e4d5ad] bg-[#fffcf4]',
+                        title: 'text-[#6e3d06]',
+                        pill: 'bg-[#fff1cf] text-[#8a4b08]',
+                        hint: 'ابعاد / سایز',
+                        row: 'border border-[#eee2c4] bg-white',
+                        btn: 'bg-[#8a4b08] hover:bg-[#733e06]',
+                      }
+                    : {
+                        section: 'border-[#b7dcd0] bg-[#f4faf7]',
+                        title: 'text-[#124536]',
+                        pill: 'bg-[#dff3e9] text-[#0e6242]',
+                        hint: 'کیفیت محصول',
+                        row: 'border border-[#dceee7] bg-white',
+                        btn: 'bg-[#176b50] hover:bg-[#125640]',
+                      };
                   return (
-                    <section key={type} className="rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3">
-                      <h4 className="mb-2 text-[14px] font-extrabold text-[#425b52]">{label}</h4>
+                    <section key={type} className={`rounded-xl border p-3.5 ${theme.section}`}>
+                      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <h4 className={`text-[15px] font-extrabold ${theme.title}`}>{label}</h4>
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${theme.pill}`}>{theme.hint}</span>
+                        </div>
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${theme.pill}`}>
+                          {linked.length.toLocaleString('fa-IR')} مورد
+                        </span>
+                      </div>
                       <div className="space-y-1.5">
-                        {linked.map((item) => (
-                          <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-[14px]">
-                            <span className="min-w-0 break-all"><b className="font-mono">{item.code}</b> · {item.name}</span>
+                        {linked.map((item) => {
+                          const displayName = item.name || String(item.code || '').replace(/-\d{10,}$/, '');
+                          return (
+                          <div key={item.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[14px] ${theme.row}`}>
+                            <div className="flex min-w-0 items-center gap-2 break-all">
+                              <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-extrabold ${theme.pill}`}>
+                                {singular}
+                              </span>
+                              <b className="text-[#17342d]">{displayName}</b>
+                            </div>
                             <div className={`flex max-w-full flex-wrap items-center gap-1.5 ${editingId === `${type}:${item.id}` ? 'w-full' : ''}`}>
                               {editControls(type, item, false)}
                               {editingId !== `${type}:${item.id}` && (
                                 <button
                                   type="button"
-                                  aria-label={`حذف ${singular} ${item.name || item.code} از ${product.name || product.code}`}
+                                  aria-label={`حذف ${singular} ${displayName} از ${product.name || product.code}`}
                                   title="جدا کردن از این محصول"
                                   onClick={() => unlinkChild(product, type, item, singular)}
                                   className="grid h-10 w-9 shrink-0 place-items-center text-[#c0392b]"
@@ -672,13 +705,14 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
                               )}
                             </div>
                           </div>
-                        ))}
+                          );
+                        })}
                         {linked.length === 0 && (
                           <p className="text-[13px] text-[#4d5f58]">{singular}ی برای این محصول ثبت نشده است.</p>
                         )}
                       </div>
                       <form
-                        className="mt-2 flex flex-wrap gap-1.5"
+                        className="mt-2.5 flex flex-wrap gap-1.5"
                         onSubmit={(e) => { e.preventDefault(); addChild(product, type, singular); }}
                       >
                         <input
@@ -686,10 +720,10 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
                           onChange={(e) => setDrafts((prev) => ({ ...prev, [draftKey(product.code, type)]: { ...draft, name: e.target.value } }))}
                           placeholder={`نام ${singular}`}
                           aria-label={`نام ${singular} جدید برای ${product.name || product.code}`}
-                          className="h-10 min-w-[110px] flex-1 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
+                          className="h-10 min-w-[110px] flex-1 rounded-lg border border-[#cbd9d3] bg-white px-2.5 text-[14px]"
                         />
-                        <button type="submit" disabled={!draft.name.trim()} className="h-10 rounded-lg bg-[#176b50] px-3 text-[14px] font-bold text-white disabled:opacity-40">
-                          ＋ افزودن
+                        <button type="submit" disabled={!draft.name.trim()} className={`h-10 rounded-lg px-3.5 text-[14px] font-bold text-white disabled:opacity-40 ${theme.btn}`}>
+                          ＋ افزودن {singular}
                         </button>
                       </form>
                     </section>

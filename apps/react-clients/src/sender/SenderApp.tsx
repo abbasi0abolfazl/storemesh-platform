@@ -1079,14 +1079,15 @@ export function SenderApp() {
 
               {validRows.length > 0 && (
                 <div className="space-y-1.5">
-                  <span className="block text-[12px] font-bold text-[#4e6059]">تفکیک گریدها</span>
+                  <span className="block text-[12px] font-bold text-[#4e6059]">تفکیک گرید و اندازه</span>
                   {validRows.map((r) => {
                     const gName = grades.find((g) => g.code === r.grade)?.name || r.grade;
                     const sName = r.size ? sizes.find((s) => s.code === r.size)?.name || r.size : '';
                     return (
-                      <div key={r.id} className="flex items-center justify-between rounded-xl border border-[#e6efeb] px-3 py-1.5 text-[12px]">
-                        <span className="font-bold text-[#18302a]">
-                          {gName}{sName ? ` · ${sName}` : ''}
+                      <div key={r.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#e6efeb] px-3 py-1.5 text-[12px]">
+                        <span className="flex flex-wrap items-center gap-1.5 font-bold text-[#18302a]">
+                          <span className="rounded bg-[#dff3e9] px-1.5 py-0.5 text-[#0e6242]">گرید {gName}</span>
+                          {sName ? <span className="rounded bg-[#fff1cf] px-1.5 py-0.5 text-[#8a4b08]">اندازه {sName}</span> : null}
                         </span>
                         <b className="font-mono text-[#176b50]" dir="ltr">{Number(r.weightKg).toLocaleString('fa-IR')} kg</b>
                       </div>
