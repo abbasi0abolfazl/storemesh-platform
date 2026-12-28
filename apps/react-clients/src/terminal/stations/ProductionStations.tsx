@@ -12,7 +12,7 @@ import {
 } from '../../shared/ProductionSubflows';
 import { ProductionScaleBanner } from '../../shared/ScaleConsole';
 import { ScannerInput } from '../../shared/ScannerInput';
-import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, TrashIcon } from '../../shared/UIPrimitives';
+import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, TrashIcon, useNotice } from '../../shared/UIPrimitives';
 
 const ZONE_LABELS: Record<string, string> = {
   WASHING: 'شست‌وشو',
@@ -45,7 +45,7 @@ export function SortingEntryStation() {
   const [weighingCode, setWeighingCode] = useState('');
   const [entryWeights, setEntryWeights] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
+  const { notice, setNotice, clearNotice } = useNotice();
 
   const load = useCallback(async () => {
     const [inv, cont] = await Promise.all([api.inventory(), api.containers()]);
@@ -133,7 +133,7 @@ export function SortingEntryStation() {
 
   return (
     <div className="mx-auto max-w-[1180px] space-y-2.5 p-2.5 sm:space-y-4 sm:p-4" dir="rtl">
-      {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+      {notice && <NoticeBanner key={notice.id} tone={notice.tone} onClose={clearNotice}>{notice.text}</NoticeBanner>}
       <Card className="p-3.5 sm:p-5">
         <h3 className="text-[18px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی سورتینگ</h3>
         <NoticeBanner inline>
@@ -228,7 +228,7 @@ export function SortingExitStation() {
   const [weightNumpad, setWeightNumpad] = useState<{ rowId: number; value: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
+  const { notice, setNotice, clearNotice } = useNotice();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -347,7 +347,7 @@ export function SortingExitStation() {
 
   return (
     <div className="mx-auto max-w-[1180px] space-y-4 p-4" dir="rtl">
-      {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+      {notice && <NoticeBanner key={notice.id} tone={notice.tone} onClose={clearNotice}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
         <h3 className="text-[18px] font-extrabold text-[#18302a]">ثبت خروج از سورتینگ و تعیین مقصد</h3>
         <div className="terminal-sorting-balance my-3 grid grid-cols-3 gap-2 rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-2.5 text-[14px]">
@@ -542,7 +542,7 @@ export function WashEntryStation() {
   const [containers, setContainers] = useState<any[]>([]);
   const [stagedIds, setStagedIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
+  const { notice, setNotice, clearNotice } = useNotice();
 
   const load = useCallback(async () => {
     const [inv, cont] = await Promise.all([api.inventory(), api.containers()]);
@@ -599,7 +599,7 @@ export function WashEntryStation() {
 
   return (
     <div className="mx-auto max-w-[1180px] space-y-4 p-4" dir="rtl">
-      {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+      {notice && <NoticeBanner key={notice.id} tone={notice.tone} onClose={clearNotice}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
         <h3 className="text-[18px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی شست‌وشو</h3>
         <NoticeBanner inline>
@@ -657,7 +657,7 @@ export function WashExitStation() {
   const [inventory, setInventory] = useState<any[]>([]);
   const [batchId, setBatchId] = useState('');
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
+  const { notice, setNotice, clearNotice } = useNotice();
 
   const load = useCallback(async () => {
     const inv = await api.inventory();
@@ -693,7 +693,7 @@ export function WashExitStation() {
 
   return (
     <div className="mx-auto max-w-[1000px] space-y-4 p-4" dir="rtl">
-      {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+      {notice && <NoticeBanner key={notice.id} tone={notice.tone} onClose={clearNotice}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
         <h3 className="text-[18px] font-extrabold text-[#18302a]">ثبت خروج از شست‌وشو</h3>
         <form onSubmit={submitWashExit} className="mt-4 space-y-4">
@@ -731,7 +731,7 @@ export function SliceStation() {
   const [remainderZone, setRemainderZone] = useState('COLD_ROOM_CLEAN');
   const [diffReason, setDiffReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
+  const { notice, setNotice, clearNotice } = useNotice();
 
   const load = useCallback(async () => {
     const inv = await api.inventory();
@@ -809,7 +809,7 @@ export function SliceStation() {
             ))}
           </select>
         </label>
-        {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+        {notice && <NoticeBanner key={notice.id} tone={notice.tone} onClose={clearNotice}>{notice.text}</NoticeBanner>}
       </Card>
 
       <Card className="p-5">
@@ -922,7 +922,7 @@ function CycleAndPackagingStation({
   const [pkgWeightKg, setPkgWeightKg] = useState('0.5');
   const [remainderCode, setRemainderCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
+  const { notice, setNotice, clearNotice } = useNotice();
 
   const load = useCallback(async () => {
     const [cy, inv, cons, pkgs] = await Promise.all([
@@ -1042,7 +1042,7 @@ function CycleAndPackagingStation({
       .reduce((s, b) => s + Number(b.weightKg || 0), 0);
     return (
       <div className="mx-auto max-w-[1100px] space-y-4 p-4" dir="rtl">
-        {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+        {notice && <NoticeBanner key={notice.id} tone={notice.tone} onClose={clearNotice}>{notice.text}</NoticeBanner>}
         <Card className="space-y-4 p-5">
           <h2 className="text-[19px] font-extrabold text-[#18302a]">{title}</h2>
           <NoticeBanner inline>
@@ -1092,7 +1092,7 @@ function CycleAndPackagingStation({
 
   return (
     <div className="mx-auto max-w-[1260px] space-y-4 p-4" dir="rtl">
-      {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+      {notice && <NoticeBanner key={notice.id} tone={notice.tone} onClose={clearNotice}>{notice.text}</NoticeBanner>}
       <Card className="p-5">
         <h2 className="text-[19px] font-extrabold text-[#18302a]">{title}</h2>
         <ProductionScaleBanner

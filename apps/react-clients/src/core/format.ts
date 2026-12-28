@@ -91,6 +91,8 @@ export const OPERATIONAL_ERROR_MESSAGES: Record<string, string> = {
   SENDER_DECLARATION_ALREADY_USED: 'این ارسال قبلاً در دریافت استفاده شده است.',
   SENDER_DECLARATION_NOT_FOUND: 'ارسال ثبت‌شده پیدا نشد.',
   DELIVERY_HAS_BASKETS: 'این تحویل سبد ثبت‌شده دارد؛ تأمین‌کننده دیگر قابل تغییر نیست',
+  DELIVERY_ALREADY_OPEN: 'یک تحویل باز در این نشست فعال است؛ ابتدا آن را تکمیل یا لغو کنید.',
+  DELIVERY_ALREADY_ADVANCED: 'این تحویل قابل بازگشایی نیست؛ سبدهای آن وارد سورتینگ یا مراحل بعدی شده‌اند.',
   INVALID_CREDENTIALS: 'نام کاربری یا رمز عبور نادرست است',
   CREDENTIALS_REQUIRED: 'اطلاعات ورود الزامی است',
 };
@@ -123,6 +125,7 @@ export const STATUS_LABELS_FA: Record<string, string> = {
   INACTIVE: 'غیرفعال',
   COMPLETED: 'تکمیل‌شده',
   CANCELLED: 'لغوشده',
+  CONSUMED: 'مصرف‌شده',
   RECEIVED: 'دریافت‌شده',
   STORED: 'انبارشده',
   SORTED: 'سورت‌شده',

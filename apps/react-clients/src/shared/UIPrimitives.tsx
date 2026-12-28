@@ -299,37 +299,66 @@ function getNoticeStackRoot(): HTMLElement {
   return stack;
 }
 
+export type NoticeTone = 'info' | 'warn' | 'error' | 'success';
+
+export interface NoticeItem {
+  id: number;
+  tone: NoticeTone;
+  text: string;
+}
+
+export function useNotice() {
+  const [notice, setNoticeState] = React.useState<NoticeItem | null>(null);
+  const seqRef = React.useRef(0);
+  const setNotice = React.useCallback((next: { tone: NoticeTone; text: string } | null) => {
+    setNoticeState(next ? { ...next, id: ++seqRef.current } : null);
+  }, []);
+  const clearNotice = React.useCallback(() => setNoticeState(null), []);
+  return { notice, setNotice, clearNotice };
+}
+
 export function NoticeBanner({
   children,
   tone = 'info',
-  durationMs = 6000,
+  durationMs,
+  onClose,
   inline = false,
 }: {
   children: React.ReactNode;
-  tone?: 'info' | 'warn' | 'error' | 'success';
+  tone?: NoticeTone;
   durationMs?: number;
+  onClose?: () => void;
   // Persistent in-place information (instructions, metric boxes, load
   // errors with a retry button) is not a transient notification: it stays
   // where it is rendered, with no overlay, timer or close cross. Only
   // transient notices float above open windows.
   inline?: boolean;
 }) {
+  const effectiveDurationMs = durationMs ?? (tone === 'error' ? 8000 : 6000);
   const [visible, setVisible] = React.useState(true);
+  const [paused, setPaused] = React.useState(false);
+  const onCloseRef = React.useRef(onClose);
+  onCloseRef.current = onClose;
   // A new notice often replaces the previous one in the same spot without
   // unmounting this banner (e.g. a second scan error in receiving). Key the
-  // timer to the notice text so the new one gets its full 6 seconds and
-  // reappears even if the previous one was closed with the cross. JSX
-  // children get a new identity on every live re-render, so only plain
-  // text counts; callers that can repeat the exact same text pass a fresh
-  // React key per occurrence.
+  // timer to the notice text so the new one gets its full duration and
+  // reappears even if the previous one was closed with the cross. Callers
+  // using useNotice() should also pass key={notice.id} so identical repeat
+  // messages always remount cleanly with a fresh timer.
   const textKey = typeof children === 'string' || typeof children === 'number' ? String(children) : null;
   React.useEffect(() => {
     if (inline) return;
     setVisible(true);
-    if (tone === 'error' || durationMs <= 0) return;
-    const timer = setTimeout(() => setVisible(false), durationMs);
+    setPaused(false);
+  }, [textKey, tone, inline]);
+  React.useEffect(() => {
+    if (inline || !visible || paused || effectiveDurationMs <= 0) return;
+    const timer = setTimeout(() => {
+      setVisible(false);
+      onCloseRef.current?.();
+    }, effectiveDurationMs);
     return () => clearTimeout(timer);
-  }, [textKey, tone, durationMs, inline]);
+  }, [textKey, tone, effectiveDurationMs, inline, visible, paused]);
   if (!visible) return null;
   const styles: Record<string, string> = {
     info: 'bg-[#eff8f5] text-[#265047] border-[#c8e1d7]',
@@ -353,6 +382,10 @@ export function NoticeBanner({
   const noticeNode = (
     <div
       role={tone === 'error' || tone === 'warn' ? 'alert' : 'status'}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
       className={`pointer-events-auto flex w-full max-w-[560px] items-start gap-2 rounded-xl border px-3.5 py-2.5 text-[15px] font-bold leading-6 shadow-lg ${styles[tone]}`}
       dir="rtl"
     >
@@ -360,7 +393,10 @@ export function NoticeBanner({
       <button
         type="button"
         aria-label="بستن اعلان"
-        onClick={() => setVisible(false)}
+        onClick={() => {
+          setVisible(false);
+          onCloseRef.current?.();
+        }}
         className="inline-flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-md text-[16px] font-bold leading-6 opacity-80 hover:bg-black/5 hover:opacity-100"
       >
         <CloseIcon size={15} />
