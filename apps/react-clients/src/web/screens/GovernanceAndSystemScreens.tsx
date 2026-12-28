@@ -4,7 +4,7 @@ import { useAuth } from '../../core/auth';
 import { isLocalTestHost } from '../../core/env';
 import { dtTehran, faKg, roleLabel, statusLabel, translateOperationalError } from '../../core/format';
 import { downloadQrPdf, OperatorQrCard, QrCodeImage } from '../../shared/QrCode';
-import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
+import { ActionButton, Card, ConfirmModal, EmptyState, ModalDialog, NoticeBanner, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
 
 export function WebTraceScreen() {
   const { api } = useAuth();
@@ -370,9 +370,14 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
   const [editName, setEditName] = useState('');
   const [editStatus, setEditStatus] = useState('ACTIVE');
   const [zoneKind, setZoneKind] = useState('OPERATIONAL');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{ type: string; item: any } | null>(null);
+  const [pendingUnlink, setPendingUnlink] = useState<{ product: any; type: ProductChildType; item: any; singular: string } | null>(null);
   const [notice, setNotice] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       if (tab === 'products') {
         const [products, grades, suppliers, sizes] = await Promise.all([
@@ -386,6 +391,8 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
       if (tab === 'exceptionDestinations') setZones(await api.allMasterData('zones'));
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
+    } finally {
+      setLoading(false);
     }
   }, [api, tab]);
 
@@ -395,6 +402,7 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    setBusy(true);
     try {
       // No code field anywhere: code is derived from the name automatically.
       const trimmed = name.trim();
@@ -416,6 +424,8 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -452,8 +462,14 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
     }
   };
 
-  const unlinkChild = async (product: any, type: ProductChildType, item: any, singular: string) => {
+  const unlinkChild = (product: any, type: ProductChildType, item: any, singular: string) => {
+    setPendingUnlink({ product, type, item, singular });
+  };
+  const executeUnlinkChild = async () => {
+    if (!pendingUnlink) return;
+    const { product, type, item, singular } = pendingUnlink;
     const remaining = (item.productCodes || []).filter((c: string) => c !== product.code);
+    setBusy(true);
     try {
       await api.updateMasterData(type, item.id, {
         productCodes: remaining,
@@ -461,12 +477,15 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
         // becoming available for all products again.
         ...(remaining.length ? {} : { status: 'INACTIVE' }),
       });
+      setPendingUnlink(null);
       setNotice({ tone: 'success', text: remaining.length
         ? `${singular} ${item.name || item.code} از محصول ${product.name || product.code} جدا شد.`
         : `${singular} ${item.name || item.code} حذف شد.` });
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -481,14 +500,23 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
       await load();
     } catch (err) { setNotice({ tone: 'error', text: translateOperationalError(err) }); }
   };
-  const deleteItem = async (type: string, item: any) => {
-    if (!window.confirm(`«${item.name || item.label || item.code}» حذف شود؟`)) return;
+  const deleteItem = (type: string, item: any) => {
+    setPendingDelete({ type, item });
+  };
+  const executeDeleteItem = async () => {
+    if (!pendingDelete) return;
+    setBusy(true);
     try {
-      if (type === 'harvestPeriods') await api.deleteHarvestPeriod(item.id);
-      else await api.deleteMasterData(type as any, item.id);
+      if (pendingDelete.type === 'harvestPeriods') await api.deleteHarvestPeriod(pendingDelete.item.id);
+      else await api.deleteMasterData(pendingDelete.type as any, pendingDelete.item.id);
+      setPendingDelete(null);
       setNotice({ tone: 'success', text: 'حذف شد.' });
       await load();
-    } catch (err) { setNotice({ tone: 'error', text: translateOperationalError(err) }); }
+    } catch (err) {
+      setNotice({ tone: 'error', text: translateOperationalError(err) });
+    } finally {
+      setBusy(false);
+    }
   };
   const editControls = (type: string, item: any, allowDelete = true) => editingId === `${type}:${item.id}` ? (
     <div className="flex w-full flex-wrap items-center gap-1.5">
@@ -497,14 +525,14 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
         <option value="ACTIVE">فعال</option>
         <option value="INACTIVE">غیرفعال</option>
       </select>
-      <button type="button" disabled={!editName.trim()} onClick={() => saveEdit(type, item)} className="h-10 rounded-lg bg-[#176b50] px-3 font-bold text-white disabled:opacity-50">ذخیره</button>
+      <button type="button" disabled={busy || !editName.trim()} onClick={() => saveEdit(type, item)} className="h-10 rounded-lg bg-[#176b50] px-3 font-bold text-white disabled:opacity-50">ذخیره</button>
       <button type="button" onClick={() => setEditingId(null)} className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">انصراف</button>
     </div>
   ) : (
     <>
-      <button type="button" onClick={() => startEdit(`${type}:${item.id}`, item)} className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">ویرایش</button>
+      <button type="button" disabled={busy} onClick={() => startEdit(`${type}:${item.id}`, item)} className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold disabled:opacity-50">ویرایش</button>
       {allowDelete && (
-        <button type="button" aria-label={`حذف ${item.name || item.label || item.code}`} title="حذف" onClick={() => deleteItem(type, item)} className={type === 'containerTypes' ? 'flex h-10 items-center gap-1 rounded-lg border border-[#f1c9c5] px-3 font-bold text-[#c0392b]' : 'grid h-10 w-9 place-items-center text-[#c0392b]'}><TrashIcon size={15} />{type === 'containerTypes' && 'حذف'}</button>
+        <button type="button" disabled={busy} aria-label={`حذف ${item.name || item.label || item.code}`} title="حذف" onClick={() => deleteItem(type, item)} className={type === 'containerTypes' ? 'flex h-10 items-center gap-1 rounded-lg border border-[#f1c9c5] px-3 font-bold text-[#c0392b] disabled:opacity-50' : 'grid h-10 w-9 place-items-center text-[#c0392b] disabled:opacity-50'}><TrashIcon size={15} />{type === 'containerTypes' && 'حذف'}</button>
       )}
     </>
   );
@@ -531,6 +559,7 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
   return (
     <div className="space-y-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+      {loading && <div aria-busy="true" className="rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-2.5 text-[13px] font-bold text-[#4d5f58]">در حال بارگذاری داده‌های پایه...</div>}
       <div className="flex flex-wrap gap-1.5">
         {tabs.map((t) => (
           <button
@@ -547,17 +576,35 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
       </div>
 
       {tab === 'containerTypes' && <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[14px] text-[#5c726b]">برای افزودن مدل سبد، نام آن را در فرم زیر وارد کنید. «ساخت سبد جدید» یک سبد فیزیکی از مدل‌های ثبت‌شده می‌سازد.</p>
+        <p className="text-[14px] text-[#4d5f58]">برای افزودن مدل سبد، نام آن را در فرم زیر وارد کنید. «ساخت سبد جدید» یک سبد فیزیکی از مدل‌های ثبت‌شده می‌سازد.</p>
         <button type="button" onClick={onCreateBasket} className="h-11 rounded-xl bg-[#176b50] px-4 font-bold text-white">＋ ساخت سبد جدید</button>
       </div>}
+      <ConfirmModal
+        open={Boolean(pendingDelete)}
+        title="تأیید حذف"
+        message={`آیا «${pendingDelete?.item?.name || pendingDelete?.item?.label || pendingDelete?.item?.code || ''}» حذف شود؟`}
+        confirmLabel="حذف"
+        busy={busy}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={executeDeleteItem}
+      />
+      <ConfirmModal
+        open={Boolean(pendingUnlink)}
+        title="تأیید حذف از محصول"
+        message={`آیا ${pendingUnlink?.singular || ''} «${pendingUnlink?.item?.name || pendingUnlink?.item?.code || ''}» از محصول ${pendingUnlink?.product?.name || pendingUnlink?.product?.code || ''} جدا شود؟`}
+        confirmLabel="حذف"
+        busy={busy}
+        onCancel={() => setPendingUnlink(null)}
+        onConfirm={executeUnlinkChild}
+      />
       <Card className="p-5">
-        <h3 className="mb-3 text-[17px] font-extrabold text-[#17342d]">{tab === 'products' ? 'افزودن محصول جدید' : tab === 'containerTypes' ? 'افزودن مدل سبد' : 'افزودن مورد جدید'}</h3>
+        <h2 className="mb-3 text-[17px] font-extrabold text-[#17342d]">{tab === 'products' ? 'افزودن محصول جدید' : tab === 'containerTypes' ? 'افزودن مدل سبد' : 'افزودن مورد جدید'}</h2>
         {tab === 'products' && (
-          <p className="mb-3 text-[14px] text-[#718079]">گرید، تأمین‌کننده و اندازهٔ هر محصول داخل کارت همان محصول زده می‌شود.</p>
+          <p className="mb-3 text-[14px] text-[#4d5f58]">گرید، تأمین‌کننده و اندازهٔ هر محصول داخل کارت همان محصول زده می‌شود.</p>
         )}
         <form onSubmit={handleCreate} className="flex flex-wrap gap-2">
           {tab === 'exceptionDestinations' ? (
-            <select value={code} onChange={(e) => setCode(e.target.value)} required className="h-11 rounded-xl border border-[#cbd9d3] bg-white px-3 text-[14px]">
+            <select aria-label="انتخاب زون مقصد" value={code} onChange={(e) => setCode(e.target.value)} required className="h-11 rounded-xl border border-[#cbd9d3] bg-white px-3 text-[14px]">
               <option value="">انتخاب زون مقصد</option>
               {availableZones.map((z) => (
                 <option key={z.id} value={z.code}>{z.name && z.name !== z.code ? `${z.name} (${z.code})` : z.code}</option>
@@ -576,11 +623,11 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
               <option value="LOCATION">لوکیشن</option>
             </select>
           )}
-          <input value={name} onChange={(e) => setName(e.target.value)} required placeholder="نام / عنوان" className="h-11 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
+          <input aria-label="نام یا عنوان مورد جدید" value={name} onChange={(e) => setName(e.target.value)} required placeholder="نام / عنوان" className="h-11 min-w-[180px] flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
           {tab === 'harvestPeriods' && (
             <>
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
-              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
+              <input type="date" aria-label="تاریخ شروع فصل برداشت" value={startDate} onChange={(e) => setStartDate(e.target.value)} dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
+              <input type="date" aria-label="تاریخ پایان فصل برداشت" value={endDate} onChange={(e) => setEndDate(e.target.value)} dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
             </>
           )}
           <ActionButton type="submit">＋ ثبت</ActionButton>
@@ -593,29 +640,62 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
             <Card key={product.id} className="p-5">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-[17px] font-extrabold text-[#17342d]">
-                  {product.name || product.code} <span className="font-mono text-[13px] font-bold text-[#718079]">({product.code})</span>
+                  {product.name || product.code} <span className="font-mono text-[13px] font-bold text-[#4d5f58]" dir="ltr">({product.code})</span>
                 </h3>
                 <div className="flex flex-wrap items-center gap-2">{editControls('products', product)}<StatusBadge text={statusLabel(product.status)} tone={product.status === 'ACTIVE' ? 'good' : 'neutral'} /></div>
               </div>
-              <div className="grid gap-3 lg:grid-cols-3">
+              <div className="grid gap-3 lg:grid-cols-2">
                 {PRODUCT_CHILD_SECTIONS.map(({ type, label, singular }) => {
                   const linked = catalogs[type].filter(
                     (x) => x.status === 'ACTIVE' && (x.productCodes || []).includes(product.code),
                   );
                   const draft = drafts[draftKey(product.code, type)] || { code: '', name: '' };
+                  const isSize = type === 'sizes';
+                  const theme = isSize
+                    ? {
+                        section: 'border-[#e4d5ad] bg-[#fffcf4]',
+                        title: 'text-[#6e3d06]',
+                        pill: 'bg-[#fff1cf] text-[#8a4b08]',
+                        hint: 'ابعاد / سایز',
+                        row: 'border border-[#eee2c4] bg-white',
+                        btn: 'bg-[#8a4b08] hover:bg-[#733e06]',
+                      }
+                    : {
+                        section: 'border-[#b7dcd0] bg-[#f4faf7]',
+                        title: 'text-[#124536]',
+                        pill: 'bg-[#dff3e9] text-[#0e6242]',
+                        hint: 'کیفیت محصول',
+                        row: 'border border-[#dceee7] bg-white',
+                        btn: 'bg-[#176b50] hover:bg-[#125640]',
+                      };
                   return (
-                    <section key={type} className="rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3">
-                      <h4 className="mb-2 text-[14px] font-extrabold text-[#425b52]">{label}</h4>
+                    <section key={type} className={`rounded-xl border p-3.5 ${theme.section}`}>
+                      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <h4 className={`text-[15px] font-extrabold ${theme.title}`}>{label}</h4>
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${theme.pill}`}>{theme.hint}</span>
+                        </div>
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${theme.pill}`}>
+                          {linked.length.toLocaleString('fa-IR')} مورد
+                        </span>
+                      </div>
                       <div className="space-y-1.5">
-                        {linked.map((item) => (
-                          <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-[14px]">
-                            <span className="min-w-0 break-all"><b className="font-mono">{item.code}</b> · {item.name}</span>
+                        {linked.map((item) => {
+                          const displayName = item.name || String(item.code || '').replace(/-\d{10,}$/, '');
+                          return (
+                          <div key={item.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[14px] ${theme.row}`}>
+                            <div className="flex min-w-0 items-center gap-2 break-all">
+                              <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-extrabold ${theme.pill}`}>
+                                {singular}
+                              </span>
+                              <b className="text-[#17342d]">{displayName}</b>
+                            </div>
                             <div className={`flex max-w-full flex-wrap items-center gap-1.5 ${editingId === `${type}:${item.id}` ? 'w-full' : ''}`}>
                               {editControls(type, item, false)}
                               {editingId !== `${type}:${item.id}` && (
                                 <button
                                   type="button"
-                                  aria-label={`حذف ${singular} ${item.name || item.code} از ${product.name || product.code}`}
+                                  aria-label={`حذف ${singular} ${displayName} از ${product.name || product.code}`}
                                   title="جدا کردن از این محصول"
                                   onClick={() => unlinkChild(product, type, item, singular)}
                                   className="grid h-10 w-9 shrink-0 place-items-center text-[#c0392b]"
@@ -625,13 +705,14 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
                               )}
                             </div>
                           </div>
-                        ))}
+                          );
+                        })}
                         {linked.length === 0 && (
-                          <p className="text-[13px] text-[#718079]">{singular}ی برای این محصول ثبت نشده است.</p>
+                          <p className="text-[13px] text-[#4d5f58]">{singular}ی برای این محصول ثبت نشده است.</p>
                         )}
                       </div>
                       <form
-                        className="mt-2 flex flex-wrap gap-1.5"
+                        className="mt-2.5 flex flex-wrap gap-1.5"
                         onSubmit={(e) => { e.preventDefault(); addChild(product, type, singular); }}
                       >
                         <input
@@ -639,10 +720,10 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
                           onChange={(e) => setDrafts((prev) => ({ ...prev, [draftKey(product.code, type)]: { ...draft, name: e.target.value } }))}
                           placeholder={`نام ${singular}`}
                           aria-label={`نام ${singular} جدید برای ${product.name || product.code}`}
-                          className="h-10 min-w-[110px] flex-1 rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
+                          className="h-10 min-w-[110px] flex-1 rounded-lg border border-[#cbd9d3] bg-white px-2.5 text-[14px]"
                         />
-                        <button type="submit" disabled={!draft.name.trim()} className="h-10 rounded-lg bg-[#176b50] px-3 text-[14px] font-bold text-white disabled:opacity-40">
-                          ＋ افزودن
+                        <button type="submit" disabled={!draft.name.trim()} className={`h-10 rounded-lg px-3.5 text-[14px] font-bold text-white disabled:opacity-40 ${theme.btn}`}>
+                          ＋ افزودن {singular}
                         </button>
                       </form>
                     </section>
@@ -652,7 +733,7 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
             </Card>
           ))}
           {catalogs.products.length === 0 && (
-            <Card className="p-5 text-[14px] text-[#718079]">هنوز محصولی ثبت نشده است؛ اول محصول را از بالا اضافه کنید.</Card>
+            <Card className="p-5 text-[14px] text-[#4e6059]">هنوز محصولی ثبت نشده است؛ اول محصول را از بالا اضافه کنید.</Card>
           )}
         </div>
       ) : (
@@ -711,8 +792,10 @@ export function WebUsersScreen() {
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [newSupplier, setNewSupplier] = useState('');
   const [usersTab, setUsersTab] = useState<'users' | 'suppliers'>('users');
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const [u, r, sup] = await Promise.all([api.users(), api.roles(), api.masterData('suppliers').catch(() => [])]);
       setSuppliers(sup);
@@ -722,6 +805,8 @@ export function WebUsersScreen() {
       setEditingUser((prev: any) => (prev ? u.find((x: any) => x.id === prev.id) || null : null));
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
+    } finally {
+      setLoading(false);
     }
   }, [api]);
 
@@ -780,40 +865,46 @@ export function WebUsersScreen() {
   return (
     <div className="space-y-4" dir="rtl">
       <div>
-        <h2 className="mb-1 text-[24px] font-bold text-[#18302a]">کاربران</h2>
-        <p className="text-[15px] text-[#718079]">مدیریت کاربران، نقش‌ها و کارت QR ورود اپراتور</p>
+        <h2 className="mb-1 text-[22px] font-bold text-[#18302a]">کاربران</h2>
+        <p className="text-[14px] text-[#4d5f58]">مدیریت کاربران، نقش‌ها و کارت QR ورود اپراتور</p>
       </div>
 
       <div className="flex gap-2">
-        <button type="button" onClick={() => setUsersTab('users')} className={`h-12 rounded-lg px-5 text-[14px] font-bold ${usersTab === 'users' ? 'bg-[#176b50] text-white' : 'border border-[#cbd9d3] bg-white text-[#18302a]'}`}>کاربران</button>
-        <button type="button" onClick={() => setUsersTab('suppliers')} className={`h-12 rounded-lg px-5 text-[14px] font-bold ${usersTab === 'suppliers' ? 'bg-[#176b50] text-white' : 'border border-[#cbd9d3] bg-white text-[#18302a]'}`}>تأمین‌کنندگان</button>
+        <button type="button" onClick={() => setUsersTab('users')} className={`h-11 rounded-lg px-5 text-[14px] font-bold ${usersTab === 'users' ? 'bg-[#176b50] text-white' : 'border border-[#cbd9d3] bg-white text-[#18302a]'}`}>کاربران</button>
+        <button type="button" onClick={() => setUsersTab('suppliers')} className={`h-11 rounded-lg px-5 text-[14px] font-bold ${usersTab === 'suppliers' ? 'bg-[#176b50] text-white' : 'border border-[#cbd9d3] bg-white text-[#18302a]'}`}>تأمین‌کنندگان</button>
       </div>
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
-      {credentialBanner && <NoticeBanner tone="success">{credentialBanner}</NoticeBanner>}
+      {loading && !users.length && (
+        <div aria-busy="true" className="rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-2.5 text-[13px] font-bold text-[#4d5f58]">
+          در حال دریافت فهرست کاربران...
+        </div>
+      )}
+      {credentialBanner && <NoticeBanner tone="success" inline>{credentialBanner}</NoticeBanner>}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <input
+          aria-label="جستجوی کاربر"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="جستجو..."
           dir="rtl"
-          className="h-11 w-64 rounded-lg border border-[#d8e4df] bg-white px-3 text-[14px] outline-none focus:border-[#176b50]"
+          className="h-11 w-full max-w-[260px] rounded-lg border border-[#d8e4df] bg-white px-3 text-[14px] focus:border-[#176b50]"
         />
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="rounded-lg bg-[#176b50] px-4 py-2 text-[14px] font-bold text-white hover:bg-[#14573f]"
+          className="min-h-[44px] rounded-lg bg-[#176b50] px-4 py-2 text-[14px] font-bold text-white hover:bg-[#14573f]"
         >
           {usersTab === 'suppliers' ? '+ تأمین‌کننده جدید' : '+ کاربر جدید'}
         </button>
       </div>
 
       {filteredUsers.length === 0 ? (
-        <div className="rounded-2xl border border-[#d8e4df] bg-white p-10 text-center text-[#718079]">
+        <div className="rounded-2xl border border-[#d8e4df] bg-white p-10 text-center text-[#4d5f58]">
           کاربری یافت نشد.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredUsers.map((u) => {
             const knownBadge = issuedBadges[u.id] || u.badgeCode || '';
             const isActive = u.status ? u.status === 'ACTIVE' : u.active !== false;
@@ -824,13 +915,14 @@ export function WebUsersScreen() {
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`rounded-full px-3 py-1 text-[13px] font-bold ${
-                        isActive ? 'bg-[#dff3e9] text-[#16825b]' : 'bg-[#e8efec] text-[#718079]'
+                        isActive ? 'bg-[#dff3e9] text-[#0e6242]' : 'bg-[#e8efec] text-[#4d5f58]'
                       }`}
                     >
                       {isActive ? 'فعال' : 'غیرفعال'}
                     </span>
                     {usersTab === 'users' && (<button
                       type="button"
+                      aria-label={`مشاهده QR ورود ${u.name || u.username}`}
                       onClick={() => setQrUser({ user: u, badgeCode: knownBadge })}
                       title="مشاهده QR ورود"
                       className="grid h-[46px] w-[46px] place-items-center rounded-md border border-[#d8e4df] bg-white p-1 hover:border-[#176b50]"
@@ -844,15 +936,15 @@ export function WebUsersScreen() {
                   </div>
 
                   <b className="mt-4 block text-[18px] text-[#18302a]">{u.name || u.username}</b>
-                  <small className="mt-1 block text-[14px] text-[#718079]">
+                  <small className="mt-1 block text-[14px] text-[#4d5f58]">
                     {roleText} · <span className="font-mono" dir="ltr">{u.username}</span>
                   </small>
-                  <small className="mt-1 block text-[13px] text-[#718079]">
+                  <small className="mt-1 block text-[13px] text-[#4d5f58]">
                     آخرین بروزرسانی: {u.updatedAt ? dtTehran(u.updatedAt) : 'ثبت‌نشده'}
                   </small>
                 </div>
 
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -862,18 +954,26 @@ export function WebUsersScreen() {
                       setEditStatus(u.status === 'DISABLED' ? 'DISABLED' : 'ACTIVE');
                       setResetPwd('');
                     }}
-                    className="flex-1 rounded-lg border border-[#176b50] bg-white px-3 py-2 text-[14px] font-bold text-[#176b50] hover:bg-[#f4faf7]"
+                    className="min-h-[40px] flex-1 rounded-lg border border-[#176b50] bg-white px-3 py-1.5 text-[14px] font-bold text-[#176b50] hover:bg-[#f4faf7]"
                   >
                     ویرایش
                   </button>
                   {usersTab === 'users' && (<button
                     type="button"
                     onClick={() => setQrUser({ user: u, badgeCode: knownBadge })}
-                    className="flex-1 rounded-lg bg-[#176b50] px-3 py-2 text-[14px] font-bold text-white hover:bg-[#14573f]"
+                    className="min-h-[40px] flex-1 rounded-lg bg-[#176b50] px-3 py-1.5 text-[14px] font-bold text-white hover:bg-[#14573f]"
                   >
                     QR ورود
                   </button>)}
-                  {usersTab === 'users' && knownBadge && <button type="button" onClick={() => downloadQrPdf(knownBadge, u.username, { kind: 'user', label: u.username })} className="flex-1 rounded-lg border border-[#176b50] bg-white px-3 py-2 text-[14px] font-bold text-[#176b50]">چاپ PDF</button>}
+                  {usersTab === 'users' && knownBadge && (
+                    <button
+                      type="button"
+                      onClick={() => downloadQrPdf(knownBadge, u.username, { kind: 'user', label: u.username })}
+                      className="min-h-[40px] flex-1 rounded-lg border border-[#176b50] bg-white px-3 py-1.5 text-[14px] font-bold text-[#176b50]"
+                    >
+                      چاپ PDF
+                    </button>
+                  )}
                 </div>
               </article>
             );
@@ -949,7 +1049,7 @@ export function WebUsersScreen() {
           <div className="space-y-4 text-[14px]">
             {!isSupplierEditing && (
               <NoticeBanner tone="info" inline>
-                ویرایش مشخصات هویتی (نام/تلفن/غیرفعالسازی) در این مرحله غیرفعال است (B01–B03 / TD-UI-01). مدیریت نقش‌ها، کارت ورود، PIN و بازنشانی رمز عبور به API واقعی متصل است.
+                مدیریت نقش‌ها، کارت ورود، PIN و بازنشانی رمز عبور در این بخش انجام می‌شود.
               </NoticeBanner>
             )}
 
@@ -1022,11 +1122,11 @@ export function WebUsersScreen() {
             ) : (
               <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#e3ece8] bg-[#fbfdfc] p-3">
                 <div>
-                  <span className="text-[13px] text-[#718079]">نام و نام خانوادگی</span>
+                  <span className="text-[13px] text-[#4e6059]">نام و نام خانوادگی</span>
                   <b className="mt-0.5 block text-[15px] text-[#18302a]">{editingUser.name || editingUser.username}</b>
                 </div>
                 <div>
-                  <span className="text-[13px] text-[#718079]">نام کاربری</span>
+                  <span className="text-[13px] text-[#4e6059]">نام کاربری</span>
                   <b className="mt-0.5 block font-mono text-[15px] text-[#18302a]" dir="ltr">{editingUser.username}</b>
                 </div>
               </div>
@@ -1037,10 +1137,10 @@ export function WebUsersScreen() {
               <b className="block text-[15px] text-[#18302a]">نقش‌های کاربر</b>
               <div className="mt-2 flex flex-wrap gap-2">
                 {(editingUser.roles || []).length === 0 ? (
-                  <span className="text-[#718079]">نقشی اختصاص نیافته است.</span>
+                  <span className="text-[#4d5f58]">نقشی اختصاص نیافته است.</span>
                 ) : (
                   (editingUser.roles || []).map((r: string) => (
-                    <span key={r} className="inline-flex items-center gap-1.5 rounded-full bg-[#dff3e9] px-3 py-1 text-[13px] font-bold text-[#16825b]">
+                    <span key={r} className="inline-flex items-center gap-1 rounded-full bg-[#dff3e9] pr-3 pl-1 py-0.5 text-[13px] font-bold text-[#0e6242]">
                       {roleLabel(r)}
                       <button
                         type="button"
@@ -1059,19 +1159,20 @@ export function WebUsersScreen() {
                             setBusy(false);
                           }
                         }}
-                        className="text-[#b84242] hover:text-[#8f2d2d]"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#a62b2b] hover:bg-[#fbe8e8] sm:h-9 sm:w-9"
                       >
-                        <TrashIcon size={13} />
+                        <TrashIcon size={14} />
                       </button>
                     </span>
                   ))
                 )}
               </div>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <select
+                  aria-label="انتخاب نقش برای افزودن"
                   value={selectedRole}
                   onChange={(e) => setSelectedRole(e.target.value)}
-                  className="h-11 flex-1 rounded-lg border border-[#cbd9d3] bg-white px-3 text-[14px]"
+                  className="h-11 min-w-[180px] flex-1 rounded-lg border border-[#cbd9d3] bg-white px-3 text-[14px]"
                 >
                   {roles.map((r) => (
                     <option key={r.code} value={r.code}>
@@ -1148,6 +1249,7 @@ export function WebUsersScreen() {
                 <input
                   type="password"
                   minLength={8}
+                  aria-label="رمز عبور جدید کاربر"
                   value={resetPwd}
                   onChange={(e) => setResetPwd(e.target.value)}
                   placeholder="رمز عبور جدید (حداقل ۸ کاراکتر)"
@@ -1465,12 +1567,20 @@ export function WebSystemScreen() {
   const [devType, setDevType] = useState('SCALE');
   const [siteApiInput, setSiteApiInput] = useState(() => resolveApiBase());
   const [cloudApiInput, setCloudApiInput] = useState(() => resolveCloudBase());
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [pendingSession, setPendingSession] = useState<any | null>(null);
   const [notice, setNotice] = useState<{ tone: 'info' | 'error' | 'success'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const [d, s] = await Promise.all([api.devices(), api.listSessions()]);
-    setDevices(d);
-    setSessions(s);
+    setLoading(true);
+    try {
+      const [d, s] = await Promise.all([api.devices(), api.listSessions()]);
+      setDevices(d);
+      setSessions(s);
+    } finally {
+      setLoading(false);
+    }
   }, [api]);
 
   useEffect(() => {
@@ -1487,21 +1597,23 @@ export function WebSystemScreen() {
   return (
     <div className="space-y-4" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
+      {loading && <div aria-busy="true" className="rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-2.5 text-[13px] font-bold text-[#4d5f58]">در حال دریافت وضعیت دستگاه‌ها و نشست‌ها...</div>}
       <Card className="p-5">
-        <h3 className="mb-3 text-[17px] font-extrabold text-[#17342d]">تنظیمات اتصال به سرور (Site & Cloud API)</h3>
+        <h2 className="mb-3 text-[17px] font-extrabold text-[#17342d]">تنظیمات اتصال به سرور (Site & Cloud API)</h2>
         <form onSubmit={handleSaveEndpoints} className="grid gap-2 sm:grid-cols-3">
-          <input value={siteApiInput} onChange={(e) => setSiteApiInput(e.target.value)} placeholder="Site API URL" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
-          <input value={cloudApiInput} onChange={(e) => setCloudApiInput(e.target.value)} placeholder="Cloud API URL" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
+          <input aria-label="آدرس Site API" value={siteApiInput} onChange={(e) => setSiteApiInput(e.target.value)} placeholder="Site API URL" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
+          <input aria-label="آدرس Cloud API" value={cloudApiInput} onChange={(e) => setCloudApiInput(e.target.value)} placeholder="Cloud API URL" dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
           <ActionButton type="submit">ذخیره آدرس‌ها</ActionButton>
         </form>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
-          <h3 className="mb-3 text-[17px] font-extrabold text-[#17342d]">ثبت دستگاه سخت‌افزاری جدید ({faKg(devices.length)})</h3>
+          <h2 className="mb-3 text-[17px] font-extrabold text-[#17342d]">ثبت دستگاه سخت‌افزاری جدید ({faKg(devices.length)})</h2>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
+              setBusy(true);
               try {
                 await api.registerDevice({ code: devCode, type: devType, assignedStation: null });
                 setDevCode('');
@@ -1509,23 +1621,25 @@ export function WebSystemScreen() {
                 await load();
               } catch (err) {
                 setNotice({ tone: 'error', text: translateOperationalError(err) });
+              } finally {
+                setBusy(false);
               }
             }}
-            className="mb-3 flex gap-2"
+            className="mb-3 flex flex-wrap gap-2"
           >
-            <input value={devCode} onChange={(e) => setDevCode(e.target.value)} required placeholder="کد دستگاه (مثلاً SCALE-02)" dir="ltr" className="h-11 flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
-            <select value={devType} onChange={(e) => setDevType(e.target.value)} className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
-              <option value="SCALE">SCALE</option>
-              <option value="TERMINAL">TERMINAL</option>
-              <option value="PRINTER">PRINTER</option>
-              <option value="PDA">PDA</option>
+            <input aria-label="کد دستگاه" value={devCode} onChange={(e) => setDevCode(e.target.value)} required placeholder="کد دستگاه (مثلاً SCALE-02)" dir="ltr" className="h-11 min-w-[160px] flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
+            <select aria-label="نوع دستگاه" value={devType} onChange={(e) => setDevType(e.target.value)} className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]">
+              <option value="SCALE">باسکول (SCALE)</option>
+              <option value="TERMINAL">ترمینال (TERMINAL)</option>
+              <option value="PRINTER">پرینتر (PRINTER)</option>
+              <option value="PDA">اسکنر دستی (PDA)</option>
             </select>
-            <ActionButton type="submit">ثبت</ActionButton>
+            <ActionButton type="submit" loading={busy}>{busy ? 'در حال ثبت...' : 'ثبت'}</ActionButton>
           </form>
           <div className="max-h-[260px] space-y-2 overflow-auto">
             {devices.map((d) => (
-              <div key={d.id} className="flex items-center justify-between rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-2.5 text-[14px]">
-                <span><b className="font-mono">{d.code}</b> · {d.type}</span>
+              <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-2.5 text-[14px]">
+                <span><b className="font-mono" dir="ltr">{d.code}</b> · {d.type === 'SCALE' ? 'باسکول' : d.type === 'TERMINAL' ? 'ترمینال' : d.type === 'PRINTER' ? 'پرینتر' : d.type === 'PDA' ? 'اسکنر دستی' : d.type}</span>
                 <StatusBadge text={d.presence || d.status} tone={d.status === 'ACTIVE' ? 'good' : 'bad'} />
               </div>
             ))}
@@ -1533,22 +1647,49 @@ export function WebSystemScreen() {
         </Card>
 
         <Card className="p-5">
-          <h3 className="mb-3 text-[17px] font-extrabold text-[#17342d]">سشن‌های عملیاتی ({faKg(sessions.length)})</h3>
+          <h2 className="mb-3 text-[17px] font-extrabold text-[#17342d]">سشن‌های عملیاتی ({faKg(sessions.length)})</h2>
           <div className="max-h-[300px] space-y-2 overflow-auto">
             {sessions.slice(0, 20).map((s) => (
-              <div key={s.id} className="flex items-center justify-between rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-2.5 text-[14px]">
+              <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-2.5 text-[14px]">
                 <div>
-                  <b className="font-mono">{s.deviceId}</b> · {s.station || '—'}
+                  <b className="font-mono" dir="ltr">{s.deviceId}</b> · {s.station || '—'}
                   <StatusBadge text={statusLabel(s.status)} tone={s.status === 'ACTIVE' ? 'good' : 'neutral'} />
                 </div>
                 {['ACTIVE', 'SUSPENDED'].includes(s.status) && (
-                  <ActionButton danger onClick={async () => { await api.terminateSession(s.id); await load(); }}>بستن اجباری</ActionButton>
+                  <ActionButton
+                    danger
+                    onClick={() => setPendingSession(s)}
+                  >
+                    بستن اجباری
+                  </ActionButton>
                 )}
               </div>
             ))}
           </div>
         </Card>
       </div>
+      <ConfirmModal
+        open={Boolean(pendingSession)}
+        title="بستن اجباری نشست"
+        message={`نشست دستگاه ${pendingSession?.deviceId || ''} به‌صورت اجباری بسته شود؟`}
+        confirmLabel="بستن اجباری"
+        busy={busy}
+        onCancel={() => setPendingSession(null)}
+        onConfirm={async () => {
+          if (!pendingSession) return;
+          setBusy(true);
+          try {
+            await api.terminateSession(pendingSession.id);
+            setPendingSession(null);
+            setNotice({ tone: 'success', text: 'نشست بسته شد.' });
+            await load();
+          } catch (err) {
+            setNotice({ tone: 'error', text: translateOperationalError(err) });
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
     </div>
   );
 }

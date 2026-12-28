@@ -1,6 +1,6 @@
 # UI / Backend Change Control
 
-Last updated: 2026-12-14
+Last updated: 2026-12-28
 
 ## Current UI parity gate
 
@@ -28,22 +28,22 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "e1bcb79374499edb948ca05e284962b5d2b11b8a71bc700bb739c73fb5d54e57",
-  "scope": "UI-REPLACE-01 limited Receiving / Inventory / Traceability / Users / PDA / Sender pilot scope (unbacked controls & hardware/UAT debts remain explicit in TD-UI-01, TD-PDA-01, TD-UAT-01, B01–B14)",
-  "reviewed_by": "Ilia / Abolfazl (pilot UI parity reviewed 2026-12-23)",
-  "approval_evidence": "Owner reviewed and approved operational UI parity for the limited pilot scope (2026-12-14); subsequent auth/session and API error-propagation hardening changed no rendered UI surface; Terminal 5-stage Receiving UI-E2E (C-LOCAL-000011 -> B-LOCAL-000012 -> COLD_ROOM_DIRTY), Web Inventory/Traceability/Users, and PDA 390x844 verified in headless Chrome CDP; hardware/offline-UI-replay/B01-B14 remain explicitly deferred.",
+  "operational_sha256": "cf1a4f435326eae5a7efba6975c0116c45adbc84ab40f86a2429e87bac90ebd4",
+  "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
+  "reviewed_by": "Owner-approved uiux commit & parity update (2026-12-28, 97a230c)",
+  "approval_evidence": "Owner approved committing and pushing receiving reopen guard & modular NoticeBanner fixes (commit 97a230c) and refreshing LF operational_sha256 for ubuntu-latest CI. Verified post-97a230c: React typecheck/build:all/test (34/34), direct reopenDelivery guard smoke test (PASS), sender-declaration-edit (1/1), and non-PG receiving tests (25 passed, 2 skipped without DATABASE_URL).",
   "surfaces": {
     "web": {
       "status": "PASS",
-      "evidence": "WebReceivingScreen, WebInventoryScreen, WebTraceScreen (structured timeline, no raw <pre>), WebUsersScreen (4-col cards, edit/QR; unbacked user creation explicitly disabled in TD-UI-01) verified at 1280x800."
+      "evidence": "WebLogin and unlocked sections (receiving, master-data, containers, users, system) verified at 320px-1920px; post-00294e3 verified MasterData Products distinct emerald Grade vs amber Size cards (1280x800, 0 console errors) and Users Create ModalDialog retaining focus during sequential typing ('علی رضایی', inputFocused=1, closeFocused=0, Escape closes)."
     },
     "terminal": {
       "status": "PASS",
-      "evidence": "TerminalLogin (QR-first + registered LOCAL-RECEIVING-TERMINAL + PIN), StationSelector/RecentDeliveriesPanel (14 cards), and 5-stage ReceivingStation (setup->capture->review->dispatch->done + coldRoomOn gating) verified at 800x480."
+      "evidence": "TerminalLogin, StationSelector, RecentDeliveriesPanel, and unlocked stations verified at 800x480 & 1280x720; post-00294e3 verified Receiving capture centered scan prompt, clean grade/size labels without raw code suffixes (A-1798296917456 -> A), and distinct Grade vs Size badges with 0 console errors and no horizontal overflow."
     },
     "pda": {
       "status": "PASS",
-      "evidence": "PDAApp 390x844 full-screen RTL, TStock branding, Promise.allSettled error/403/loading separation, TrashIcon, and live B-LOCAL-000012 inventory display verified (full UI offline replay remains in TD-PDA-01)."
+      "evidence": "PDALogin (zoom restored), Role Selector, and all 7 SVG-icon tabs verified at 320x568, 375x812, and 1280x720; Sender Portal distinct Grade/Size summary badges and shared ModalDialog focus fix built and covered by 34/34 React tests."
     }
   },
   "single_product": {
@@ -51,7 +51,7 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
     "frontend": "apps/react-clients",
     "backend": "apps/site-server",
     "separate_preview_runtime_absent": true,
-    "evidence": "Three direct services (web 8080, terminal 8081, pda 8082) connected to shared Site API (127.0.0.1:3000) + PG17; Hub and separate preview runtime removed.",
+    "evidence": "Direct frontend services (web 8080, terminal 8081, pda 8082, sender 8083) connected to shared Site API (port 3000) verified against PostgreSQL 17.12; Hub and separate preview runtime absent.",
     "hub_runtime_absent": true,
     "direct_services": [
       "web",
@@ -62,6 +62,24 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
 }
 ```
 <!-- UI-PARITY-RECORD-END -->
+
+
+## 2026-12-28 — Receiving reopen guard and modular NoticeBanner (`uiux` branch, `97a230c`)
+
+- Summary: Blocked `StoreMesh.reopenDelivery` with `409 DELIVERY_ALREADY_ADVANCED` when any non-cancelled delivery basket has progressed beyond `RECEIVED` or has downstream records; cleared `editDeliveryId` on exit and regular station entry in `TerminalApp.tsx` (decoupled `receivingKey` from `editDeliveryId`); prevented `ReceivingStation.tsx` `handleStartDelivery` from merging a new `selectedDeclarationId` into an open delivery (removed swallowed `.catch(() => undefined)` on `useSenderDeclaration`); displayed real basket status badges and disabled actions when `status !== 'RECEIVED'`; added `DELIVERY_ALREADY_OPEN`, `DELIVERY_ALREADY_ADVANCED`, and `CONSUMED` labels in `format.ts`; exported `useNotice()` and added `onClose`, `8000ms` default auto-dismiss for `tone="error"`, and hover/focus pause in `NoticeBanner`, wired into `ProductionStations.tsx` (all 6 components), `ReceivingStation.tsx`, and `TerminalApp.tsx`.
+- Verification: `apps/react-clients` (`typecheck`, `build:all`, **34/34** unit tests), direct `reopenDelivery` smoke test (**PASS**), `sender-declaration-edit.test.js` (**1/1**), and 6 non-PG receiving test files (**25 passed, 0 failed, 2 skipped** requiring `DATABASE_URL`).
+
+
+## 2026-12-28 — Scan prompt alignment, grade/size visual distinction, and ModalDialog focus fix (`uiux` branch, `00294e3`)
+
+- Summary: Centered `سبد را اسکن کنید` in `ReceivingStation.tsx`, resolved inactive grade/size display names via `allMasterData` (stripping generated `-<timestamp>` suffixes as fallback) across labels/chips/lists, visually differentiated Grades (emerald) and Sizes (amber) across `GovernanceAndSystemScreens.tsx`, `ReceivingStation.tsx`, and `SenderApp.tsx`, and stored `ModalDialog`'s `onClose` callback in a ref (`useEffect` depends only on `[open]`) so typing inside modals never jumps focus to the close button.
+- Verification: `apps/react-clients` (`typecheck`, `build:all`, **34/34** unit tests passed); targeted browser checks confirmed live rendering on `localhost:8080` (MasterData Products and Create User modal sequential typing) and `localhost:8081` (Receiving capture view).
+
+
+## 2026-12-27 — Unlocked Web, Terminal 800x480, PDA, and Sender UI/UX hardening (`uiux` branch)
+
+- Summary: Hardened responsive layout (`320px–1920px` and `800×480`), WCAG 2.2 AA contrast, keyboard navigation/focus trapping, stacked `NoticeBanner` notifications, `ConfirmModal` confirmations, self-hosted `Vazirmatn.woff2`, and `Sender` `(grade, size)` validation + `PENDING` edit-after-submit (`PATCH /api/sender-declarations/:id`) without modifying `apps/figma-make-ui` or locked `TEST_ONLY_SECTIONS` / `TEST_TERMINAL_STATIONS`.
+- Verification: `apps/react-clients` (`typecheck`, `build:all`, **34/34** unit tests), `packages/contracts` (**80/80** + **182/8** route parity), real **PostgreSQL 17.12** Docker verification (`apps/site-server` **585/585**, `apps/cloud` **12/12**, **0 failed**, **0 skipped**, `docker compose config --quiet` exit `0`), and live Chromium verification across all 4 apps (`8080–8083`).
 
 
 ## 2026-10-03 — Consumable editing, reasoned stock write-off, and safe deletion

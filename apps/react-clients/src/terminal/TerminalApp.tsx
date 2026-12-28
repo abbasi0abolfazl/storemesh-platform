@@ -31,6 +31,7 @@ function TerminalWorkspace() {
   const [station, setStation] = useState<TerminalStationId | null>(null);
   const [recentOpen, setRecentOpen] = useState(false);
   const [editDeliveryId, setEditDeliveryId] = useState('');
+  const [receivingKey, setReceivingKey] = useState(0);
   const [initialScanCode, setInitialScanCode] = useState('');
   const [capturing, setCapturing] = useState(false);
   const [captureBanner, setCaptureBanner] = useState('');
@@ -52,14 +53,12 @@ function TerminalWorkspace() {
   }, [station, recentOpen]);
 
   useEffect(() => {
-    const root = document.querySelector('.raspberry-terminal');
-    if (!root) return;
     const handlePointerDown = (event: Event) => cycleTerminalSelect(event);
-    root.addEventListener('pointerdown', handlePointerDown, true);
-    root.addEventListener('click', handlePointerDown, true);
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    document.addEventListener('click', handlePointerDown, true);
     return () => {
-      root.removeEventListener('pointerdown', handlePointerDown, true);
-      root.removeEventListener('click', handlePointerDown, true);
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+      document.removeEventListener('click', handlePointerDown, true);
     };
   }, []);
 
@@ -73,13 +72,22 @@ function TerminalWorkspace() {
     }
     setActiveStation('');
     setScaleStation('');
+    setEditDeliveryId('');
     setStation(null);
   };
 
-  const handleSelectStation = (next: TerminalStationId, scanCode = '') => {
+  const handleSelectStation = (
+    next: TerminalStationId,
+    scanCode = '',
+    options?: { keepEditDelivery?: boolean },
+  ) => {
     if (!TEST_TERMINAL_STATIONS.includes(next)) return;
     const def = TERMINAL_STATIONS.find((s) => s.id === next);
     const stationCode = def?.scalePurpose || '';
+    if (!options?.keepEditDelivery) {
+      setEditDeliveryId('');
+      if (next === 'receiving') setReceivingKey((k) => k + 1);
+    }
     setActiveStation(stationCode);
     setScaleStation(stationCode);
     setRecentOpen(false);
@@ -94,6 +102,7 @@ function TerminalWorkspace() {
     try {
       const purposeMap: Record<string, string> = {
         RECEIVING: 'RECEIVING',
+        SORTING: station === 'sorting-entry' ? 'SORTING_ENTRY' : 'SORTING_OUTPUT',
         WASHING: 'WASH_OBSERVATION',
         SLICING: 'SLICE_OBSERVATION',
         DRYING: 'PRODUCTION_UNLOAD',
@@ -158,9 +167,9 @@ function TerminalWorkspace() {
                 <small className="block text-[12px] text-[#9fc4b6]">
                   {recentOpen ? 'بخش جداگانه' : `ایستگاه ${String(stationIdx).padStart(2, '0')} از ${TERMINAL_STATIONS.length}`}
                 </small>
-                <b className="block truncate text-[17px] text-white">
+                <h1 className="block truncate text-[17px] font-bold text-white">
                   {recentOpen ? 'تحویل‌های اخیر' : selectedDef?.label}
-                </b>
+                </h1>
               </div>
             </>
           ) : (
@@ -175,12 +184,12 @@ function TerminalWorkspace() {
 
         <div className="flex shrink-0 items-center gap-2">
           {inWorkspace && (
-            <span className="hidden rounded-lg bg-white/10 px-2.5 py-1.5 text-[13px] text-[#d8ebe4] md:inline-block">
+            <span className="hidden max-w-[110px] truncate rounded-lg bg-white/10 px-2 py-1 text-[12px] text-[#d8ebe4] md:inline-block">
               {operatorName}
             </span>
           )}
           {token && (
-            <span className="raspberry-device-badges hidden rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[13px] text-[#9fc4b6] lg:inline-flex lg:gap-3">
+            <span className="raspberry-device-badges inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[12px] text-[#9fc4b6] lg:gap-3 lg:px-3 lg:py-2 lg:text-[13px]">
               <span className={hasScanner ? 'text-[#77dda9]' : 'text-[#fca5a5]'}>● اسکنر</span>
               <span className={hasScale ? 'text-[#77dda9]' : 'text-[#fca5a5]'}>● باسکول</span>
               <span className={hasPrinter ? 'text-[#77dda9]' : 'text-[#fca5a5]'}>● چاپگر</span>
@@ -192,7 +201,7 @@ function TerminalWorkspace() {
               <button
                 type="button"
                 onClick={handleStepBack}
-                className="rounded-lg border border-[#c6a45c]/70 bg-white/10 px-3.5 py-2 text-[14px] font-bold text-white hover:bg-white/20"
+                className="whitespace-nowrap rounded-lg border border-[#c6a45c]/70 bg-white/10 px-3 py-2 text-[13px] font-bold text-white hover:bg-white/20"
               >
                 → بازگشت
               </button>
@@ -202,10 +211,11 @@ function TerminalWorkspace() {
                 onClick={() => {
                   setActiveStation('');
                   setScaleStation('');
+                  setEditDeliveryId('');
                   setStation(null);
                   setRecentOpen(false);
                 }}
-                className="rounded-lg border border-[#78a99a] px-4 py-2 text-[14px] font-bold text-white hover:bg-white/10"
+                className="whitespace-nowrap rounded-lg border border-[#78a99a] px-3 py-2 text-[13px] font-bold text-white hover:bg-white/10"
               >
                 انتخاب ایستگاه دیگر
               </button>
@@ -218,11 +228,12 @@ function TerminalWorkspace() {
                 onClick={() => {
                   setActiveStation('');
                   setScaleStation('');
+                  setEditDeliveryId('');
                   setStation(null);
                   setRecentOpen(false);
                   logout();
                 }}
-                className="rounded-lg bg-[#c6a45c] px-4 py-2 text-[14px] font-bold text-[#17342d]"
+                className="whitespace-nowrap rounded-lg bg-[#c6a45c] px-3 py-2 text-[13px] font-bold text-[#17342d]"
               >
                 خروج اپراتور
               </button>
@@ -235,7 +246,13 @@ function TerminalWorkspace() {
       {!token ? (
         <TerminalLogin />
       ) : recentOpen ? (
-        <RecentDeliveriesPanel onEdit={(id) => { setEditDeliveryId(id); handleSelectStation('receiving'); }} />
+        <RecentDeliveriesPanel
+          onEdit={(id) => {
+            setEditDeliveryId(id);
+            setReceivingKey((k) => k + 1);
+            handleSelectStation('receiving', '', { keepEditDelivery: true });
+          }}
+        />
       ) : !station ? (
         <StationSelector onSelect={handleSelectStation} onRecent={() => setRecentOpen(true)} />
       ) : (
@@ -247,21 +264,22 @@ function TerminalWorkspace() {
           />
           {captureBanner && (
             <div className="px-4 pt-2">
-              <NoticeBanner tone="info">{captureBanner}</NoticeBanner>
+              <NoticeBanner tone="info" onClose={() => setCaptureBanner('')}>{captureBanner}</NoticeBanner>
             </div>
           )}
           <TerminalAutoFit stationKey={station}>
             {station === 'receiving' && (
               <ReceivingStation
-                key={editDeliveryId || 'receiving'}
+                key={receivingKey}
                 initialScanCode={initialScanCode}
                 initialDeliveryId={editDeliveryId}
                 terminalMode
                 onRegisterStepBack={registerStepBack}
+                onEditDeliveryHandled={() => setEditDeliveryId('')}
               />
             )}
-            {station === 'sorting-entry' && <SortingEntryStation />}
-            {station === 'sorting-exit' && <SortingExitStation />}
+            {station === 'sorting-entry' && <SortingEntryStation onRegisterStepBack={registerStepBack} />}
+            {station === 'sorting-exit' && <SortingExitStation onRegisterStepBack={registerStepBack} />}
             {station === 'wash-entry' && <WashEntryStation />}
             {station === 'wash-exit' && <WashExitStation />}
             {station === 'slice' && <SliceStation />}

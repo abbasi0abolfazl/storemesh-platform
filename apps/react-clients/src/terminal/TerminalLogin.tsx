@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../core/auth';
 import { roleLabel, translateOperationalError } from '../core/format';
-import { useScannerField } from '../core/scanner';
+import { readScannerKeyChar, useScannerField } from '../core/scanner';
 import { TsMark } from '../shared/BrandMark';
+import { ScanIcon } from '../shared/UIPrimitives';
 import warehouseScene from './warehouse-scene.svg';
 
 export function TerminalLogin() {
@@ -32,7 +33,7 @@ export function TerminalLogin() {
     }
   };
   const [error, setError] = useState('');
-  const badgeScanner = useScannerField('');
+  const badgeScanner = useScannerField('', { preserveCase: true });
   const modeRef = useRef(mode);
   modeRef.current = mode;
 
@@ -62,12 +63,13 @@ export function TerminalLogin() {
         buffer = '';
         return;
       }
-      if (event.key.length !== 1) return;
+      const ch = readScannerKeyChar(event, { preserveCase: true });
+      if (!ch) return;
       if (now - lastAt > 150) {
         buffer = '';
         startedAt = now;
       }
-      buffer += event.key;
+      buffer += ch;
       lastAt = now;
     };
     window.addEventListener('keydown', onKey);
@@ -122,9 +124,9 @@ export function TerminalLogin() {
             <div className="terminal-login-scan space-y-3.5">
               <div className="terminal-login-scan-box grid min-h-[168px] place-items-center rounded-2xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] p-5 text-center">
                 <div>
-                  <div className="text-[48px] leading-none text-[#176b50]">⌗</div>
+                  <div className="flex justify-center text-[#176b50]"><ScanIcon size={44} /></div>
                   <p className="mt-3 text-[17px] font-extrabold text-[#18302a]">کارت یا QR اپراتور را اسکن کنید</p>
-                  <p className="mx-auto mt-3 max-w-[360px] text-[13px] leading-6 text-[#718079]">
+                  <p className="mx-auto mt-3 max-w-[360px] text-[13px] leading-6 text-[#4d5f58]">
                     به‌محض اسکن، ورود به‌صورت خودکار انجام می‌شود؛ نیازی به وارد کردن چیزی نیست.
                   </p>
                 </div>
@@ -146,7 +148,7 @@ export function TerminalLogin() {
             <div className="space-y-3.5">
               <div>
                 <h2 className="text-[18px] font-extrabold text-[#18302a]">حساب‌های کاربری</h2>
-                <p className="mt-0.5 text-[13px] text-[#718079]">برای ورود، روی حساب کاربری خود بزنید.</p>
+                <p className="mt-0.5 text-[13px] text-[#4d5f58]">برای ورود، روی حساب کاربری خود بزنید.</p>
               </div>
               {accounts.length > 0 ? (
                 <div className="space-y-2.5">
@@ -159,14 +161,14 @@ export function TerminalLogin() {
                     >
                       <span>
                         <b className="block text-[16px] text-[#18302a]">{account.name}</b>
-                        <small className="text-[13px] text-[#718079]">{account.role}</small>
+                        <small className="text-[13px] text-[#4d5f58]">{account.role}</small>
                       </span>
-                      <span className="font-mono text-[14px] text-[#718079]" dir="ltr">{account.username}</span>
+                      <span className="font-mono text-[14px] text-[#4d5f58]" dir="ltr">{account.username}</span>
                     </button>
                   ))}
                 </div>
               ) : (
-                <p className="py-6 text-center text-[14px] text-[#718079]">حسابی روی این دستگاه ثبت نشده است؛ با کارت یا QR وارد شوید.</p>
+                <p className="py-6 text-center text-[14px] text-[#4d5f58]">حسابی روی این دستگاه ثبت نشده است؛ با کارت یا QR وارد شوید.</p>
               )}
               <button
                 type="button"
@@ -174,7 +176,7 @@ export function TerminalLogin() {
                   setMode('QR');
                   setError('');
                 }}
-                className="w-full py-1 text-center text-[14px] font-bold text-[#718079] hover:text-[#176b50]"
+                className="min-h-[44px] w-full py-1 text-center text-[14px] font-bold text-[#4d5f58] hover:text-[#176b50]"
               >
                 بازگشت به اسکن
               </button>
