@@ -11,18 +11,26 @@ const productionStationsPath = path.join(rootDir, 'src', 'terminal', 'stations',
 const scannerInputPath = path.join(rootDir, 'src', 'shared', 'ScannerInput.tsx');
 const helpersPath = path.join(rootDir, 'src', 'terminal', 'stations', 'sortingHelpers.ts');
 const subflowsPath = path.join(rootDir, 'src', 'shared', 'ProductionSubflows.tsx');
+const stationModalsPath = path.join(rootDir, 'src', 'shared', 'StationModals.tsx');
 
 test('SortingEntryStation removes manual input box and inline banner, uses global scanner listener, adds batch modal and mixed-grade toggle', () => {
   const src = fs.readFileSync(productionStationsPath, 'utf8');
-  const entrySlice = src.slice(src.indexOf('export function SortingEntryStation()'), src.indexOf('/* ─── 03. خروج از سورتینگ ─── */'));
+  const modalsSrc = fs.readFileSync(stationModalsPath, 'utf8');
+  const entrySlice = src.slice(src.indexOf('export function SortingEntryStation('), src.indexOf('/* ─── 03. خروج از سورتینگ ─── */'));
   assert.ok(entrySlice.length > 200);
   assert.equal(/افزودن سبد/.test(entrySlice), false, 'Manual add-basket button should be removed from SortingEntryStation');
   assert.equal(/<ScannerInput\b/.test(entrySlice), false, 'SortingEntryStation should not render ScannerInput text box or dev scan button');
   assert.equal(/<NoticeBanner\s+inline/.test(entrySlice), false, 'Inline instruction NoticeBanner should be removed from SortingEntryStation');
   assert.match(entrySlice, /window\.addEventListener\('keydown'/);
-  assert.match(entrySlice, /در انتظار اسکن سخت‌افزاری/);
+  assert.equal(/در انتظار اسکن سخت‌افزاری/.test(entrySlice), false, 'Redundant waiting-for-hardware-scan pill should be removed from SortingEntryStation');
+  assert.match(entrySlice, /سبد ورودی را اسکن کنید/);
   assert.match(entrySlice, /افزودن بچ/);
-  assert.match(entrySlice, /انتخاب همه/);
+  const mainToolbarSlice = entrySlice.slice(0, entrySlice.indexOf('<InlinePagedBasketList'));
+  assert.equal(/محصول:/.test(mainToolbarSlice), false, 'Product summary pill should be moved out of SortingEntryStation main toolbar into final confirm modal');
+  assert.equal(/entryGradeSummary\.map\(/.test(mainToolbarSlice), false, 'Grade summary pills should be moved out of SortingEntryStation main toolbar into final confirm modal');
+  assert.match(entrySlice, /gradeSummary=\{entryGradeSummary\}/);
+  assert.match(entrySlice, /resolveSortingEntryConfirmWeightState\(captured\)/);
+  assert.match(modalsSrc, /انتخاب همه/);
   assert.match(entrySlice, /ورودی درهم \/ میکس گرید/);
   assert.match(entrySlice, /api\.enterSorting\(/);
   assert.match(entrySlice, /COLD_ROOM_DIRTY/);
@@ -30,14 +38,42 @@ test('SortingEntryStation removes manual input box and inline banner, uses globa
   assert.match(entrySlice, /openDeliveryIds/);
 });
 
-test('SortingExitStation keeps stats bar above batch selector, uses batch/baskets modals, removes ScannerInput/numpad/note, keeps QC and adds OTHER loss reason', () => {
+test('SortingExitStation uses flat stepperless 4-stage flow, elevated KPI cards, touch option pickers, amber-to-green loss reason footer card, and receiving-style done screen', () => {
   const src = fs.readFileSync(productionStationsPath, 'utf8');
   const exitHeader = src.slice(src.indexOf('/* ─── 03. خروج از سورتینگ ─── */'), src.indexOf('/* ─── 04. ورود به شست‌وشو ─── */'));
   assert.ok(exitHeader.length > 200);
   assert.equal(/weightNumpad/.test(exitHeader), false, 'Manual weightNumpad must be removed from SortingExitStation');
   assert.equal(/<ScannerInput\b/.test(exitHeader), false, 'SortingExitStation should not render ScannerInput text box or dev scan button');
   assert.equal(/یادداشت/.test(exitHeader), false, 'Note input must be removed from SortingExitStation');
+  assert.equal(/در انتظار اسکن سخت‌افزاری/.test(exitHeader), false, 'Redundant waiting-for-hardware-scan badge should be removed from SortingExitStation');
+  assert.equal(/role="tablist"/.test(exitHeader), false, 'Stepper bar must be removed from SortingExitStation');
+  assert.equal(/ناخالص باسکول/.test(exitHeader), false, 'Middle dark scale box must be removed from SortingExitStation');
+  assert.equal(/کسر ظرف/.test(exitHeader), false, 'Middle dark tare box must be removed from SortingExitStation');
+  assert.equal(/border-2 border-dashed border-\[#29a574\]/.test(exitHeader), false, 'Dashed scan box must be removed from SortingExitStation Page 2');
+  assert.equal(/groups\[0\]\?\.groupKey/.test(exitHeader), false, 'SortingExitStation must not auto-select first batch on load');
   assert.match(exitHeader, /window\.addEventListener\('keydown'/);
+  assert.match(exitHeader, /allowToggleOff/);
+  assert.match(exitHeader, /222px/);
+  assert.match(exitHeader, /وزن ورودی بچ/);
+  assert.match(exitHeader, /خروجی ثبت‌شده/);
+  assert.match(exitHeader, /میزان اختلاف/);
+  assert.match(exitHeader, /بچ منتخب/);
+  assert.match(exitHeader, /ادامه و توزین خروجی/);
+  assert.match(exitHeader, /ادامه و تأیید نهایی خروج/);
+  assert.match(exitHeader, /addOutputByScannedCode/);
+  assert.equal(/تغییر سبد/.test(exitHeader), false, 'SortingExitStation Page 2 must add scanned baskets directly without staging bar');
+  assert.equal(/<StationFinalConfirmModal\b/.test(exitHeader), false, 'SortingExitStation must merge final confirmation directly into Page 3');
+  assert.match(exitHeader, /تفکیک گرید و سایز/);
+  assert.match(exitHeader, /تأیید و ثبت نهایی خروج از سورتینگ/);
+  assert.match(exitHeader, /<TouchOptionPickerModal\b/);
+  assert.match(exitHeader, /aria-label="علت افت سورتینگ"/);
+  assert.match(exitHeader, /border-\[#d8c7a3\] border-r-\[#d98a18\]/);
+  assert.match(exitHeader, /خروج از سورتینگ کامل شد/);
+  assert.match(exitHeader, /خروج بچ جدید از سورتینگ/);
+  assert.match(exitHeader, /setActiveCode/);
+  assert.match(exitHeader, /!o\.sessionId\s*\|\|\s*o\.sessionId\s*!==\s*sessionId/);
+  assert.match(exitHeader, /ظرف یک‌بارمصرف یا سینی برای خروج سورتینگ مجاز نیست/);
+  assert.match(exitHeader, /pageSize=\{4\}/);
   assert.match(exitHeader, /لیست سبدهای بچ/);
   assert.match(exitHeader, /انتخاب بچ ورودی/);
   assert.match(exitHeader, /\['QC',\s*'کنترل کیفیت'\]/);
@@ -46,9 +82,9 @@ test('SortingExitStation keeps stats bar above batch selector, uses batch/basket
   assert.match(exitHeader, /b\.zone !== 'SORTING'/);
   assert.match(exitHeader, /groupBasketsByBatch/);
   assert.match(exitHeader, /allocateParentContributions/);
-  const statsIdx = exitHeader.indexOf('terminal-sorting-balance');
-  const selectIdx = exitHeader.indexOf('بچ ورودی:');
-  assert.ok(statsIdx > 0 && selectIdx > 0 && statsIdx < selectIdx, 'Stats bar must remain above batch selector');
+  const statsIdx = exitHeader.indexOf('renderBalanceCards(true)');
+  const selectIdx = exitHeader.indexOf("renderBatchInfoCard(selectedGroup, 'بچ ورودی', true)");
+  assert.ok(statsIdx > 0 && selectIdx > 0 && statsIdx < selectIdx, 'KPI balance cards must remain above batch card');
 });
 
 test('ScannerInput supports showRestoreLast prop defaulting to true for Receiving compatibility', () => {
@@ -85,6 +121,10 @@ test('sortingHelpers.ts contains required pure helpers', () => {
     'writeSortingEntryDraft',
     'clearSortingEntryDraft',
     'pruneSortingEntryDraft',
+    'paginateItems',
+    'summarizeBasketsByGrade',
+    'summarizeBasketsByGradeAndSize',
+    'resolveSortingEntryConfirmWeightState',
   ]) {
     assert.match(src, new RegExp(`export function ${name}\\b`));
   }
@@ -92,14 +132,17 @@ test('sortingHelpers.ts contains required pure helpers', () => {
 
 test('SortingEntryStation persists draft, guards pruning with inventoryLoaded, shows row numbers, and removes session lock copy', () => {
   const src = fs.readFileSync(productionStationsPath, 'utf8');
-  const entrySlice = src.slice(src.indexOf('export function SortingEntryStation()'), src.indexOf('/* ─── 03. خروج از سورتینگ ─── */'));
+  const entrySlice = src.slice(src.indexOf('export function SortingEntryStation('), src.indexOf('/* ─── 03. خروج از سورتینگ ─── */'));
   assert.match(entrySlice, /readSortingEntryDraft\(/);
   assert.match(entrySlice, /writeSortingEntryDraft\(/);
   assert.match(entrySlice, /clearSortingEntryDraft\(/);
   assert.match(entrySlice, /pruneSortingEntryDraft\(/);
   assert.match(entrySlice, /inventoryLoaded/);
-  assert.match(entrySlice, /rowNumber=\{index \+ 1\}/);
+  assert.match(entrySlice, /<InlinePagedBasketList\b/);
+  assert.match(entrySlice, /pageSize=\{4\}/);
+  assert.match(entrySlice, /newestFirst/);
   assert.match(entrySlice, /ثبت ورود سبدها به سورتینگ/);
+  assert.equal(/مشاهده لیست و اصلاح/.test(entrySlice), false, 'SortingEntryStation should merge list inline instead of separate modal button');
   assert.equal(/قفل نشست/.test(entrySlice), false, 'SortingEntryStation should not show session lock copy');
 
   const subflowsSrc = fs.readFileSync(subflowsPath, 'utf8');
@@ -227,13 +270,13 @@ test('scanner preserveCase protects SMB QR badge logins on Terminal and PDA whil
 
 test('SortingEntryStation tags capturedWeights with sessionId and SortingExitStation avoids 0.001 kg rounding trap', () => {
   const src = fs.readFileSync(productionStationsPath, 'utf8');
-  const entrySlice = src.slice(src.indexOf('export function SortingEntryStation()'), src.indexOf('/* ─── 03. خروج از سورتینگ ─── */'));
+  const entrySlice = src.slice(src.indexOf('export function SortingEntryStation('), src.indexOf('/* ─── 03. خروج از سورتینگ ─── */'));
   const exitSlice = src.slice(src.indexOf('/* ─── 03. خروج از سورتینگ ─── */'), src.indexOf('/* ─── 04. ورود به شست‌وشو ─── */'));
 
   assert.match(entrySlice, /ensureSession\(undefined,\s*'SORTING'\)/);
   assert.match(entrySlice, /sessionId:\s*\(m as \{ sessionId\?: string \}\)\.sessionId\s*\|\|\s*activeSessionId/);
   assert.match(entrySlice, /!cap\.sessionId\s*\|\|\s*cap\.sessionId\s*!==\s*sessionId/);
-  assert.match(entrySlice, /hidden sm:grid sm:grid-cols-\[40px_1\.05fr_1\.15fr_1\.2fr_1\.1fr_auto\]/);
+  assert.match(entrySlice, /<InlinePagedBasketList\b/);
 
   assert.match(exitSlice, /ensureSession\(undefined,\s*'SORTING'\)/);
   assert.equal(/>\s*0\.001\b|<=\s*0\.001\b/.test(exitSlice), false, 'SortingExitStation must not use 0.001 kg tolerance mismatch');
@@ -242,6 +285,153 @@ test('SortingEntryStation tags capturedWeights with sessionId and SortingExitSta
   const formatSrc = fs.readFileSync(path.join(rootDir, 'src', 'core', 'format.ts'), 'utf8');
   assert.match(formatSrc, /MEASUREMENT_SESSION_MISMATCH/);
   assert.match(formatSrc, /DELIVERY_ALREADY_MOVED/);
+});
+
+test('paginateItems and summarizeBasketsByGrade compute exact pagination slices and grade totals', async () => {
+  const { paginateItems, summarizeBasketsByGrade } = await import('../src/terminal/stations/sortingHelpers.ts');
+
+  assert.deepEqual(paginateItems([], 0, 4), {
+    pageItems: [],
+    safePage: 0,
+    totalPages: 1,
+    startIndex: 0,
+  });
+
+  const items = ['a', 'b', 'c', 'd', 'e', 'f'];
+  assert.deepEqual(paginateItems(items, 0, 4), {
+    pageItems: ['a', 'b', 'c', 'd'],
+    safePage: 0,
+    totalPages: 2,
+    startIndex: 0,
+  });
+  assert.deepEqual(paginateItems(items, 1, 4), {
+    pageItems: ['e', 'f'],
+    safePage: 1,
+    totalPages: 2,
+    startIndex: 4,
+  });
+  assert.deepEqual(paginateItems(items, 99, 4), {
+    pageItems: ['e', 'f'],
+    safePage: 1,
+    totalPages: 2,
+    startIndex: 4,
+  });
+  assert.deepEqual(paginateItems(items, -3, 4), {
+    pageItems: ['a', 'b', 'c', 'd'],
+    safePage: 0,
+    totalPages: 2,
+    startIndex: 0,
+  });
+  assert.equal(paginateItems(['x', 'y', 'z', 'w'], 0, 4).totalPages, 1);
+
+  const summary = summarizeBasketsByGrade(
+    [
+      { grade: 'A', weightKg: 10.1 },
+      { grade: 'B', weightKg: 5.2 },
+      { grade: 'A', weightKg: 2.25 },
+      { grade: '', weightKg: 1.005 },
+    ],
+    (x) => x.grade,
+    (x) => x.weightKg,
+  );
+  assert.deepEqual(summary, [
+    { grade: 'A', count: 2, totalWeightKg: 12.35 },
+    { grade: 'B', count: 1, totalWeightKg: 5.2 },
+    { grade: '—', count: 1, totalWeightKg: 1.005 },
+  ]);
+  assert.deepEqual(summarizeBasketsByGrade([], () => '', () => 0), []);
+});
+
+test('summarizeBasketsByGradeAndSize and groupBasketsByBatch preserve sizes', async () => {
+  const { summarizeBasketsByGradeAndSize, groupBasketsByBatch } = await import('../src/terminal/stations/sortingHelpers.ts');
+
+  const summary = summarizeBasketsByGradeAndSize(
+    [
+      { grade: 'A', size: 'L', weightKg: 10.1 },
+      { grade: 'A', size: 'M', weightKg: 5.2 },
+      { grade: 'A', size: 'L', weightKg: 2.25 },
+      { grade: 'B', size: '', weightKg: 1.005 },
+    ],
+    (x) => x.grade,
+    (x) => x.size,
+    (x) => x.weightKg,
+  );
+  assert.deepEqual(summary, [
+    { grade: 'A', size: 'L', count: 2, totalWeightKg: 12.35 },
+    { grade: 'A', size: 'M', count: 1, totalWeightKg: 5.2 },
+    { grade: 'B', size: '', count: 1, totalWeightKg: 1.005 },
+  ]);
+
+  const groups = groupBasketsByBatch([
+    { id: '1', rootBatchId: 'rb1', rootBatchCode: 'B-1', product: 'T', grade: 'A', size: 'L', weightKg: 10 },
+    { id: '2', rootBatchId: 'rb1', rootBatchCode: 'B-1', product: 'T', grade: 'A', size: 'M', weightKg: 8 },
+    { id: '3', rootBatchId: 'rb1', rootBatchCode: 'B-1', product: 'T', grade: 'B', size: 'L', weightKg: 6 },
+  ]);
+  assert.deepEqual(groups[0].sizes, ['L', 'M']);
+});
+
+test('resolveSortingEntryConfirmWeightState never returns PENDING for confirmation modal', async () => {
+  const { resolveSortingEntryConfirmWeightState } = await import('../src/terminal/stations/sortingHelpers.ts');
+
+  assert.equal(resolveSortingEntryConfirmWeightState(undefined), 'PREVIOUS');
+  assert.equal(resolveSortingEntryConfirmWeightState(null), 'PREVIOUS');
+  assert.equal(
+    resolveSortingEntryConfirmWeightState({ netWeightKg: 10, grossWeightKg: 11.5, measurementId: 'm-1' }),
+    'CAPTURED',
+  );
+});
+
+test('StationModals uses PagedModal and InlinePagedBasketList without scrollable lists and Sorting stations wire inline lists plus batch and final confirm modals', () => {
+  const modalsSrc = fs.readFileSync(stationModalsPath, 'utf8');
+  assert.match(modalsSrc, /export function StationBatchPickerModal\(/);
+  assert.match(modalsSrc, /export function StationBasketListModal</);
+  assert.match(modalsSrc, /export function StationFinalConfirmModal</);
+  assert.match(modalsSrc, /export function InlinePagedBasketList</);
+  assert.match(modalsSrc, /export function TouchOptionPickerModal\(/);
+  assert.match(modalsSrc, /flex justify-center/);
+  assert.match(modalsSrc, /<PagedModal\b/);
+  assert.match(modalsSrc, /→ قبلی/);
+  assert.match(modalsSrc, /بعدی ←/);
+  assert.equal(/overflow-y-auto/.test(modalsSrc), false, 'StationModals must use pagination instead of overflow-y-auto scroll containers');
+  assert.match(modalsSrc, /بازگشت به لیست بچ‌ها/);
+  assert.match(modalsSrc, /انتخاب همه/);
+  assert.match(modalsSrc, /تفکیک گریدها/);
+  assert.match(modalsSrc, /بازگشت و اصلاح/);
+  assert.match(modalsSrc, /paginationPlacement="top"/);
+  const uiSrc = fs.readFileSync(path.join(rootDir, 'src', 'shared', 'UIPrimitives.tsx'), 'utf8');
+  assert.match(uiSrc, /paginationPlacement\?: 'bottom' \| 'top'/);
+  assert.match(uiSrc, /paginationPlacement === 'top'/);
+
+  const prodSrc = fs.readFileSync(productionStationsPath, 'utf8');
+  const entrySlice = prodSrc.slice(prodSrc.indexOf('export function SortingEntryStation('), prodSrc.indexOf('/* ─── 03. خروج از سورتینگ ─── */'));
+  const exitSlice = prodSrc.slice(prodSrc.indexOf('/* ─── 03. خروج از سورتینگ ─── */'), prodSrc.indexOf('/* ─── 04. ورود به شست‌وشو ─── */'));
+
+  for (const [label, slice] of [['SortingEntryStation', entrySlice], ['SortingExitStation', exitSlice]]) {
+    assert.match(slice, /<StationBatchPickerModal\b/, `${label} must use StationBatchPickerModal`);
+    assert.match(slice, /<InlinePagedBasketList\b/, `${label} must render the inline 4-basket paged list`);
+    assert.equal(/مشاهده لیست و اصلاح/.test(slice), false, `${label} must not show separate list-and-edit modal button`);
+    assert.equal(/overflow-y-auto/.test(slice), false, `${label} must not use overflow-y-auto scrollable lists`);
+    assert.match(slice, /onRegisterStepBack/, `${label} must register step-back handler for modals`);
+  }
+  assert.match(entrySlice, /<StationFinalConfirmModal\b/, 'SortingEntryStation must use StationFinalConfirmModal');
+  assert.match(entrySlice, /محصول \/ گرید \/ سایز/, 'SortingEntryStation must show size column header');
+  assert.match(entrySlice, /summarizeBasketsByGradeAndSize/, 'SortingEntryStation must break down by grade and size');
+  assert.match(exitSlice, /<StationBasketListModal\b/, 'SortingExitStation keeps read-only batch baskets modal');
+  assert.match(exitSlice, /density="v5-batch"/, 'SortingExitStation Page 1 uses v5-batch density');
+  assert.match(exitSlice, /density="dense"/, 'SortingExitStation Page 2 uses dense inline output list');
+  assert.match(exitSlice, /showChromeWhenEmpty/, 'SortingExitStation Page 2 keeps list chrome visible when empty');
+  assert.equal(/<StationFinalConfirmModal\b/.test(exitSlice), false, 'SortingExitStation merges final review into Page 3');
+  assert.match(exitSlice, /تفکیک گرید و سایز/, 'SortingExitStation Page 3 must include grade+size breakdown');
+  assert.equal(/border-2 border-dashed border-\[#29a574\]/.test(exitSlice), false, 'SortingExitStation Page 2 must not render the dashed scan box');
+  assert.match(exitSlice, /terminal-sorting-exit-v5/, 'SortingExitStation root carries v5 scoping class');
+
+  const touchShellSrc = fs.readFileSync(path.join(rootDir, 'src', 'terminal', 'TerminalTouchShell.tsx'), 'utf8');
+  assert.match(touchShellSrc, /\.proto-paged-list-dense button/);
+  assert.match(touchShellSrc, /\.terminal-sorting-exit-v5 button/);
+
+  const terminalAppSrc = fs.readFileSync(path.join(rootDir, 'src', 'terminal', 'TerminalApp.tsx'), 'utf8');
+  assert.match(terminalAppSrc, /<SortingEntryStation onRegisterStepBack=\{registerStepBack\} \/>/);
+  assert.match(terminalAppSrc, /<SortingExitStation onRegisterStepBack=\{registerStepBack\} \/>/);
 });
 
 test('ModalDialog keeps onClose in a ref and does not steal focus on parent re-renders', () => {
@@ -256,4 +446,18 @@ test('ModalDialog keeps onClose in a ref and does not steal focus on parent re-r
   assert.match(modalSlice, /!cardHostRef\.current\?\.contains\(document\.activeElement\)/);
   assert.equal(/\}\s*,\s*\[open,\s*onClose\]\);/.test(modalSlice), false, 'ModalDialog focus effect must not depend on onClose');
   assert.match(modalSlice, /\}\s*,\s*\[open\]\);/);
+});
+
+test('TerminalTouchShell mounts touch select picker on document.body with ghost-click guard and TerminalApp listens on document', () => {
+  const touchShellSrc = fs.readFileSync(path.join(rootDir, 'src', 'terminal', 'TerminalTouchShell.tsx'), 'utf8');
+  assert.match(touchShellSrc, /document\.body\.appendChild\(backdrop\)/);
+  assert.match(touchShellSrc, /backdrop\.className\s*=\s*'raspberry-terminal'/);
+  assert.match(touchShellSrc, /triggeredByPointerDown/);
+  assert.match(touchShellSrc, /let armed = !triggeredByPointerDown/);
+  assert.match(touchShellSrc, /select\.closest\('\.raspberry-terminal'\)/);
+  assert.match(touchShellSrc, /openTouchSelectPicker\(select, options, nativeEvent\.type === 'pointerdown'\)/);
+
+  const terminalAppSrc = fs.readFileSync(path.join(rootDir, 'src', 'terminal', 'TerminalApp.tsx'), 'utf8');
+  assert.match(terminalAppSrc, /document\.addEventListener\('pointerdown', handlePointerDown, true\)/);
+  assert.match(terminalAppSrc, /document\.addEventListener\('click', handlePointerDown, true\)/);
 });

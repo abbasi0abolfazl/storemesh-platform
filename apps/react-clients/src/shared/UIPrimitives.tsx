@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { QrCodeImage } from './QrCode';
+import { faNumber } from '../core/format';
 
 export type UIVariant = 'web' | 'pw' | 'pda';
 
@@ -387,6 +388,7 @@ export function ModalDialog({
   subtitle,
   onClose,
   maxWidthClass = 'max-w-[680px]',
+  compact = false,
   children,
 }: {
   open: boolean;
@@ -394,6 +396,7 @@ export function ModalDialog({
   subtitle?: string;
   onClose: () => void;
   maxWidthClass?: string;
+  compact?: boolean;
   children: React.ReactNode;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -483,7 +486,7 @@ export function ModalDialog({
       <div ref={boxRef} className={`w-full ${maxWidthClass}`} onClick={(e) => e.stopPropagation()}>
         <div ref={cardHostRef}>
           <Card className="proto-modal-card relative max-h-[calc(100dvh-16px)] w-full overflow-auto p-4 sm:p-6">
-            <div className="mb-3 flex items-start justify-between gap-3">
+            <div className={`${compact ? 'mb-1.5' : 'mb-3'} flex items-start justify-between gap-3`}>
               <div>
                 {title && <h3 id={titleId} className="text-[20px] font-bold text-[#18302a]">{title}</h3>}
                 {subtitle && <p className="mt-0.5 text-[13px] text-[#4e6059]">{subtitle}</p>}
@@ -492,7 +495,7 @@ export function ModalDialog({
                 type="button"
                 onClick={onClose}
                 aria-label="بستن"
-                className="proto-modal-close grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#dce5e0] text-[#365148] hover:bg-[#f2f6f4]"
+                className={`proto-modal-close grid ${compact ? 'h-8 w-8' : 'h-10 w-10'} shrink-0 place-items-center rounded-lg border border-[#dce5e0] text-[#365148] hover:bg-[#f2f6f4]`}
               >
                 <CloseIcon size={16} />
               </button>
@@ -610,6 +613,15 @@ export function PagedModal({
   onClose,
   headerCols,
   gridTemplate,
+  topStart,
+  topEnd,
+  topContent,
+  footerContent,
+  emptyText,
+  maxWidthClass = 'max-w-[820px]',
+  centerHeaders = false,
+  paginationPlacement = 'bottom',
+  compact = false,
   children,
 }: {
   open: boolean;
@@ -622,45 +634,97 @@ export function PagedModal({
   onClose: () => void;
   headerCols: string[];
   gridTemplate: string;
+  topStart?: React.ReactNode;
+  topEnd?: React.ReactNode;
+  topContent?: React.ReactNode;
+  footerContent?: React.ReactNode;
+  emptyText?: string;
+  maxWidthClass?: string;
+  centerHeaders?: boolean;
+  paginationPlacement?: 'bottom' | 'top';
+  compact?: boolean;
   children: React.ReactNode;
 }) {
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const safeSize = Math.max(1, Math.floor(pageSize));
+  const totalPages = Math.max(1, Math.ceil(totalCount / safeSize));
+  const safePage = Math.min(Math.max(0, Math.floor(page)), totalPages - 1);
+  const topPaginationNode = (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        disabled={safePage === 0}
+        onClick={() => onPageChange(Math.max(0, safePage - 1))}
+        className="h-9 rounded-lg border border-[#176b50] bg-white px-3 text-[13px] font-bold text-[#176b50] disabled:opacity-30"
+      >
+        → قبلی
+      </button>
+      <b className="whitespace-nowrap px-1 text-[13px] tabular-nums text-[#17342d]">
+        صفحه {faNumber(safePage + 1)} از {faNumber(totalPages)}
+      </b>
+      <button
+        type="button"
+        disabled={safePage >= totalPages - 1}
+        onClick={() => onPageChange(Math.min(totalPages - 1, safePage + 1))}
+        className="h-9 rounded-lg border border-[#176b50] bg-white px-3 text-[13px] font-bold text-[#176b50] disabled:opacity-30"
+      >
+        بعدی ←
+      </button>
+    </div>
+  );
+  const hasTopBar = paginationPlacement === 'top' && (Boolean(topStart) || Boolean(topEnd) || totalPages > 1);
   return (
-    <ModalDialog open={open} title={title} subtitle={subtitle} onClose={onClose} maxWidthClass="max-w-[820px]">
+    <ModalDialog open={open} title={title} subtitle={subtitle} onClose={onClose} maxWidthClass={maxWidthClass} compact={compact}>
+      {topContent && <div className={compact ? 'mb-1.5' : 'mb-2'}>{topContent}</div>}
+      {hasTopBar && (
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2" dir="rtl">
+          <div className="flex items-center gap-2">{topStart}</div>
+          {totalPages > 1 && topPaginationNode}
+          {Boolean(topEnd) && <div className="flex items-center gap-2">{topEnd}</div>}
+        </div>
+      )}
       <div className="proto-paged-list overflow-x-auto rounded-xl border border-[#dce5e0]">
         <div className="min-w-[540px]">
           <div
-            className="grid bg-[#f3f6f4] px-4 py-2 text-[12px] font-bold text-[#4d5f58]"
+            className={`grid gap-2 bg-[#f3f6f4] px-4 py-1.5 text-[#4d5f58] ${centerHeaders ? 'text-[13px] font-extrabold' : 'text-[12px] font-bold'}`}
             style={{ gridTemplateColumns: gridTemplate }}
           >
             {headerCols.map((c, idx) => (
-              <span key={idx}>{c}</span>
+              <span key={idx} className={centerHeaders ? 'text-center' : undefined}>{c}</span>
             ))}
           </div>
-          {children}
+          {totalCount === 0 && emptyText ? (
+            <div className="p-4">
+              <EmptyState>{emptyText}</EmptyState>
+            </div>
+          ) : (
+            children
+          )}
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-center gap-4 border-t border-[#dce5e0] pt-3">
-        <button
-          type="button"
-          disabled={page === 0}
-          onClick={() => onPageChange(Math.max(0, page - 1))}
-          className="h-11 rounded-lg border border-[#176b50] px-6 font-bold text-[#176b50] disabled:opacity-30"
-        >
-          → قبلی
-        </button>
-        <b className="text-[13px] tabular-nums">
-          صفحه {page + 1} از {totalPages}
-        </b>
-        <button
-          type="button"
-          disabled={page >= totalPages - 1}
-          onClick={() => onPageChange(Math.min(totalPages - 1, page + 1))}
-          className="h-11 rounded-lg border border-[#176b50] px-6 font-bold text-[#176b50] disabled:opacity-30"
-        >
-          بعدی ←
-        </button>
-      </div>
+      {paginationPlacement === 'bottom' && (
+        <div className="mt-2 flex items-center justify-center gap-4 border-t border-[#dce5e0] pt-2">
+          <button
+            type="button"
+            disabled={safePage === 0}
+            onClick={() => onPageChange(Math.max(0, safePage - 1))}
+            className="h-9 rounded-lg border border-[#176b50] px-5 text-[14px] font-bold text-[#176b50] disabled:opacity-30"
+          >
+            → قبلی
+          </button>
+          <b className="text-[14px] tabular-nums">
+            صفحه {safePage + 1} از {totalPages}
+          </b>
+          <button
+            type="button"
+            disabled={safePage >= totalPages - 1}
+            onClick={() => onPageChange(Math.min(totalPages - 1, safePage + 1))}
+            className="h-9 rounded-lg border border-[#176b50] px-5 text-[14px] font-bold text-[#176b50] disabled:opacity-30"
+          >
+            بعدی ←
+          </button>
+        </div>
+      )}
+      {footerContent && <div className="mt-2">{footerContent}</div>}
     </ModalDialog>
   );
 }

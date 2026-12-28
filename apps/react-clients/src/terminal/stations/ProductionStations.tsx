@@ -13,6 +13,9 @@ import {
   pruneSortingEntryDraft,
   readSortingEntryDraft,
   resolveContainerCode,
+  resolveSortingEntryConfirmWeightState,
+  summarizeBasketsByGrade,
+  summarizeBasketsByGradeAndSize,
   validateSortingEntryAddition,
   writeSortingEntryDraft,
   type SortingBatchGroup,
@@ -30,6 +33,13 @@ import {
 } from '../../shared/ProductionSubflows';
 import { ProductionScaleBanner } from '../../shared/ScaleConsole';
 import { ScannerInput } from '../../shared/ScannerInput';
+import {
+  InlinePagedBasketList,
+  StationBasketListModal,
+  StationBatchPickerModal,
+  StationFinalConfirmModal,
+  TouchOptionPickerModal,
+} from '../../shared/StationModals';
 import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, TrashIcon } from '../../shared/UIPrimitives';
 
 const ZONE_LABELS: Record<string, string> = {
@@ -62,7 +72,11 @@ interface EntryConfirmation {
   at: string;
 }
 
-export function SortingEntryStation() {
+export function SortingEntryStation({
+  onRegisterStepBack,
+}: {
+  onRegisterStepBack?: (handler: (() => boolean) | null) => void;
+} = {}) {
   const { api, claims, sessionId: activeSessionId, ensureSession } = useAuth();
   const { weightKg, selectedScale, captureMeasurement } = useLiveScale();
   const draftKey = useMemo(
@@ -74,6 +88,9 @@ export function SortingEntryStation() {
   const [inventory, setInventory] = useState<any[]>([]);
   const [containers, setContainers] = useState<any[]>([]);
   const [deliveries, setDeliveries] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
+  const [grades, setGrades] = useState<any[]>([]);
+  const [sizes, setSizes] = useState<any[]>([]);
   const [inventoryLoaded, setInventoryLoaded] = useState(false);
   const [stagedIds, setStagedIds] = useState<string[]>(() => initialDraft.stagedIds);
   const [weightStates, setWeightStates] = useState<Record<string, SortingEntryWeightState>>(
@@ -84,8 +101,7 @@ export function SortingEntryStation() {
   );
   const [allowMixedGrades, setAllowMixedGrades] = useState(() => initialDraft.allowMixedGrades);
   const [batchModalOpen, setBatchModalOpen] = useState(false);
-  const [activeBatchGroupKey, setActiveBatchGroupKey] = useState('');
-  const [modalSelectedIds, setModalSelectedIds] = useState<string[]>([]);
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<EntryConfirmation | null>(null);
   const [lastScannedCode, setLastScannedCode] = useState(() => initialDraft.lastScannedCode);
   const [weighingBusyId, setWeighingBusyId] = useState('');
@@ -93,12 +109,35 @@ export function SortingEntryStation() {
   const [notice, setNotice] = useState<{ tone: 'info' | 'warn' | 'error' | 'success'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const [inv, cont, del] = await Promise.all([api.inventory(), api.containers(), api.deliveries()]);
+    const [inv, cont, del, prod, gr, sz] = await Promise.all([
+      api.inventory(),
+      api.containers(),
+      api.deliveries(),
+      api.masterData('products').catch(() => []),
+      api.masterData('grades').catch(() => []),
+      api.masterData('sizes').catch(() => []),
+    ]);
     setInventory(inv.filter((b: any) => !['CANCELLED', 'CONSUMED', 'SCRAPPED', 'SHIPPED'].includes(b.status)));
     setContainers(cont);
     setDeliveries(del);
+    setProducts(prod);
+    setGrades(gr);
+    setSizes(sz);
     setInventoryLoaded(true);
   }, [api]);
+
+  const productLabel = useCallback(
+    (code: string) => products.find((p: any) => p.code === code)?.name || code,
+    [products],
+  );
+  const gradeLabel = useCallback(
+    (code: string) => grades.find((g: any) => g.code === code)?.name || code,
+    [grades],
+  );
+  const sizeLabel = useCallback(
+    (code: string) => sizes.find((s: any) => s.code === code)?.name || code,
+    [sizes],
+  );
 
   useEffect(() => {
     load().catch((e) => setNotice({ tone: 'error', text: translateOperationalError(e) }));
@@ -189,6 +228,26 @@ export function SortingEntryStation() {
   );
 
   useEffect(() => {
+    if (confirmModalOpen && stagedItems.length === 0 && !busy) setConfirmModalOpen(false);
+  }, [confirmModalOpen, stagedItems.length, busy]);
+
+  useEffect(() => {
+    if (!onRegisterStepBack) return;
+    onRegisterStepBack(() => {
+      if (confirmModalOpen) {
+        if (!busy) setConfirmModalOpen(false);
+        return true;
+      }
+      if (batchModalOpen) {
+        setBatchModalOpen(false);
+        return true;
+      }
+      return false;
+    });
+    return () => onRegisterStepBack(null);
+  }, [onRegisterStepBack, confirmModalOpen, batchModalOpen, busy]);
+
+  useEffect(() => {
     if (!inventoryLoaded || activeDraftKey !== draftKey) return;
     const eligibleIds = new Set(eligible.map((b) => b.id));
     const pruned = pruneSortingEntryDraft(
@@ -211,11 +270,6 @@ export function SortingEntryStation() {
   const entryBatchGroups = useMemo<SortingBatchGroup[]>(
     () => groupBasketsByBatch(eligible),
     [eligible],
-  );
-
-  const activeBatchGroup = useMemo(
-    () => entryBatchGroups.find((g) => g.groupKey === activeBatchGroupKey) || null,
-    [entryBatchGroups, activeBatchGroupKey],
   );
 
   const stageItemsWithPendingFlip = useCallback((idsToAdd: string[]) => {
@@ -307,7 +361,7 @@ export function SortingEntryStation() {
   );
 
   useEffect(() => {
-    if (batchModalOpen || busy) return;
+    if (batchModalOpen || confirmModalOpen || busy) return;
     let buffer = '';
     let lastAt = 0;
     let startedAt = 0;
@@ -339,7 +393,7 @@ export function SortingEntryStation() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [batchModalOpen, busy, addBasketByCode]);
+  }, [batchModalOpen, confirmModalOpen, busy, addBasketByCode]);
 
   const handleWeighToggle = async (b: any) => {
     const currentState = weightStates[b.id] || 'PREVIOUS';
@@ -420,16 +474,11 @@ export function SortingEntryStation() {
     });
   };
 
-  const openBatchModal = () => {
-    setActiveBatchGroupKey('');
-    setModalSelectedIds([]);
-    setBatchModalOpen(true);
-  };
-
-  const confirmModalBatchSelection = () => {
-    if (!activeBatchGroup || !modalSelectedIds.length) return;
-    const candidates = activeBatchGroup.baskets.filter(
-      (b) => modalSelectedIds.includes(b.id) && !stagedIds.includes(b.id),
+  const handleConfirmBatchSelection = (groupKey: string, selectedIds: string[]) => {
+    const group = entryBatchGroups.find((g) => g.groupKey === groupKey);
+    if (!group || !selectedIds.length) return;
+    const candidates = group.baskets.filter(
+      (b) => selectedIds.includes(b.id) && !stagedIds.includes(b.id),
     );
     const virtualStaged = [...stagedItems];
     const accepted: string[] = [];
@@ -448,8 +497,6 @@ export function SortingEntryStation() {
     }
     stageItemsWithPendingFlip(accepted);
     setBatchModalOpen(false);
-    setActiveBatchGroupKey('');
-    setModalSelectedIds([]);
     setNotice(null);
   };
 
@@ -461,6 +508,19 @@ export function SortingEntryStation() {
   const stagedGrades = useMemo(
     () => [...new Set(stagedItems.map((b) => b.grade).filter(Boolean))],
     [stagedItems],
+  );
+  const entryGradeSummary = useMemo(
+    () =>
+      summarizeBasketsByGradeAndSize(
+        stagedItems,
+        (b) => b.grade,
+        (b) => b.size,
+        (b) => Number(capturedWeights[b.id]?.netWeightKg ?? b.weightKg ?? 0),
+      ).map((g) => ({
+        ...g,
+        gradeLabel: g.size ? `گرید ${gradeLabel(g.grade)} · سایز ${sizeLabel(g.size)}` : `گرید ${gradeLabel(g.grade)}`,
+      })),
+    [stagedItems, capturedWeights, gradeLabel, sizeLabel],
   );
   const autoMixedActive = stagedGrades.some(isMixedGradeCode);
 
@@ -487,6 +547,7 @@ export function SortingEntryStation() {
           for (const id of staleIds) next[id] = 'PREVIOUS';
           return next;
         });
+        setConfirmModalOpen(false);
         setNotice({
           tone: 'warn',
           text: 'وزن ثبت‌شده برای برخی سبدها مربوط به نشست قبلی بود و بازنشانی شد. لطفاً وزن‌کشی را دوباره انجام دهید یا با وزن قبلی ثبت کنید.',
@@ -511,6 +572,7 @@ export function SortingEntryStation() {
         at: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
       });
       clearSortingEntryDraft(draftKey);
+      setConfirmModalOpen(false);
       setStagedIds([]);
       setWeightStates({});
       setCapturedWeights({});
@@ -518,234 +580,264 @@ export function SortingEntryStation() {
       setLastScannedCode('');
       await load();
     } catch (err) {
+      setConfirmModalOpen(false);
       setNotice({ tone: 'error', text: translateOperationalError(err) });
     } finally {
       setBusy(false);
     }
   };
 
-  const modalSelectableIds = activeBatchGroup
-    ? activeBatchGroup.baskets.filter((b) => !stagedIds.includes(b.id)).map((b) => b.id)
-    : [];
-  const allModalSelected =
-    modalSelectableIds.length > 0 && modalSelectableIds.every((id) => modalSelectedIds.includes(id));
+  const entryWeightBadge = (wState: SortingEntryWeightState) => {
+    if (wState === 'CAPTURED') {
+      return { text: '✓ وزن جدید ثبت شد', cls: 'border-[#72d9ad] bg-[#ebfff6] text-[#0e6242]' };
+    }
+    if (wState === 'PENDING') {
+      return { text: 'در انتظار وزن', cls: 'border-[#efbd4e] bg-[#fff9e9] text-[#8a4b08]' };
+    }
+    return { text: 'وزن قبلی', cls: 'border-[#cfd9d5] bg-[#f5f7f6] text-[#4e6059]' };
+  };
+
+  const stagedListGrid = '40px .95fr 1.5fr 1.25fr .95fr 84px';
+  const confirmListGrid = '44px .95fr 1.55fr 1.05fr .9fr';
 
   return (
-    <div className="mx-auto max-w-[1180px] space-y-2.5 p-2.5 sm:space-y-4 sm:p-4" dir="rtl">
+    <div className="mx-auto max-w-[1180px] space-y-1.5 p-1.5 sm:p-2" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
 
       {confirmation && (
-        <div className="rounded-xl border border-[#72d9ad] bg-[#ebfff6] p-4 text-[#0e6242] shadow-sm">
+        <div className="rounded-xl border border-[#72d9ad] bg-[#ebfff6] px-3.5 py-2.5 text-[#0e6242] shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <b className="text-[16px]">✓ ورود سبدها به سورتینگ با موفقیت ثبت شد</b>
-              <p className="mt-1 text-[13px] text-[#176b50]">
-                {faNumber(confirmation.count)} سبد · محصول {confirmation.product} · گرید{' '}
-                {confirmation.grades.join('، ')} · ساعت {confirmation.at}
+              <b className="text-[15px]">✓ ورود سبدها به سورتینگ با موفقیت ثبت شد</b>
+              <p className="mt-0.5 text-[13px] text-[#176b50]">
+                {faNumber(confirmation.count)} سبد · محصول {productLabel(confirmation.product)} · گرید{' '}
+                {confirmation.grades.map((g) => gradeLabel(g)).join('، ')} · ساعت {confirmation.at}
               </p>
             </div>
-            <div className="rounded-lg bg-white px-3 py-1.5 font-mono text-[16px] font-extrabold text-[#176b50] tabular-nums" dir="ltr">
+            <div className="rounded-lg bg-white px-3 py-1 font-mono text-[16px] font-extrabold text-[#176b50] tabular-nums" dir="ltr">
               {confirmation.totalWeightKg.toFixed(3)} kg
             </div>
           </div>
         </div>
       )}
 
-      <Card className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[18px] font-extrabold text-[#18302a]">اسکن سبدهای ورودی سورتینگ</h3>
-          <label className="flex cursor-pointer items-center gap-2 rounded-full border border-[#cbd9d3] bg-[#f8fbf9] px-3 py-1.5 text-[13px] font-bold text-[#174237]">
-            <input
-              type="checkbox"
-              checked={allowMixedGrades || autoMixedActive}
-              disabled={autoMixedActive}
-              onChange={(e) => setAllowMixedGrades(e.target.checked)}
-              className="h-4 w-4 accent-[#176b50]"
-            />
-            <span>ورودی درهم / میکس گرید</span>
-          </label>
+      <Card className="p-2.5 sm:p-3">
+        <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
+          <div className="flex items-center justify-start">
+            <label className="flex cursor-pointer items-center gap-1.5 rounded-full border border-[#cbd9d3] bg-[#f8fbf9] px-2.5 py-1 text-[13px] font-bold text-[#174237]">
+              <input
+                type="checkbox"
+                checked={allowMixedGrades || autoMixedActive}
+                disabled={autoMixedActive}
+                onChange={(e) => setAllowMixedGrades(e.target.checked)}
+                className="h-4 w-4 accent-[#176b50]"
+              />
+              <span>ورودی درهم / میکس گرید</span>
+            </label>
+          </div>
+          <span className="justify-self-center rounded-xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] px-4 py-1 text-center text-[14px] font-extrabold text-[#18302a]">
+            سبد ورودی را اسکن کنید
+          </span>
+          <div className="flex items-center justify-end">
+            {lastScannedCode && (
+              <span className="rounded-full bg-[#e2f5ec] px-2.5 py-1 font-mono text-[13px] font-extrabold text-[#148057]" dir="ltr">
+                ✓ {lastScannedCode}
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-start gap-2.5">
-          <span className="text-[14px] font-bold text-[#3a554c]">اسکن QR سبد ورودی</span>
-          <span className="rounded-full bg-[#fff0d9] px-2.5 py-1 text-[12px] font-bold text-[#bc6c16]">
-            در انتظار اسکن سخت‌افزاری
-          </span>
-          {lastScannedCode && (
-            <span className="rounded-full bg-[#e2f5ec] px-2.5 py-1 font-mono text-[12px] font-extrabold text-[#148057]">
-              ✓ {lastScannedCode}
-            </span>
-          )}
-          <ActionButton secondary disabled={!entryBatchGroups.length} onClick={openBatchModal}>
+        <div className="mt-2">
+          <InlinePagedBasketList
+            title="سبدهای ورودی سورتینگ"
+            subtitle={`(${faNumber(stagedItems.length)} سبد · آخرین ۴ سبد در صفحه اول)`}
+            items={stagedItems}
+            pageSize={4}
+            newestFirst
+            headerCols={['#', 'کد سبد', 'محصول / گرید / سایز', 'وضعیت وزن', 'آخرین وزن', 'عملیات']}
+            gridTemplate={stagedListGrid}
+            emptyText="هنوز سبدی برای ورود به سورتینگ اسکن نشده است."
+            renderRow={(b, absIdx) => {
+              const cCode = findContainerCode(b);
+              const captured = capturedWeights[b.id];
+              const wState: SortingEntryWeightState = captured ? 'CAPTURED' : weightStates[b.id] || 'PREVIOUS';
+              const badge = entryWeightBadge(wState);
+              const weightVal = Number(captured?.netWeightKg ?? b.weightKg ?? 0);
+              return (
+                <React.Fragment key={b.id}>
+                  <div className="space-y-2 border-t border-[#edf2ef] p-3 text-[13px] sm:hidden">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-md bg-[#edf2ef] px-2 py-0.5 text-[12px] font-bold tabular-nums">
+                          {faNumber(absIdx + 1)}
+                        </span>
+                        <b className="font-mono text-[#17342d]" dir="ltr">{cCode}</b>
+                      </div>
+                      <b className="font-mono tabular-nums text-[#176b50]" dir="ltr">{weightVal.toFixed(3)} kg</b>
+                    </div>
+                    <div className="text-[12px] text-[#425b52]">
+                      {productLabel(b.product)} · گرید {gradeLabel(b.grade)}{b.size ? ` · سایز ${sizeLabel(b.size)}` : ''}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={Boolean(weighingBusyId)}
+                        onClick={() => void handleWeighToggle(b)}
+                        className={`min-h-[38px] flex-1 rounded-lg border px-2.5 text-[12px] font-bold ${badge.cls}`}
+                      >
+                        {badge.text}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => removeStagedBasket(b.id)}
+                        className="min-h-[38px] rounded-lg border border-[#efc4c4] bg-white px-3 text-[12px] font-bold text-[#a62b2b]"
+                      >
+                        حذف
+                      </button>
+                    </div>
+                  </div>
+                  <div
+                    className="hidden items-center gap-2 border-t border-[#edf2ef] px-3 py-1 text-[14px] sm:grid"
+                    style={{ gridTemplateColumns: stagedListGrid }}
+                  >
+                    <span className="text-center tabular-nums font-bold text-[#4d5f58]">{faNumber(absIdx + 1)}</span>
+                    <b className="justify-self-center text-center font-mono text-[15px] font-extrabold text-[#17342d]" dir="ltr">{cCode}</b>
+                    <span
+                      className="truncate text-center text-[13px] font-semibold text-[#425b52]"
+                      title={`${productLabel(b.product)} · گرید ${gradeLabel(b.grade)}${b.size ? ` · سایز ${sizeLabel(b.size)}` : ''}`}
+                    >
+                      {productLabel(b.product)} · گرید {gradeLabel(b.grade)}{b.size ? ` · سایز ${sizeLabel(b.size)}` : ''}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={Boolean(weighingBusyId)}
+                      onClick={() => void handleWeighToggle(b)}
+                      className={`w-full max-w-[180px] justify-self-center whitespace-nowrap rounded-lg border px-3 text-[13px] font-bold ${badge.cls}`}
+                    >
+                      {badge.text}
+                    </button>
+                    <b className="justify-self-center text-center font-mono text-[15px] font-extrabold tabular-nums text-[#176b50]" dir="ltr">{weightVal.toFixed(3)} kg</b>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => removeStagedBasket(b.id)}
+                      className="w-full max-w-[82px] justify-self-center rounded-lg border border-[#efc4c4] bg-white px-3 text-[13px] font-bold text-[#a62b2b] hover:bg-[#fbeaea]"
+                    >
+                      حذف
+                    </button>
+                  </div>
+                </React.Fragment>
+              );
+            }}
+          />
+        </div>
+
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={!entryBatchGroups.length}
+            onClick={() => setBatchModalOpen(true)}
+            className="h-11 rounded-xl border border-[#176b50] bg-white px-4 text-[14px] font-bold text-[#176b50] hover:bg-[#eff8f5] disabled:cursor-not-allowed disabled:opacity-40"
+          >
             افزودن بچ ({faNumber(entryBatchGroups.length)})
-          </ActionButton>
-        </div>
-
-        <div className="mt-3 overflow-hidden rounded-xl border border-[#d8e4df] bg-white">
-          {stagedItems.length === 0 ? (
-            <EmptyState>هنوز سبدی برای ورود به سورتینگ اسکن نشده است.</EmptyState>
-          ) : (
-            <>
-              <div className="hidden sm:grid sm:grid-cols-[40px_1.05fr_1.15fr_1.2fr_1.1fr_auto] items-center gap-2.5 border-b border-[#d8e4df] bg-[#eef4f1] px-3.5 py-2 text-[11px] font-extrabold text-[#435b52]">
-                <span className="text-center">#</span>
-                <span>کد سبد</span>
-                <span className="text-center">محصول / گرید</span>
-                <span className="text-center">وضعیت وزن</span>
-                <span>آخرین وزن</span>
-                <span className="text-center">حذف</span>
-              </div>
-              {stagedItems.map((b, index) => {
-                const cCode = findContainerCode(b);
-                const captured = capturedWeights[b.id];
-                const wState = captured ? 'CAPTURED' : weightStates[b.id] || 'PREVIOUS';
-                return (
-                  <EntryBasketWeighRow
-                    key={b.id}
-                    rowNumber={index + 1}
-                    code={cCode}
-                    weightState={wState}
-                    lastWeightKg={Number(captured?.netWeightKg ?? b.weightKg ?? 0)}
-                    subtitleLabel="محصول / گرید"
-                    subtitleValue={`${b.product} / ${b.grade}`}
-                    isActive={weighingBusyId === b.id || wState === 'PENDING'}
-                    onSelect={() => {
-                      if (weighingBusyId) return;
-                      void handleWeighToggle(b);
-                    }}
-                    onRemove={() => removeStagedBasket(b.id)}
-                    disableRemove={busy}
-                  />
-                );
-              })}
-            </>
-          )}
-        </div>
-
-        <div className="mt-3 flex items-center justify-between rounded-xl bg-[#eaf6f0] p-3 text-[14px]">
-          <span>
-            {faNumber(stagedItems.length)} سبد آماده ورود به سورتینگ
-            {lockedProduct && <> · محصول <b>{lockedProduct}</b></>}
-          </span>
-          <b className="font-mono tabular-nums" dir="ltr">مجموع {totalInputKg.toFixed(3)} kg</b>
-        </div>
-
-        <div className="mt-3">
-          <ActionButton disabled={busy || Boolean(weighingBusyId) || !stagedItems.length} fullWidth onClick={lockEntry}>
-            {busy ? 'در حال ثبت...' : 'ثبت ورود سبدها به سورتینگ'}
-          </ActionButton>
+          </button>
+          <div className="min-w-[200px] flex-1">
+            <ActionButton
+              disabled={busy || Boolean(weighingBusyId) || !stagedItems.length}
+              fullWidth
+              className="h-11 py-1.5"
+              onClick={() => setConfirmModalOpen(true)}
+            >
+              {busy ? 'در حال ثبت...' : 'ثبت ورود سبدها به سورتینگ'}
+            </ActionButton>
+          </div>
         </div>
       </Card>
 
-      <ModalDialog
+      <StationBatchPickerModal
         open={batchModalOpen}
-        title={activeBatchGroup ? `انتخاب سبدهای بچ ${activeBatchGroup.code}` : 'افزودن بچ به ورود سورتینگ'}
-        onClose={() => {
-          setBatchModalOpen(false);
-          setActiveBatchGroupKey('');
-          setModalSelectedIds([]);
-        }}
-      >
-        {!activeBatchGroup ? (
-          <div className="max-h-[300px] space-y-2 overflow-y-auto" dir="rtl">
-            {entryBatchGroups.length === 0 ? (
-              <EmptyState>بچ واجد شرایطی در سردخانه موجود نیست.</EmptyState>
-            ) : (
-              entryBatchGroups.map((g) => (
-                <button
-                  key={g.groupKey}
-                  type="button"
-                  onClick={() => {
-                    setActiveBatchGroupKey(g.groupKey);
-                    setModalSelectedIds([]);
-                  }}
-                  className="flex w-full items-center justify-between rounded-xl border border-[#d5e2dc] bg-[#fbfdfc] p-3 text-right hover:bg-[#edf7f3]"
-                >
-                  <div>
-                    <b className="font-mono text-[14px] text-[#17342d]">{g.code}</b>
-                    <div className="mt-0.5 text-[12px] text-[#567168]">
-                      محصول {g.product} · گرید {g.grades.join('، ')} · {faNumber(g.baskets.length)} سبد
-                    </div>
+        onClose={() => setBatchModalOpen(false)}
+        title="افزودن بچ به ورود سورتینگ"
+        batchDetailTitlePrefix="انتخاب سبدهای بچ"
+        batches={entryBatchGroups}
+        mode="select-baskets"
+        alreadyStagedIds={stagedIds}
+        resolveBasketCode={findContainerCode}
+        resolveProductLabel={productLabel}
+        resolveGradeLabel={gradeLabel}
+        resolveSizeLabel={sizeLabel}
+        resolveZoneLabel={(b) => zoneLabel(findContainer(b)?.zone || b.zone)}
+        emptyText="بچ واجد شرایطی در سردخانه موجود نیست."
+        onConfirmBaskets={handleConfirmBatchSelection}
+      />
+
+      <StationFinalConfirmModal
+        open={confirmModalOpen}
+        onClose={() => setConfirmModalOpen(false)}
+        title="تأیید نهایی ورود به سورتینگ"
+        subtitle="لطفاً لیست سبدها و تفکیک گرید و سایز را بررسی و تأیید نهایی کنید."
+        summaryMetrics={[
+          { label: 'تعداد سبد کل', value: `${faNumber(stagedItems.length)} سبد` },
+          { label: 'وزن کل محموله', value: `${totalInputKg.toFixed(3)} kg`, tone: 'good' },
+          { label: 'تعداد گرید کل', value: `${faNumber(entryGradeSummary.length)} گرید` },
+        ]}
+        gradeSummary={entryGradeSummary}
+        warningText={
+          allowMixedGrades || autoMixedActive
+            ? 'این ورودی شامل گریدهای مخلوط (درهم / میکس) است.'
+            : undefined
+        }
+        baskets={stagedItems}
+        headerCols={['#', 'کد سبد', 'محصول / گرید / سایز', 'وضعیت وزن', 'وزن خالص']}
+        gridTemplate={confirmListGrid}
+        confirmLabel="تأیید و ثبت نهایی ورود به سورتینگ"
+        busy={busy}
+        onConfirm={lockEntry}
+        renderBasketRow={(b, absIdx) => {
+          const cCode = findContainerCode(b);
+          const captured = capturedWeights[b.id];
+          const wState = resolveSortingEntryConfirmWeightState(captured);
+          const badge = entryWeightBadge(wState);
+          const weightVal = Number(captured?.netWeightKg ?? b.weightKg ?? 0);
+          return (
+            <React.Fragment key={b.id}>
+              <div className="space-y-1 border-t border-[#edf2ef] p-3 text-[13px] sm:hidden">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-[#edf2ef] px-2 py-0.5 text-[12px] font-bold tabular-nums">
+                      {faNumber(absIdx + 1)}
+                    </span>
+                    <b className="font-mono text-[#17342d]" dir="ltr">{cCode}</b>
                   </div>
-                  <b className="font-mono text-[14px] text-[#176b50]">{g.totalWeightKg.toFixed(3)} kg</b>
-                </button>
-              ))
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3" dir="rtl">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveBatchGroupKey('');
-                  setModalSelectedIds([]);
-                }}
-                className="rounded-lg border border-[#cbd9d3] bg-white px-3 py-1.5 text-[13px] font-bold text-[#174237]"
+                  <b className="font-mono tabular-nums text-[#176b50]" dir="ltr">{weightVal.toFixed(3)} kg</b>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[12px] text-[#425b52]">
+                  <span>{productLabel(b.product)} · گرید {gradeLabel(b.grade)}{b.size ? ` · سایز ${sizeLabel(b.size)}` : ''}</span>
+                  <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${badge.cls}`}>{badge.text}</span>
+                </div>
+              </div>
+              <div
+                className="hidden items-center gap-2 border-t border-[#edf2ef] px-4 py-1.5 text-[14px] sm:grid"
+                style={{ gridTemplateColumns: confirmListGrid }}
               >
-                → بازگشت به لیست بچ‌ها
-              </button>
-              <button
-                type="button"
-                disabled={!modalSelectableIds.length}
-                onClick={() => setModalSelectedIds(allModalSelected ? [] : modalSelectableIds)}
-                className="rounded-lg border border-[#78a99a] bg-[#eff8f5] px-3 py-1.5 text-[13px] font-bold text-[#176b50] disabled:opacity-40"
-              >
-                {allModalSelected ? 'لغو انتخاب همه' : 'انتخاب همه'}
-              </button>
-            </div>
-            <div className="max-h-[220px] space-y-1.5 overflow-y-auto">
-              {activeBatchGroup.baskets.map((b) => {
-                const alreadyStaged = stagedIds.includes(b.id);
-                const checked = modalSelectedIds.includes(b.id);
-                const cont = findContainer(b);
-                return (
-                  <label
-                    key={b.id}
-                    className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-[13px] ${
-                      alreadyStaged
-                        ? 'cursor-not-allowed border-[#e1eae6] bg-[#f4f6f5] text-[#83948e]'
-                        : checked
-                          ? 'cursor-pointer border-[#176b50] bg-[#ebfff6]'
-                          : 'cursor-pointer border-[#d8e4df] bg-white'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        disabled={alreadyStaged}
-                        checked={alreadyStaged || checked}
-                        onChange={(e) => {
-                          setModalSelectedIds((prev) =>
-                            e.target.checked ? [...prev, b.id] : prev.filter((id) => id !== b.id),
-                          );
-                        }}
-                        className="h-4 w-4 accent-[#176b50]"
-                      />
-                      <span className="font-mono font-bold">{findContainerCode(b)}</span>
-                      <span className="text-[12px]">
-                        گرید {b.grade} · سایز {b.size} · {zoneLabel(cont?.zone || b.zone)}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {alreadyStaged && (
-                        <span className="rounded-full bg-[#dce6e1] px-2 py-0.5 text-[11px] font-bold">در لیست</span>
-                      )}
-                      <b className="font-mono">{faKg(b.weightKg)} kg</b>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-            <ActionButton
-              fullWidth
-              disabled={!modalSelectedIds.length}
-              onClick={confirmModalBatchSelection}
-            >
-              افزودن {faNumber(modalSelectedIds.length)} سبد به لیست
-            </ActionButton>
-          </div>
-        )}
-      </ModalDialog>
+                <span className="text-center tabular-nums font-bold text-[#4d5f58]">{faNumber(absIdx + 1)}</span>
+                <b className="justify-self-center text-center font-mono text-[14px] text-[#17342d]" dir="ltr">{cCode}</b>
+                <span
+                  className="truncate text-center text-[13px] text-[#425b52]"
+                  title={`${productLabel(b.product)} · گرید ${gradeLabel(b.grade)}${b.size ? ` · سایز ${sizeLabel(b.size)}` : ''}`}
+                >
+                  {productLabel(b.product)} · گرید {gradeLabel(b.grade)}{b.size ? ` · سایز ${sizeLabel(b.size)}` : ''}
+                </span>
+                <span className={`justify-self-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[12px] font-bold ${badge.cls}`}>
+                  {badge.text}
+                </span>
+                <b className="justify-self-center text-center font-mono text-[14px] tabular-nums text-[#176b50]" dir="ltr">{weightVal.toFixed(3)} kg</b>
+              </div>
+            </React.Fragment>
+          );
+        }}
+      />
     </div>
   );
 }
@@ -781,30 +873,40 @@ interface RecordedSortOutput {
   grossWeightKg: number;
   tareWeightKg: number;
   measurementId: string;
+  sessionId?: string;
 }
 
 interface ExitConfirmation {
   batchCode: string;
+  productLabel: string;
+  inputWeightKg: number;
   outputCount: number;
   outputTotalKg: number;
   lossKg: number;
   lossReason: string | null;
   at: string;
+  baskets: Array<{ containerCode: string; gradeLabel: string; weightKg: number }>;
 }
 
-export function SortingExitStation() {
-  const { api, ensureSession } = useAuth();
-  const { weightKg, selectedScale, captureMeasurement } = useLiveScale();
+export function SortingExitStation({
+  onRegisterStepBack,
+}: {
+  onRegisterStepBack?: (handler: (() => boolean) | null) => void;
+} = {}) {
+  const { api, sessionId: activeSessionId, ensureSession } = useAuth();
+  const { weightKg, selectedScale, setActiveCode, captureMeasurement } = useLiveScale();
   const [inventory, setInventory] = useState<any[]>([]);
   const [containers, setContainers] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [grades, setGrades] = useState<any[]>([]);
   const [sizes, setSizes] = useState<any[]>([]);
   const [selectedGroupKey, setSelectedGroupKey] = useState('');
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [activePicker, setActivePicker] = useState<null | 'grade' | 'size' | 'destination' | 'lossReason'>(null);
+  const [inspectBasketsGroupKey, setInspectBasketsGroupKey] = useState('');
   const [exitBatchModalOpen, setExitBatchModalOpen] = useState(false);
-  const [activeExitModalBatchKey, setActiveExitModalBatchKey] = useState('');
   const [exitBasketsModalOpen, setExitBasketsModalOpen] = useState(false);
   const [outputs, setOutputs] = useState<RecordedSortOutput[]>([]);
-  const [draftContainerId, setDraftContainerId] = useState('');
   const [draftGrade, setDraftGrade] = useState('');
   const [draftSize, setDraftSize] = useState('');
   const [draftDestination, setDraftDestination] = useState('FRESH_EXPORT');
@@ -818,9 +920,10 @@ export function SortingExitStation() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [inv, cont, gr, sz] = await Promise.all([
+      const [inv, cont, prod, gr, sz] = await Promise.all([
         api.inventory(),
         api.containers(),
+        api.masterData('products').catch(() => []),
         api.masterData('grades'),
         api.masterData('sizes'),
       ]);
@@ -831,10 +934,11 @@ export function SortingExitStation() {
       });
       setInventory(eligible);
       setContainers(cont);
+      setProducts(prod);
       setGrades(gr);
       setSizes(sz);
       const groups = groupBasketsByBatch(eligible);
-      setSelectedGroupKey((prev) => (groups.some((g) => g.groupKey === prev) ? prev : groups[0]?.groupKey || ''));
+      setSelectedGroupKey((prev) => (groups.some((g) => g.groupKey === prev) ? prev : ''));
     } finally {
       setLoading(false);
     }
@@ -849,10 +953,78 @@ export function SortingExitStation() {
     () => batchGroups.find((g) => g.groupKey === selectedGroupKey) || null,
     [batchGroups, selectedGroupKey],
   );
-  const activeExitModalBatch = useMemo(
-    () => batchGroups.find((g) => g.groupKey === activeExitModalBatchKey) || null,
-    [batchGroups, activeExitModalBatchKey],
+  const inspectedGroup = useMemo(
+    () => batchGroups.find((g) => g.groupKey === (inspectBasketsGroupKey || selectedGroupKey)) || selectedGroup,
+    [batchGroups, inspectBasketsGroupKey, selectedGroupKey, selectedGroup],
   );
+
+  const selectBatchGroup = useCallback(
+    (groupKey: string, advanceToStep2 = false, allowToggleOff = false) => {
+      if (allowToggleOff && groupKey === selectedGroupKey) {
+        setSelectedGroupKey('');
+        setOutputs([]);
+        setActiveCode('');
+        setLossReason('');
+        setNotice(null);
+        return;
+      }
+      if (groupKey !== selectedGroupKey) {
+        setSelectedGroupKey(groupKey);
+        setOutputs([]);
+        setActiveCode('');
+        setLossReason('');
+        setNotice(null);
+      }
+      if (advanceToStep2) setStep(2);
+    },
+    [selectedGroupKey, setActiveCode],
+  );
+
+  useEffect(() => {
+    if (step !== 1 && step !== 4 && !selectedGroup) setStep(1);
+  }, [step, selectedGroup]);
+
+  useEffect(() => {
+    if (step === 3 && outputs.length === 0) setStep(2);
+  }, [step, outputs.length]);
+
+  useEffect(() => {
+    if (step === 4 && !confirmation) setStep(1);
+  }, [step, confirmation]);
+
+  useEffect(() => {
+    if (!onRegisterStepBack) return;
+    onRegisterStepBack(() => {
+      if (activePicker) {
+        setActivePicker(null);
+        return true;
+      }
+      if (exitBasketsModalOpen) {
+        setExitBasketsModalOpen(false);
+        setInspectBasketsGroupKey('');
+        return true;
+      }
+      if (exitBatchModalOpen) {
+        setExitBatchModalOpen(false);
+        return true;
+      }
+      if (step === 4) {
+        setConfirmation(null);
+        setStep(1);
+        return true;
+      }
+      if (step === 3) {
+        setStep(2);
+        return true;
+      }
+      if (step === 2) {
+        setStep(1);
+        return true;
+      }
+      return false;
+    });
+    return () => onRegisterStepBack(null);
+  }, [onRegisterStepBack, activePicker, exitBasketsModalOpen, exitBatchModalOpen, step]);
 
   const productGrades = useMemo(
     () => filterProductDimensions(grades, selectedGroup?.product || ''),
@@ -894,23 +1066,13 @@ export function SortingExitStation() {
     [containers, inputContainerIds, outputs],
   );
 
-  const draftContainer = useMemo(
-    () => emptyContainers.find((c) => c.id === draftContainerId) || null,
-    [emptyContainers, draftContainerId],
-  );
+  useEffect(() => {
+    return () => setActiveCode('');
+  }, [setActiveCode]);
 
-  const liveGrossKg = Number(weightKg) || 0;
-  const draftTareKg = Number(draftContainer?.tareWeightKg || 0);
-  const liveNetKg = draftContainer ? computeNetWeightKg(liveGrossKg, draftTareKg, draftContainer.singleUse) : 0;
-  const draftCapacityExceeded = Boolean(
-    draftContainer && liveNetKg > 0 && liveNetKg > Number(draftContainer.capacityKg || Infinity),
-  );
-  const draftOverBatchWeight = Boolean(
-    liveNetKg > 0 && Number((outputTotalKg + liveNetKg - inputWeightKg).toFixed(3)) > 0,
-  );
-
-  const selectOutputContainerByCode = useCallback(
-    (rawCode: string) => {
+  const addOutputByScannedCode = useCallback(
+    async (rawCode: string) => {
+      if (!selectedGroup || addingOutput || busy) return;
       const code = normalizeScannedCode(rawCode);
       if (!code) return;
       const match = emptyContainers.find((c) => String(c.code || '').toUpperCase() === code);
@@ -922,19 +1084,103 @@ export function SortingExitStation() {
           setNotice({ tone: 'error', text: `سبد ورودی ${code} نمی‌تواند به‌عنوان سبد خروجی استفاده شود.` });
         } else if (outputs.some((o) => o.containerId === anyMatch.id)) {
           setNotice({ tone: 'warn', text: `سبد ${code} قبلاً در لیست خروجی ثبت شده است.` });
+        } else if (!['BASKET', 'CRATE'].includes(anyMatch.type)) {
+          setNotice({ tone: 'error', text: `ظرف ${code} از نوع سبد/جعبه نیست؛ ظرف یک‌بارمصرف یا سینی برای خروج سورتینگ مجاز نیست.` });
+        } else if (anyMatch.locked) {
+          setNotice({ tone: 'error', text: `سبد ${code} قفل است و قابل استفاده نیست.` });
         } else {
           setNotice({ tone: 'error', text: `سبد ${code} خالی و آزاد نیست.` });
         }
         return;
       }
-      setDraftContainerId(match.id);
+      if (!draftGrade || !draftSize || !draftDestination) {
+        setNotice({ tone: 'error', text: 'گرید، سایز و مقصد نهایی خروجی را انتخاب کنید.' });
+        return;
+      }
+      if (!selectedScale) {
+        setNotice({ tone: 'error', text: 'ترازوی فعال در رجیستری دستگاه‌ها تعریف نشده است.' });
+        return;
+      }
+      const liveGrossKg = Number(weightKg) || 0;
+      const tareKg = Number(match.tareWeightKg || 0);
+      const netKg = computeNetWeightKg(liveGrossKg, tareKg, match.singleUse);
+      if (!(liveGrossKg > 0) || !(netKg > 0)) {
+        setNotice({
+          tone: 'error',
+          text: 'ابتدا سبد پر را روی باسکول بگذارید (وزن خالص خوانده‌شده باید بیشتر از صفر باشد) و سپس QR سبد را اسکن کنید.',
+        });
+        return;
+      }
+      if (match.capacityKg && netKg > Number(match.capacityKg)) {
+        setNotice({
+          tone: 'error',
+          text: `وزن خالص (${faKg(netKg)} kg) از ظرفیت سبد (${faKg(match.capacityKg)} kg) بیشتر است.`,
+        });
+        return;
+      }
+      if (Number((outputTotalKg + netKg - inputWeightKg).toFixed(3)) > 0) {
+        setNotice({
+          tone: 'error',
+          text: `افزایش وزن غیرمجاز: با افزودن ${faKg(netKg)} kg مجموع خروجی از وزن ورودی بچ (${faKg(inputWeightKg)} kg) بیشتر می‌شود.`,
+        });
+        return;
+      }
+
+      setAddingOutput(true);
       setNotice(null);
+      try {
+        const m = await captureMeasurement({
+          purpose: 'SORTING_OUTPUT',
+          rawReadingKg: liveGrossKg,
+          containerId: match.id,
+        });
+        setActiveCode(match.code);
+        setOutputs((prev) => [
+          ...prev,
+          {
+            id: Date.now(),
+            containerId: match.id,
+            containerCode: match.code,
+            grade: draftGrade,
+            size: draftSize,
+            destination: draftDestination,
+            weightKg: netKg,
+            grossWeightKg: liveGrossKg,
+            tareWeightKg: tareKg,
+            measurementId: m.id,
+            sessionId: (m as { sessionId?: string }).sessionId || activeSessionId || undefined,
+          },
+        ]);
+        setConfirmation(null);
+      } catch (err) {
+        setNotice({ tone: 'error', text: translateOperationalError(err) });
+      } finally {
+        setAddingOutput(false);
+      }
     },
-    [emptyContainers, containers, inputContainerIds, outputs],
+    [
+      selectedGroup,
+      addingOutput,
+      busy,
+      emptyContainers,
+      containers,
+      inputContainerIds,
+      outputs,
+      draftGrade,
+      draftSize,
+      draftDestination,
+      selectedScale,
+      weightKg,
+      outputTotalKg,
+      inputWeightKg,
+      captureMeasurement,
+      setActiveCode,
+      activeSessionId,
+    ],
   );
 
   useEffect(() => {
-    if (!selectedGroup || exitBatchModalOpen || exitBasketsModalOpen || busy || addingOutput) return;
+    if (step !== 2 || !selectedGroup || activePicker || exitBatchModalOpen || exitBasketsModalOpen || busy || addingOutput) return;
     let buffer = '';
     let lastAt = 0;
     let startedAt = 0;
@@ -950,7 +1196,7 @@ export function SortingExitStation() {
           event.preventDefault();
           const code = buffer.trim();
           buffer = '';
-          selectOutputContainerByCode(code);
+          void addOutputByScannedCode(code);
         }
         buffer = '';
         return;
@@ -966,72 +1212,7 @@ export function SortingExitStation() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selectedGroup, exitBatchModalOpen, exitBasketsModalOpen, busy, addingOutput, selectOutputContainerByCode]);
-
-  const addRecordedOutput = async () => {
-    if (!selectedGroup) return;
-    if (!draftContainer) {
-      setNotice({ tone: 'error', text: 'ابتدا QR یک سبد خالی خروجی را اسکن کنید.' });
-      return;
-    }
-    if (!draftGrade || !draftSize || !draftDestination) {
-      setNotice({ tone: 'error', text: 'گرید، سایز و مقصد نهایی خروجی را انتخاب کنید.' });
-      return;
-    }
-    if (!(liveGrossKg > 0) || !(liveNetKg > 0)) {
-      setNotice({ tone: 'error', text: 'وزن خالص خوانده‌شده از باسکول باید بیشتر از صفر باشد.' });
-      return;
-    }
-    if (draftCapacityExceeded) {
-      setNotice({
-        tone: 'error',
-        text: `وزن خالص (${faKg(liveNetKg)} kg) از ظرفیت سبد (${faKg(draftContainer.capacityKg)} kg) بیشتر است.`,
-      });
-      return;
-    }
-    if (draftOverBatchWeight) {
-      setNotice({
-        tone: 'error',
-        text: `افزایش وزن غیرمجاز: با افزودن ${faKg(liveNetKg)} kg مجموع خروجی از وزن ورودی بچ (${faKg(inputWeightKg)} kg) بیشتر می‌شود.`,
-      });
-      return;
-    }
-    if (!selectedScale) {
-      setNotice({ tone: 'error', text: 'ترازوی فعال در رجیستری دستگاه‌ها تعریف نشده است.' });
-      return;
-    }
-
-    setAddingOutput(true);
-    setNotice(null);
-    try {
-      const m = await captureMeasurement({
-        purpose: 'SORTING_OUTPUT',
-        rawReadingKg: liveGrossKg,
-        containerId: draftContainer.id,
-      });
-      setOutputs((prev) => [
-        ...prev,
-        {
-          id: Date.now(),
-          containerId: draftContainer.id,
-          containerCode: draftContainer.code,
-          grade: draftGrade,
-          size: draftSize,
-          destination: draftDestination,
-          weightKg: liveNetKg,
-          grossWeightKg: liveGrossKg,
-          tareWeightKg: draftTareKg,
-          measurementId: m.id,
-        },
-      ]);
-      setDraftContainerId('');
-      setConfirmation(null);
-    } catch (err) {
-      setNotice({ tone: 'error', text: translateOperationalError(err) });
-    } finally {
-      setAddingOutput(false);
-    }
-  };
+  }, [step, selectedGroup, activePicker, exitBatchModalOpen, exitBasketsModalOpen, busy, addingOutput, addOutputByScannedCode]);
 
   const canSubmit =
     Boolean(selectedGroup) &&
@@ -1041,8 +1222,7 @@ export function SortingExitStation() {
     !busy &&
     !addingOutput;
 
-  const submitSort = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSortSubmit = async () => {
     if (!selectedGroup || !outputs.length) return;
     if (overWeightKg > 0) {
       setNotice({ tone: 'error', text: 'مجموع وزن خروجی‌ها از وزن ورودی بچ بیشتر است.' });
@@ -1056,6 +1236,15 @@ export function SortingExitStation() {
     setNotice(null);
     try {
       const sessionId = await ensureSession(undefined, 'SORTING');
+      const staleOutputs = outputs.filter((o) => !o.sessionId || o.sessionId !== sessionId);
+      if (staleOutputs.length) {
+        setOutputs((prev) => prev.filter((o) => o.sessionId && o.sessionId === sessionId));
+        setNotice({
+          tone: 'warn',
+          text: 'وزن ثبت‌شده برای برخی سبدهای خروجی مربوط به نشست قبلی بود و حذف شد. لطفاً آن سبدها را دوباره وزن‌کشی کنید.',
+        });
+        return;
+      }
       for (const o of outputs) {
         const target = containers.find((c) => c.id === o.containerId);
         if (target && target.zone !== 'SORTING') {
@@ -1094,15 +1283,24 @@ export function SortingExitStation() {
       });
       setConfirmation({
         batchCode: selectedGroup.code,
+        productLabel: productLabel(selectedGroup.product),
+        inputWeightKg,
         outputCount: outputs.length,
         outputTotalKg,
         lossKg,
         lossReason: lossKg > 0 ? lossReason : null,
         at: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
+        baskets: outputs.map((o) => ({
+          containerCode: o.containerCode,
+          gradeLabel: gradeLabel(o.grade),
+          weightKg: o.weightKg,
+        })),
       });
       setOutputs([]);
-      setDraftContainerId('');
+      setActiveCode('');
       setLossReason('');
+      setSelectedGroupKey('');
+      setStep(4);
       await load();
     } catch (err) {
       setNotice({ tone: 'error', text: translateOperationalError(err) });
@@ -1116,375 +1314,760 @@ export function SortingExitStation() {
     SORT_LOSS_REASONS.find(([v]) => v === code)?.[1] || code || '';
   const destinationLabel = (code: string) =>
     SORTING_DESTINATIONS.find(([v]) => v === code)?.[1] || zoneLabel(code);
-  const gradeLabel = (code: string) =>
-    grades.find((g: any) => g.code === code)?.name || code;
-  const sizeLabel = (code: string) =>
-    sizes.find((s: any) => s.code === code)?.name || code;
+  const productLabel = useCallback(
+    (code: string) => products.find((p: any) => p.code === code)?.name || code,
+    [products],
+  );
+  const gradeLabel = useCallback(
+    (code: string) => grades.find((g: any) => g.code === code)?.name || code,
+    [grades],
+  );
+  const sizeLabel = useCallback(
+    (code: string) => sizes.find((s: any) => s.code === code)?.name || code,
+    [sizes],
+  );
+
+  const outputGradeSummary = useMemo(
+    () =>
+      summarizeBasketsByGradeAndSize(
+        outputs,
+        (o) => o.grade,
+        (o) => o.size,
+        (o) => o.weightKg,
+      ).map((g) => ({
+        ...g,
+        gradeLabel: g.size ? `${gradeLabel(g.grade)} · سایز ${sizeLabel(g.size)}` : gradeLabel(g.grade),
+      })),
+    [outputs, gradeLabel, sizeLabel],
+  );
+
+  const batchSelectGrid = '36px 1fr 1.35fr 0.85fr 222px';
+  const outputListGrid = '40px 1fr 1.25fr 1.05fr .95fr 78px';
+
+  const renderChevronIcon = (className: string) => (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`shrink-0 ${className}`}
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+
+  const formatSignedKg = (val: number) => {
+    if (Math.abs(val) < 0.0005) return '0.000 kg';
+    return `${val > 0 ? '+' : '-'}${Math.abs(val).toFixed(3)} kg`;
+  };
+
+  const renderBalanceCards = (compact = false) => {
+    const diffKg = Number((outputTotalKg - inputWeightKg).toFixed(3));
+    const isOver = overWeightKg > 0;
+    const isLoss = lossKg > 0 && !isOver;
+    const diffCardCls = isOver
+      ? 'border-[#e08b8b] border-t-[#c92a2a] bg-[#fef2f2]'
+      : isLoss
+        ? 'border-[#e8cc84] border-t-[#d98a18] bg-[#fffdf7]'
+        : 'border-[#a7d8c0] border-t-[#176b50] bg-[#f4fcf8]';
+    const diffValCls = isOver ? 'text-[#b42318]' : isLoss ? 'text-[#9a5409]' : 'text-[#0e6242]';
+    const diffBadge = isOver ? (
+      <span className="rounded-full bg-[#fde0e0] px-1.5 py-0.5 text-[12px] font-extrabold leading-none text-[#b42318]">
+        اضافه‌وزن
+      </span>
+    ) : isLoss ? (
+      <span className="rounded-full bg-[#faeccb] px-1.5 py-0.5 text-[12px] font-bold leading-none text-[#8a4b08]">
+        افت
+      </span>
+    ) : (
+      <span className="rounded-full bg-[#d3f2e3] px-1.5 py-0.5 text-[12px] font-bold leading-none text-[#0e6242]">
+        تراز
+      </span>
+    );
+
+    if (compact) {
+      return (
+        <div className="terminal-sorting-balance grid grid-cols-3 gap-1.5">
+          <div className="flex h-[34px] items-center justify-between gap-1 rounded-xl border border-[#d1e0da] border-t-[3px] border-t-[#174237] bg-white px-2.5 shadow-sm">
+            <span className="text-[12px] font-bold text-[#4e6059]">ورودی بچ</span>
+            <b className="font-mono text-[14px] font-extrabold text-[#17342d] tabular-nums" dir="ltr">
+              {inputWeightKg.toFixed(3)} kg
+            </b>
+          </div>
+          <div className="flex h-[34px] items-center justify-between gap-1 rounded-xl border border-[#c0dfd0] border-t-[3px] border-t-[#176b50] bg-white px-2.5 shadow-sm">
+            <span className="text-[12px] font-bold text-[#2b5e4c]">خروجی ثبت‌شده</span>
+            <b className="font-mono text-[14px] font-extrabold text-[#176b50] tabular-nums" dir="ltr">
+              {outputTotalKg.toFixed(3)} kg
+            </b>
+          </div>
+          <div className={`flex h-[34px] items-center justify-between gap-1 rounded-xl border border-t-[3px] px-2.5 shadow-sm transition ${diffCardCls}`}>
+            <div className="flex min-w-0 items-center gap-1">
+              <span className={`truncate text-[12px] font-bold ${diffValCls}`}>میزان اختلاف</span>
+              {diffBadge}
+            </div>
+            <b className={`whitespace-nowrap font-mono text-[14px] font-extrabold tabular-nums ${diffValCls}`} dir="ltr">
+              {formatSignedKg(diffKg)}
+            </b>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="terminal-sorting-balance grid grid-cols-3 gap-2">
+        <div className="rounded-xl border border-[#d1e0da] border-t-[3px] border-t-[#174237] bg-white px-3 py-1.5 text-center shadow-sm">
+          <div className="text-[12px] font-bold text-[#4e6059]">وزن ورودی بچ</div>
+          <b className="block font-mono text-[18px] font-extrabold leading-tight text-[#17342d] tabular-nums" dir="ltr">
+            {inputWeightKg.toFixed(3)} kg
+          </b>
+        </div>
+        <div className="rounded-xl border border-[#c0dfd0] border-t-[3px] border-t-[#176b50] bg-white px-3 py-1.5 text-center shadow-sm">
+          <div className="text-[12px] font-bold text-[#2b5e4c]">خروجی ثبت‌شده</div>
+          <b className="block font-mono text-[18px] font-extrabold leading-tight text-[#176b50] tabular-nums" dir="ltr">
+            {outputTotalKg.toFixed(3)} kg
+          </b>
+        </div>
+        <div className={`rounded-xl border border-t-[3px] px-3 py-1.5 text-center shadow-sm transition ${diffCardCls}`}>
+          <div className="flex items-center justify-center gap-1.5">
+            <span className={`text-[12px] font-bold ${diffValCls}`}>میزان اختلاف</span>
+            {diffBadge}
+          </div>
+          <b className={`block font-mono text-[18px] font-extrabold leading-tight tabular-nums ${diffValCls}`} dir="ltr">
+            {formatSignedKg(diffKg)}
+          </b>
+        </div>
+      </div>
+    );
+  };
+
+  const renderBatchInfoCard = (group: SortingBatchGroup, badgeLabel: string, compact = false) => (
+    <div
+      className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[#cfe0d9] border-r-[4px] border-r-[#176b50] bg-white shadow-sm ${
+        compact ? 'h-[34px] px-2.5' : 'px-3 py-1.5'
+      }`}
+    >
+      <span className="shrink-0 rounded-lg bg-[#0f382f] px-2 py-0.5 text-[12px] font-extrabold leading-none text-[#f2d06b]">
+        {badgeLabel}
+      </span>
+      <b className={`shrink-0 font-mono font-extrabold text-[#17342d] ${compact ? 'text-[13px]' : 'text-[15px]'}`} dir="ltr">
+        {group.code}
+      </b>
+      <span className="shrink-0 rounded-md bg-[#e8f5ee] px-2 py-0.5 text-[12px] font-bold leading-none text-[#176b50]">
+        {productLabel(group.product)}
+      </span>
+      <span className="truncate text-[12px] font-bold text-[#4e6059]">
+        {faNumber(group.baskets.length)} سبد ·{' '}
+        <span className="font-mono text-[#176b50] tabular-nums" dir="ltr">
+          {group.totalWeightKg.toFixed(3)} kg
+        </span>
+      </span>
+    </div>
+  );
+
+  const renderOutputRow = (row: RecordedSortOutput, absIdx: number, dense: boolean) => (
+    <React.Fragment key={row.id}>
+      <div className={`space-y-2 border-t border-[#edf2ef] text-[13px] sm:hidden ${dense ? 'p-2' : 'p-3'}`}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-[#edf2ef] px-2 py-0.5 text-[12px] font-bold tabular-nums">
+              {faNumber(absIdx + 1)}
+            </span>
+            <b className="font-mono text-[#17342d]" dir="ltr">{row.containerCode}</b>
+          </div>
+          <b className="font-mono text-[#176b50] tabular-nums" dir="ltr">{row.weightKg.toFixed(3)} kg</b>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#425b52]">
+          <span>{gradeLabel(row.grade)} · {sizeLabel(row.size)} · {destinationLabel(row.destination)}</span>
+          <button
+            type="button"
+            aria-label={`حذف خروجی ${row.containerCode}`}
+            onClick={() => setOutputs((prev) => prev.filter((r) => r.id !== row.id))}
+            className="min-h-[32px] rounded-lg border border-[#efc4c4] bg-white px-3 text-[12px] font-bold text-[#a62b2b]"
+          >
+            حذف
+          </button>
+        </div>
+      </div>
+      <div
+        className={`hidden items-center border-t border-[#edf2ef] bg-white px-2.5 sm:grid ${
+          dense ? 'h-[30px] text-[12px]' : 'py-1.5 text-[13px]'
+        }`}
+        style={{ gridTemplateColumns: outputListGrid }}
+      >
+        <span className="text-center font-bold text-[#4d5f58] tabular-nums">{faNumber(absIdx + 1)}</span>
+        <b className="justify-self-center text-center font-mono text-[#17342d]" dir="ltr">{row.containerCode}</b>
+        <span className="truncate text-center font-semibold text-[#425b52]">
+          {gradeLabel(row.grade)} · {sizeLabel(row.size)}
+        </span>
+        <span className="truncate text-center text-[#425b52]">{destinationLabel(row.destination)}</span>
+        <b className="justify-self-center text-center font-mono font-extrabold text-[#176b50] tabular-nums" dir="ltr">
+          {row.weightKg.toFixed(3)} kg
+        </b>
+        <div className="flex justify-center">
+          <button
+            type="button"
+            aria-label={`حذف خروجی ${row.containerCode}`}
+            onClick={() => setOutputs((prev) => prev.filter((r) => r.id !== row.id))}
+            className={
+              dense
+                ? 'h-[22px] rounded-md border border-[#efc4c4] bg-white px-2 text-[12px] font-bold leading-none text-[#b84242] hover:bg-[#fef2f2]'
+                : 'h-7 rounded-md border border-[#efc4c4] bg-white px-2.5 text-[12px] font-bold text-[#b84242] hover:bg-[#fef2f2]'
+            }
+          >
+            حذف
+          </button>
+        </div>
+      </div>
+    </React.Fragment>
+  );
+
+  const selectedGradeLabel = productGrades.find((g: any) => g.code === draftGrade)?.name || draftGrade || 'انتخاب گرید';
+  const selectedSizeLabel = productSizes.find((s: any) => s.code === draftSize)?.name || draftSize || 'انتخاب سایز';
+  const selectedDestLabel = destinationLabel(draftDestination) || 'انتخاب مقصد';
+  const selectedLossLabel = lossReason ? lossReasonLabel(lossReason) : '';
+  const lossNeedsAmber = !selectedLossLabel;
+
+  const pickerConfig =
+    activePicker === 'grade'
+      ? {
+          title: 'انتخاب گرید خروجی',
+          options: productGrades.map((g: any) => ({ value: g.code, label: g.name || g.code })),
+          selectedValue: draftGrade,
+          onSelect: (val: string) => setDraftGrade(val),
+        }
+      : activePicker === 'size'
+        ? {
+            title: 'انتخاب سایز خروجی',
+            options: productSizes.map((s: any) => ({ value: s.code, label: s.name || s.code })),
+            selectedValue: draftSize,
+            onSelect: (val: string) => setDraftSize(val),
+          }
+        : activePicker === 'destination'
+          ? {
+              title: 'انتخاب مقصد نهایی',
+              options: SORTING_DESTINATIONS.map(([value, label]) => ({ value, label })),
+              selectedValue: draftDestination,
+              onSelect: (val: string) => setDraftDestination(val),
+            }
+          : activePicker === 'lossReason'
+            ? {
+                title: 'انتخاب علت افت وزن',
+                options: SORT_LOSS_REASONS.map(([value, label]) => ({ value, label })),
+                selectedValue: lossReason,
+                onSelect: (val: string) => setLossReason(val),
+              }
+            : null;
 
   return (
-    <div className="mx-auto max-w-[1180px] space-y-4 p-4" dir="rtl">
+    <div className="terminal-sorting-exit-v5 mx-auto max-w-[1180px] space-y-2 p-2" dir="rtl">
       {notice && <NoticeBanner tone={notice.tone}>{notice.text}</NoticeBanner>}
 
-      {confirmation && (
-        <div className="rounded-xl border border-[#72d9ad] bg-[#ebfff6] p-4 text-[#14573f] shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <b className="text-[16px]">✓ خروج از سورتینگ برای بچ {confirmation.batchCode} ثبت شد</b>
-              <p className="mt-1 text-[13px] text-[#176b50]">
-                {faNumber(confirmation.outputCount)} سبد خروجی · ساعت {confirmation.at}
-                {confirmation.lossKg > 0 && (
-                  <> · افت: {confirmation.lossKg.toFixed(3)} kg ({lossReasonLabel(confirmation.lossReason)})</>
-                )}
+      {step === 4 && confirmation ? (
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#d1e0da] bg-white p-3.5 shadow-sm">
+          <div className="flex items-center justify-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#176b50] text-[22px] font-bold text-white shadow-sm">
+              ✓
+            </div>
+            <div className="text-right">
+              <h2 className="text-[19px] font-extrabold leading-tight text-[#18302a]">
+                خروج از سورتینگ کامل شد
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[#4e6059]">
+                {confirmation.productLabel} · خروجی سبدها در سیستم ثبت و بچ ورودی بسته شد.
               </p>
             </div>
-            <div className="rounded-lg bg-white px-3 py-1.5 font-mono text-[16px] font-extrabold text-[#176b50]">
-              {confirmation.outputTotalKg.toFixed(3)} kg
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-[12px] sm:grid-cols-3">
+            <div className="rounded-xl bg-[#f1f6f3] px-3 py-2 text-center">
+              <span className="text-[#4e6059]">کد بچ ورودی: </span>
+              <b className="font-mono text-[#18302a]" dir="ltr">{confirmation.batchCode}</b>
+            </div>
+            <div className="rounded-xl bg-[#f1f6f3] px-3 py-2 text-center">
+              <span className="text-[#4e6059]">تعداد سبد خروجی: </span>
+              <b className="text-[#18302a]">{faNumber(confirmation.outputCount)} سبد</b>
+            </div>
+            <div className="rounded-xl bg-[#f1f6f3] px-3 py-2 text-center">
+              <span className="text-[#4e6059]">زمان ثبت: </span>
+              <b className="text-[#18302a]">{confirmation.at}</b>
+            </div>
+            <div className="rounded-xl bg-[#f1f6f3] px-3 py-2 text-center">
+              <span className="text-[#4e6059]">وزن ورودی: </span>
+              <b className="font-mono text-[#18302a] tabular-nums" dir="ltr">{confirmation.inputWeightKg.toFixed(3)} kg</b>
+            </div>
+            <div className="rounded-xl bg-[#f1f6f3] px-3 py-2 text-center">
+              <span className="text-[#4e6059]">وزن خروجی ثبت‌شده: </span>
+              <b className="font-mono text-[#176b50] tabular-nums" dir="ltr">{confirmation.outputTotalKg.toFixed(3)} kg</b>
+            </div>
+            <div className="rounded-xl bg-[#f1f6f3] px-3 py-2 text-center">
+              <span className="text-[#4e6059]">اختلاف / علت افت: </span>
+              {confirmation.lossKg > 0 ? (
+                <b className="text-[#9a5409]">
+                  <span className="font-mono tabular-nums" dir="ltr">-{confirmation.lossKg.toFixed(3)} kg</span>
+                  {confirmation.lossReason ? ` · ${lossReasonLabel(confirmation.lossReason)}` : ''}
+                </b>
+              ) : (
+                <b className="text-[#0e6242]">
+                  <span className="font-mono tabular-nums" dir="ltr">0.000 kg</span> · تراز دقیق
+                </b>
+              )}
             </div>
           </div>
+
+          {confirmation.baskets.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-right">
+              <span className="py-0.5 text-[12px] font-extrabold text-[#4e6059]">سبدهای خروجی:</span>
+              {confirmation.baskets.slice(0, 6).map((b, idx) => (
+                <span
+                  key={`${b.containerCode}-${idx}`}
+                  className="rounded-full border border-[#d4e6de] bg-[#eef5f1] px-2.5 py-0.5 text-[12px] text-[#17342d]"
+                >
+                  <b className="font-mono" dir="ltr">{b.containerCode}</b> · {b.gradeLabel} ·{' '}
+                  <span className="font-mono font-bold text-[#176b50] tabular-nums" dir="ltr">{b.weightKg.toFixed(3)} kg</span>
+                </span>
+              ))}
+              {confirmation.baskets.length > 6 && (
+                <span className="rounded-full bg-[#dcebe4] px-2.5 py-0.5 text-[12px] font-extrabold text-[#174237]">
+                  +{faNumber(confirmation.baskets.length - 6)} سبد دیگر
+                </span>
+              )}
+            </div>
+          )}
+
+          <div className="flex justify-center pt-1">
+            <ActionButton
+              onClick={() => {
+                setConfirmation(null);
+                setStep(1);
+              }}
+              className="h-10 min-h-[40px] px-7 text-[13px]"
+            >
+              خروج بچ جدید از سورتینگ
+            </ActionButton>
+          </div>
+        </div>
+      ) : loading && !batchGroups.length ? (
+        <div aria-busy="true" className="rounded-xl border border-[#d8e4df] bg-white px-4 py-6 text-center text-[14px] font-bold text-[#4d5f58] shadow-sm">
+          در حال دریافت موجودی سورتینگ...
+        </div>
+      ) : !batchGroups.length ? (
+        <EmptyState>ورود به سورتینگ ثبت نشده است؛ اول از «ورود به سورتینگ» سبدها را وارد کنید.</EmptyState>
+      ) : step === 1 ? (
+        <div className="space-y-2.5">
+          <InlinePagedBasketList
+            title="انتخاب بچ ورودی سورتینگ"
+            subtitle={`(${faNumber(batchGroups.length)} بچ آماده)`}
+            items={batchGroups}
+            pageSize={4}
+            newestFirst={false}
+            density="v5-batch"
+            headerCols={['#', 'کد بچ', 'محصول / گرید / سایز', 'سبد / وزن', 'عملیات']}
+            gridTemplate={batchSelectGrid}
+            emptyText="بچی در سورتینگ موجود نیست."
+            renderRow={(g, absIdx) => {
+              const isSelected = g.groupKey === selectedGroupKey;
+              const gradesText = g.grades.map((code) => gradeLabel(code)).join('، ');
+              const sizesText = (g.sizes || []).map((code) => sizeLabel(code)).filter(Boolean).join('، ');
+              const detailText = `${productLabel(g.product)} · ${gradesText || '—'}${sizesText ? ` · سایز ${sizesText}` : ''}`;
+              return (
+                <React.Fragment key={g.groupKey}>
+                  <div className={`space-y-2 border-t border-[#edf2ef] p-3 text-[13px] sm:hidden ${isSelected ? 'bg-[#e9f7f0]' : 'bg-white'}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-md bg-[#edf2ef] px-2 py-0.5 text-[12px] font-bold tabular-nums">
+                          {faNumber(absIdx + 1)}
+                        </span>
+                        <b className="font-mono text-[#17342d]" dir="ltr">{g.code}</b>
+                      </div>
+                      <b className="font-mono text-[#176b50] tabular-nums" dir="ltr">{g.totalWeightKg.toFixed(3)} kg</b>
+                    </div>
+                    <div className="text-[12px] text-[#425b52]">
+                      {detailText} · {faNumber(g.baskets.length)} سبد
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInspectBasketsGroupKey(g.groupKey);
+                          setExitBasketsModalOpen(true);
+                        }}
+                        className="min-h-[36px] flex-1 rounded-lg border border-[#cbd9d3] bg-white px-2.5 text-[12px] font-bold text-[#174237]"
+                      >
+                        مشاهده سبدها
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => selectBatchGroup(g.groupKey, false, true)}
+                        className={`min-h-[36px] flex-1 rounded-lg border px-2.5 text-[12px] font-bold ${
+                          isSelected
+                            ? 'border-[#176b50] bg-[#176b50] text-white'
+                            : 'border-[#176b50] bg-white text-[#176b50]'
+                        }`}
+                      >
+                        {isSelected ? '✓ انتخاب شد' : 'انتخاب'}
+                      </button>
+                    </div>
+                  </div>
+                  <div
+                    className={`hidden items-center border-t border-[#edf2ef] px-2.5 py-1.5 text-[12px] sm:grid ${
+                      isSelected ? 'bg-[#e9f7f0]' : 'bg-white'
+                    }`}
+                    style={{ gridTemplateColumns: batchSelectGrid }}
+                  >
+                    <span className="text-center font-bold text-[#4d5f58] tabular-nums">{faNumber(absIdx + 1)}</span>
+                    <b className="justify-self-center text-center font-mono text-[13px] font-extrabold text-[#17342d]" dir="ltr">
+                      {g.code}
+                    </b>
+                    <span className="truncate text-center font-semibold text-[#425b52]" title={detailText}>
+                      {detailText}
+                    </span>
+                    <div className="flex flex-col items-center leading-tight">
+                      <span className="text-[12px] text-[#4e6059]">{faNumber(g.baskets.length)} سبد</span>
+                      <b className="font-mono text-[12px] font-extrabold text-[#176b50] tabular-nums" dir="ltr">
+                        {g.totalWeightKg.toFixed(3)} kg
+                      </b>
+                    </div>
+                    <div className="flex items-center justify-center gap-1.5 px-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInspectBasketsGroupKey(g.groupKey);
+                          setExitBasketsModalOpen(true);
+                        }}
+                        className="!min-h-[32px] h-8 w-[104px] shrink-0 whitespace-nowrap rounded-lg border border-[#cbd9d3] bg-white px-2 text-[12px] font-bold text-[#174237] hover:bg-[#f4f8f6]"
+                      >
+                        مشاهده سبدها
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => selectBatchGroup(g.groupKey, false, true)}
+                        className={`!min-h-[32px] h-8 w-[96px] shrink-0 whitespace-nowrap rounded-lg border px-2 text-[12px] font-extrabold transition ${
+                          isSelected
+                            ? 'border-[#176b50] bg-[#176b50] text-white'
+                            : 'border-[#176b50] bg-white text-[#176b50] hover:bg-[#eff8f5]'
+                        }`}
+                      >
+                        {isSelected ? '✓ انتخاب شد' : 'انتخاب'}
+                      </button>
+                    </div>
+                  </div>
+                </React.Fragment>
+              );
+            }}
+          />
+
+          <div className="flex items-stretch gap-2">
+            {selectedGroup ? (
+              renderBatchInfoCard(selectedGroup, 'بچ منتخب')
+            ) : (
+              <div className="flex min-h-[44px] flex-1 items-center rounded-xl border border-dashed border-[#c7dcd3] bg-white px-3 text-[12px] font-bold text-[#5d736b] shadow-sm">
+                هیچ بچی انتخاب نشده است — یکی از ردیف‌های بالا را انتخاب کنید.
+              </div>
+            )}
+            <button
+              type="button"
+              disabled={!selectedGroup}
+              onClick={() => setStep(2)}
+              className="h-[44px] shrink-0 rounded-xl bg-[#176b50] px-5 text-[13px] font-extrabold text-white shadow-sm transition hover:bg-[#125640] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              ادامه و توزین خروجی ←
+            </button>
+          </div>
+        </div>
+      ) : step === 2 && selectedGroup ? (
+        <div className="flex flex-col gap-1.5">
+          {renderBalanceCards(true)}
+
+          <div className="flex flex-wrap items-stretch gap-2 sm:flex-nowrap">
+            {renderBatchInfoCard(selectedGroup, 'بچ ورودی', true)}
+            <button
+              type="button"
+              onClick={() => {
+                setInspectBasketsGroupKey(selectedGroupKey);
+                setExitBasketsModalOpen(true);
+              }}
+              className="h-[34px] shrink-0 rounded-xl border border-[#cbd9d3] bg-white px-3 text-[12px] font-extrabold text-[#174237] shadow-sm hover:bg-[#f6faf8]"
+            >
+              لیست سبدهای بچ ({faNumber(selectedGroup.baskets.length)})
+            </button>
+            <button
+              type="button"
+              onClick={() => setExitBatchModalOpen(true)}
+              className="h-[34px] shrink-0 rounded-xl border border-[#176b50]/40 bg-[#e7f5ee] px-3 text-[12px] font-extrabold text-[#176b50] shadow-sm hover:bg-[#d8efe3]"
+            >
+              تغییر بچ
+            </button>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              aria-label="گرید خروجی"
+              onClick={() => setActivePicker('grade')}
+              className="flex w-full flex-col items-start justify-center rounded-xl border border-[#cbd9d3] bg-white px-2.5 py-1 text-right shadow-sm transition hover:border-[#176b50] hover:bg-[#f7fbf9]"
+            >
+              <span className="text-[12px] font-bold leading-tight text-[#526a61]">گرید خروجی</span>
+              <span className="mt-0.5 flex w-full items-center justify-between gap-1 text-[13px] font-extrabold text-[#17342d]">
+                <span className="truncate">{selectedGradeLabel}</span>
+                {renderChevronIcon('text-[#176b50]')}
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-label="سایز خروجی"
+              onClick={() => setActivePicker('size')}
+              className="flex w-full flex-col items-start justify-center rounded-xl border border-[#cbd9d3] bg-white px-2.5 py-1 text-right shadow-sm transition hover:border-[#176b50] hover:bg-[#f7fbf9]"
+            >
+              <span className="text-[12px] font-bold leading-tight text-[#526a61]">سایز خروجی</span>
+              <span className="mt-0.5 flex w-full items-center justify-between gap-1 text-[13px] font-extrabold text-[#17342d]">
+                <span className="truncate">{selectedSizeLabel}</span>
+                {renderChevronIcon('text-[#176b50]')}
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-label="مقصد نهایی"
+              onClick={() => setActivePicker('destination')}
+              className="flex w-full flex-col items-start justify-center rounded-xl border border-[#cbd9d3] bg-white px-2.5 py-1 text-right shadow-sm transition hover:border-[#176b50] hover:bg-[#f7fbf9]"
+            >
+              <span className="text-[12px] font-bold leading-tight text-[#526a61]">مقصد نهایی</span>
+              <span className="mt-0.5 flex w-full items-center justify-between gap-1 text-[13px] font-extrabold text-[#17342d]">
+                <span className="truncate">{selectedDestLabel}</span>
+                {renderChevronIcon('text-[#176b50]')}
+              </span>
+            </button>
+          </div>
+
+          <InlinePagedBasketList
+            title="سبدهای خروجی ثبت‌شده"
+            subtitle={`(${faNumber(outputs.length)} سبد)`}
+            items={outputs}
+            pageSize={4}
+            newestFirst
+            density="dense"
+            showChromeWhenEmpty
+            headerCols={['#', 'کد سبد', 'گرید / سایز', 'مقصد نهایی', 'وزن خالص', 'عملیات']}
+            gridTemplate={outputListGrid}
+            emptyText="هنوز سبد خروجی ثبت نشده است — سبد را روی باسکول بگذارید و QR آن را اسکن کنید."
+            renderRow={(row, absIdx) => renderOutputRow(row, absIdx, true)}
+          />
+
+          <button
+            type="button"
+            disabled={outputs.length === 0 || addingOutput}
+            onClick={() => setStep(3)}
+            className="h-[38px] w-full rounded-xl bg-[#176b50] text-[13px] font-extrabold text-white shadow-sm transition hover:bg-[#125640] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {addingOutput
+              ? 'در حال ثبت سبد اسکن‌شده...'
+              : `ادامه و تأیید نهایی خروج (${faNumber(outputs.length)} سبد) ←`}
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          {renderBalanceCards(true)}
+
+          {outputGradeSummary.length > 0 && (
+            <div
+              className="rounded-xl border border-[#cfe1d9] bg-[#f4faf7] px-2.5 py-1"
+              aria-label="تفکیک گرید و سایز"
+            >
+              <div className={`grid gap-1.5 ${outputGradeSummary.length <= 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
+                {outputGradeSummary.map((g) => (
+                  <div
+                    key={g.gradeLabel}
+                    className="flex items-center justify-between gap-1.5 rounded-lg border border-[#b9d9cc] bg-white px-2.5 py-1"
+                  >
+                    <div className="min-w-0">
+                      <b className="block truncate text-[12px] font-extrabold leading-tight text-[#17342d]">
+                        {g.gradeLabel}
+                      </b>
+                      <span className="text-[11px] font-bold text-[#4e6059]">
+                        {faNumber(g.count)} سبد
+                      </span>
+                    </div>
+                    <b
+                      className="shrink-0 rounded-md bg-[#0f382f] px-1.5 py-0.5 font-mono text-[12px] font-extrabold text-[#62e5ad] tabular-nums"
+                      dir="ltr"
+                    >
+                      {g.totalWeightKg.toFixed(3)}
+                    </b>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <InlinePagedBasketList
+            title="سبدهای خروجی ثبت‌شده"
+            subtitle={`(${faNumber(outputs.length)} سبد)`}
+            items={outputs}
+            pageSize={4}
+            newestFirst
+            density="dense"
+            headerCols={['#', 'کد سبد', 'گرید / سایز', 'مقصد نهایی', 'وزن خالص', 'عملیات']}
+            gridTemplate={outputListGrid}
+            emptyText="هنوز سبد خروجی اضافه نشده است."
+            renderRow={(row, absIdx) => renderOutputRow(row, absIdx, true)}
+          />
+
+          {overWeightKg > 0 && (
+            <div className="rounded-xl border border-[#e08b8b] bg-[#fef2f2] px-3 py-1.5 text-center text-[12px] font-extrabold text-[#b42318]">
+              مجموع وزن خروجی‌ها از وزن ورودی بچ بیشتر است؛ یک سبد را حذف یا اصلاح کنید.
+            </div>
+          )}
+
+          {outputs.length > 0 && lossKg > 0 ? (
+            <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-[1.15fr_0.78fr_1.25fr]">
+              <button
+                type="button"
+                aria-label="علت افت سورتینگ"
+                onClick={() => setActivePicker('lossReason')}
+                className={`flex h-[48px] w-full flex-col items-start justify-center rounded-xl border border-r-[4px] bg-white px-3 py-1 text-right shadow-sm transition hover:border-[#176b50] hover:bg-[#f7fbf9] ${
+                  lossNeedsAmber ? 'border-[#d8c7a3] border-r-[#d98a18]' : 'border-[#cbd9d3] border-r-[#176b50]'
+                }`}
+              >
+                <span className="flex w-full items-center justify-between gap-2 text-[12px] font-bold leading-tight text-[#526a61]">
+                  <span>علت افت وزن</span>
+                  <span
+                    className={`font-mono text-[12px] font-bold tabular-nums ${lossNeedsAmber ? 'text-[#9a5409]' : 'text-[#176b50]'}`}
+                    dir="ltr"
+                  >
+                    {lossKg.toFixed(3)} kg
+                  </span>
+                </span>
+                <span
+                  className={`mt-0.5 flex w-full items-center justify-between gap-1 text-[13px] font-extrabold ${
+                    lossNeedsAmber ? 'text-[#8a4b08]' : 'text-[#17342d]'
+                  }`}
+                >
+                  <span className="truncate">{selectedLossLabel || 'انتخاب علت افت'}</span>
+                  {renderChevronIcon(lossNeedsAmber ? 'text-[#d98a18]' : 'text-[#176b50]')}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="h-[48px] rounded-xl border border-[#cbd9d3] bg-white px-2 text-[13px] font-bold text-[#174237] shadow-sm transition hover:bg-[#f4f8f6]"
+              >
+                → بازگشت به توزین
+              </button>
+              <button
+                type="button"
+                disabled={!canSubmit}
+                onClick={() => void executeSortSubmit()}
+                className="h-[48px] rounded-xl bg-[#176b50] px-3 text-[13px] font-extrabold text-white shadow-sm transition hover:bg-[#125640] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {busy ? 'در حال ثبت...' : 'تأیید و ثبت نهایی خروج از سورتینگ'}
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="h-10 flex-1 rounded-xl border border-[#cbd9d3] bg-white text-[13px] font-bold text-[#174237] shadow-sm transition hover:bg-[#f4f8f6]"
+              >
+                → بازگشت به توزین
+              </button>
+              <button
+                type="button"
+                disabled={!canSubmit}
+                onClick={() => void executeSortSubmit()}
+                className="h-10 flex-[1.6] rounded-xl bg-[#176b50] text-[13px] font-extrabold text-white shadow-sm transition hover:bg-[#125640] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {busy ? 'در حال ثبت...' : 'تأیید و ثبت نهایی خروج از سورتینگ'}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      <Card className="p-4">
-        <h3 className="text-[18px] font-extrabold text-[#18302a]">ثبت خروج از سورتینگ و تعیین مقصد</h3>
-        <div
-          className={`terminal-sorting-balance my-2.5 grid grid-cols-3 gap-2 rounded-xl border px-4 py-2 text-[14px] ${
-            overWeightKg > 0
-              ? 'border-[#e08b8b] bg-[#fbeaea] text-[#a52f2f]'
-              : 'border-[#d8e4df] bg-[#f8fbf9] text-[#18302a]'
-          }`}
-        >
-          <span>ورودی: <b className="font-mono tabular-nums" dir="ltr">{inputWeightKg.toFixed(3)} kg</b></span>
-          <span>
-            خروجی ثبت‌شده:{' '}
-            <b className={`font-mono tabular-nums ${overWeightKg > 0 ? 'text-[#a62b2b]' : 'text-[#176b50]'}`} dir="ltr">
-              {outputTotalKg.toFixed(3)} kg
-            </b>
-          </span>
-          <span>
-            {overWeightKg > 0 ? (
-              <b className="text-[#a62b2b]">افزایش وزن غیرمجاز (<span className="font-mono tabular-nums" dir="ltr">+{overWeightKg.toFixed(3)} kg</span>)</b>
-            ) : (
-              <>افت: <b className="font-mono tabular-nums text-[#8a4b08]" dir="ltr">{lossKg.toFixed(3)} kg</b></>
-            )}
-          </span>
-        </div>
+      {pickerConfig && (
+        <TouchOptionPickerModal
+          open={Boolean(activePicker)}
+          onClose={() => setActivePicker(null)}
+          title={pickerConfig.title}
+          options={pickerConfig.options}
+          selectedValue={pickerConfig.selectedValue}
+          onSelect={pickerConfig.onSelect}
+        />
+      )}
 
-        {loading && !batchGroups.length ? (
-          <div aria-busy="true" className="rounded-xl border border-[#d8e4df] bg-[#f8fbf9] px-4 py-6 text-center text-[14px] font-bold text-[#4d5f58]">
-            در حال دریافت موجودی سورتینگ...
-          </div>
-        ) : !batchGroups.length ? (
-          <EmptyState>ورود به سورتینگ ثبت نشده است؛ اول از «ورود به سورتینگ» سبدها را وارد کنید.</EmptyState>
-        ) : (
-          <form onSubmit={submitSort} className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveExitModalBatchKey('');
-                  setExitBatchModalOpen(true);
-                }}
-                className="flex min-h-[44px] flex-1 items-center justify-between gap-2 rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3.5 py-2 text-right hover:bg-[#edf7f3]"
-              >
-                <span className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[12px] font-bold text-[#567168]">بچ ورودی:</span>
-                  <b className="font-mono text-[14px] text-[#17342d]">{selectedGroup?.code || 'انتخاب بچ'}</b>
-                  {selectedGroup && <span className="text-[13px] text-[#425b52]">· {selectedGroup.product}</span>}
-                </span>
-                {selectedGroup && (
-                  <span className="font-mono text-[13px] font-bold text-[#176b50]">
-                    {faNumber(selectedGroup.baskets.length)} سبد · {faKg(selectedGroup.totalWeightKg)} kg
-                  </span>
-                )}
-              </button>
-              <ActionButton
-                secondary
-                disabled={!selectedGroup}
-                onClick={() => setExitBasketsModalOpen(true)}
-              >
-                لیست سبدهای بچ ({faNumber(selectedGroup?.baskets.length || 0)})
-              </ActionButton>
-            </div>
-
-            <div className="space-y-2.5 rounded-xl border border-[#dce6e1] bg-[#f8fbf9] p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[14px] font-extrabold text-[#174237]">اسکن QR سبد خالی خروجی</span>
-                  {draftContainer ? (
-                    <span className="rounded-full border border-[#72d9ad] bg-[#ebfff6] px-2.5 py-1 text-[12px] font-bold text-[#14573f]">
-                      ✓ سبد <b className="font-mono">{draftContainer.code}</b> · ظرفیت {faKg(draftContainer.capacityKg)} kg · ظرف خالی {faKg(draftTareKg)} kg
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-[#fff0d9] px-2.5 py-1 text-[12px] font-bold text-[#bc6c16]">
-                      در انتظار اسکن سخت‌افزاری
-                    </span>
-                  )}
-                </div>
-                {draftContainer && (
-                  <button
-                    type="button"
-                    onClick={() => setDraftContainerId('')}
-                    className="text-[12px] font-bold text-[#b84242]"
-                  >
-                    تغییر سبد
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <label className="text-[12px] font-bold text-[#425b52]">
-                  گرید خروجی
-                  <select
-                    aria-label="گرید خروجی"
-                    value={draftGrade}
-                    onChange={(e) => setDraftGrade(e.target.value)}
-                    className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
-                  >
-                    {productGrades.map((g: any) => (
-                      <option key={g.code} value={g.code}>{g.name || g.code}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="text-[12px] font-bold text-[#425b52]">
-                  سایز خروجی
-                  <select
-                    aria-label="سایز خروجی"
-                    value={draftSize}
-                    onChange={(e) => setDraftSize(e.target.value)}
-                    className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
-                  >
-                    {productSizes.map((s: any) => (
-                      <option key={s.code} value={s.code}>{s.name || s.code}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="text-[12px] font-bold text-[#425b52]">
-                  مقصد نهایی
-                  <select
-                    aria-label="مقصد نهایی"
-                    value={draftDestination}
-                    onChange={(e) => setDraftDestination(e.target.value)}
-                    className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-2 text-[14px]"
-                  >
-                    {SORTING_DESTINATIONS.map(([value, label]) => (
-                      <option key={value} value={value}>{label}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <div
-                className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-[13px] ${
-                  draftCapacityExceeded || draftOverBatchWeight
-                    ? 'border-[#e08b8b] bg-[#fbeaea] text-[#a52f2f]'
-                    : 'border-[#cde3da] bg-white text-[#17342d]'
-                }`}
-              >
-                <div className="flex flex-wrap items-center gap-3">
-                  <span>ناخالص باسکول: <b className="font-mono">{liveGrossKg.toFixed(3)} kg</b></span>
-                  <span>کسر ظرف: <b className="font-mono">{draftTareKg.toFixed(3)} kg</b></span>
-                  <span>خالص ثبتی: <b className="font-mono text-[15px] text-[#176b50]">{liveNetKg.toFixed(3)} kg</b></span>
-                </div>
-                {draftCapacityExceeded && <b>بیشتر از ظرفیت سبد!</b>}
-                {!draftCapacityExceeded && draftOverBatchWeight && <b>بیشتر از وزن ورودی بچ!</b>}
-              </div>
-
-              <ActionButton
-                secondary
-                fullWidth
-                disabled={
-                  addingOutput ||
-                  !draftContainer ||
-                  !(liveNetKg > 0) ||
-                  draftCapacityExceeded ||
-                  draftOverBatchWeight
-                }
-                onClick={() => void addRecordedOutput()}
-              >
-                {addingOutput ? 'در حال ثبت وزن...' : '＋ افزودن به لیست خروجی'}
-              </ActionButton>
-            </div>
-
-            <div className="space-y-2">
-              <div className="text-[14px] font-extrabold text-[#174237]">
-                لیست خروجی‌های ثبت‌شده ({faNumber(outputs.length)})
-              </div>
-              {outputs.length === 0 ? (
-                <EmptyState>هنوز سبد خروجی اضافه نشده است.</EmptyState>
-              ) : (
-                <div className="overflow-hidden rounded-xl border border-[#d8e4df] bg-white">
-                  {outputs.map((row) => (
-                    <div
-                      key={row.id}
-                      className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e6eeea] px-3 py-2.5 text-[13px] last:border-b-0"
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <b className="font-mono text-[#17342d]">{row.containerCode}</b>
-                        <span className="rounded-md bg-[#edf7f3] px-2 py-0.5 text-[12px] font-bold text-[#176b50]">
-                          {gradeLabel(row.grade)} / {sizeLabel(row.size)}
-                        </span>
-                        <span className="rounded-md bg-[#f1f5f3] px-2 py-0.5 text-[12px] font-bold text-[#425b52]">
-                          {destinationLabel(row.destination)}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <b className="font-mono text-[#176b50]">{row.weightKg.toFixed(3)} kg</b>
-                        <button
-                          type="button"
-                          aria-label={`حذف خروجی ${row.containerCode}`}
-                          onClick={() => setOutputs((prev) => prev.filter((r) => r.id !== row.id))}
-                          className="rounded-lg border border-[#efc4c4] bg-white px-2.5 py-1 text-[#b84242] hover:bg-[#fbeaea]"
-                        >
-                          <TrashIcon />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {outputs.length > 0 && lossKg > 0 && (
-              <label className="block text-[14px] font-bold text-[#425b52]">
-                علت افت سورتینگ ({lossKg.toFixed(3)} kg)
-                <select
-                  value={lossReason}
-                  onChange={(e) => setLossReason(e.target.value)}
-                  className="mt-1 h-11 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[14px]"
-                >
-                  <option value="">انتخاب علت افت</option>
-                  {SORT_LOSS_REASONS.map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-
-            <ActionButton type="submit" disabled={!canSubmit} fullWidth>
-              {busy ? 'در حال ثبت...' : 'ثبت خروجی سورتینگ'}
-            </ActionButton>
-          </form>
-        )}
-      </Card>
-
-      <ModalDialog
+      <StationBatchPickerModal
         open={exitBatchModalOpen}
-        title={activeExitModalBatch ? `سبدهای بچ ${activeExitModalBatch.code}` : 'انتخاب بچ ورودی سورتینگ'}
-        onClose={() => {
+        onClose={() => setExitBatchModalOpen(false)}
+        title="انتخاب بچ ورودی سورتینگ"
+        batchDetailTitlePrefix="سبدهای بچ"
+        batches={batchGroups}
+        mode="select-batch"
+        activeGroupKey={selectedGroupKey}
+        resolveBasketCode={(b) => resolveContainerCode(b, containers)}
+        resolveProductLabel={productLabel}
+        resolveGradeLabel={gradeLabel}
+        resolveSizeLabel={sizeLabel}
+        emptyText="بچی در سورتینگ موجود نیست."
+        onConfirmBatch={(groupKey) => {
+          selectBatchGroup(groupKey, false);
           setExitBatchModalOpen(false);
-          setActiveExitModalBatchKey('');
         }}
-      >
-        {!activeExitModalBatch ? (
-          <div className="max-h-[300px] space-y-2 overflow-y-auto" dir="rtl">
-            {batchGroups.length === 0 ? (
-              <EmptyState>بچی در سورتینگ موجود نیست.</EmptyState>
-            ) : (
-              batchGroups.map((g) => {
-                const isActive = g.groupKey === selectedGroupKey;
-                return (
-                  <button
-                    key={g.groupKey}
-                    type="button"
-                    onClick={() => setActiveExitModalBatchKey(g.groupKey)}
-                    className={`flex w-full items-center justify-between rounded-xl border p-3 text-right hover:bg-[#edf7f3] ${
-                      isActive ? 'border-[#176b50] bg-[#ebfff6]' : 'border-[#d5e2dc] bg-[#fbfdfc]'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <b className="font-mono text-[14px] text-[#17342d]">{g.code}</b>
-                        {isActive && (
-                          <span className="rounded-full bg-[#176b50] px-2 py-0.5 text-[11px] font-bold text-white">فعال</span>
-                        )}
-                      </div>
-                      <div className="mt-0.5 text-[12px] text-[#567168]">
-                        محصول {g.product} · گرید {g.grades.join('، ')} · {faNumber(g.baskets.length)} سبد
-                      </div>
-                    </div>
-                    <b className="font-mono text-[14px] text-[#176b50]">{g.totalWeightKg.toFixed(3)} kg</b>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3" dir="rtl">
-            <button
-              type="button"
-              onClick={() => setActiveExitModalBatchKey('')}
-              className="rounded-lg border border-[#cbd9d3] bg-white px-3 py-1.5 text-[13px] font-bold text-[#174237]"
-            >
-              → بازگشت به لیست بچ‌ها
-            </button>
-            <div className="max-h-[220px] space-y-1.5 overflow-y-auto">
-              {activeExitModalBatch.baskets.map((b: any) => (
-                <div
-                  key={b.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[#d8e4df] bg-white p-2.5 text-[13px]"
-                >
-                  <div className="flex items-center gap-2">
-                    <b className="font-mono text-[#17342d]" dir="ltr">{resolveContainerCode(b, containers)}</b>
-                    <span className="text-[12px] text-[#4e6059]">
-                      گرید {gradeLabel(b.grade)} · سایز {sizeLabel(b.size)}
-                    </span>
-                  </div>
-                  <b className="font-mono text-[#176b50] tabular-nums" dir="ltr">{faKg(b.weightKg)} kg</b>
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center justify-between rounded-xl bg-[#eaf6f0] px-3 py-2 text-[13px]">
-              <span>{faNumber(activeExitModalBatch.baskets.length)} سبد در بچ</span>
-              <b className="font-mono text-[#176b50] tabular-nums" dir="ltr">{activeExitModalBatch.totalWeightKg.toFixed(3)} kg</b>
-            </div>
-            <ActionButton
-              fullWidth
-              onClick={() => {
-                if (activeExitModalBatch.groupKey !== selectedGroupKey) {
-                  setSelectedGroupKey(activeExitModalBatch.groupKey);
-                  setOutputs([]);
-                  setDraftContainerId('');
-                  setLossReason('');
-                  setNotice(null);
-                }
-                setExitBatchModalOpen(false);
-                setActiveExitModalBatchKey('');
-              }}
-            >
-              انتخاب این بچ
-            </ActionButton>
-          </div>
-        )}
-      </ModalDialog>
+      />
 
-      <ModalDialog
+      <StationBasketListModal
         open={exitBasketsModalOpen}
-        title={`سبدهای بچ ${selectedGroup?.code || ''}`}
-        onClose={() => setExitBasketsModalOpen(false)}
-      >
-        <div className="space-y-3" dir="rtl">
-          <div className="max-h-[260px] space-y-1.5 overflow-y-auto">
-            {(selectedGroup?.baskets || []).map((b: any) => (
-              <div
-                key={b.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-[#d8e4df] bg-white p-2.5 text-[13px]"
-              >
-                <div className="flex items-center gap-2">
+        onClose={() => {
+          setExitBasketsModalOpen(false);
+          setInspectBasketsGroupKey('');
+        }}
+        title={`سبدهای بچ ${inspectedGroup?.code || ''}`}
+        subtitle={`${faNumber(inspectedGroup?.baskets.length || 0)} سبد · ${Number(inspectedGroup?.totalWeightKg || 0).toFixed(3)} kg`}
+        items={inspectedGroup?.baskets || []}
+        headerCols={['#', 'کد سبد', 'گرید / سایز', 'وزن خالص']}
+        gridTemplate="48px 1.1fr 1.4fr .95fr"
+        emptyText="سبدی در این بچ موجود نیست."
+        footerContent={
+          <div className="flex items-center justify-between rounded-xl bg-[#eaf6f0] px-3 py-1.5 text-[13px]">
+            <span>جمع کل ({faNumber(inspectedGroup?.baskets.length || 0)} سبد)</span>
+            <b className="font-mono text-[#176b50] tabular-nums" dir="ltr">
+              {Number(inspectedGroup?.totalWeightKg || 0).toFixed(3)} kg
+            </b>
+          </div>
+        }
+        renderRow={(b: any, absIdx) => (
+          <React.Fragment key={b.id}>
+            <div className="flex items-center justify-between gap-2 border-t border-[#edf2ef] p-3 text-[13px] sm:hidden">
+              <div className="flex items-center gap-2">
+                <span className="rounded-md bg-[#edf2ef] px-2 py-0.5 text-[12px] font-bold tabular-nums">
+                  {faNumber(absIdx + 1)}
+                </span>
+                <div>
                   <b className="font-mono text-[#17342d]" dir="ltr">{resolveContainerCode(b, containers)}</b>
-                  <span className="text-[12px] text-[#4e6059]">
+                  <div className="text-[12px] text-[#4e6059]">
                     گرید {gradeLabel(b.grade)} · سایز {sizeLabel(b.size)}
-                  </span>
+                  </div>
                 </div>
-                <b className="font-mono text-[#176b50] tabular-nums" dir="ltr">{faKg(b.weightKg)} kg</b>
               </div>
-            ))}
-          </div>
-          <div className="flex items-center justify-between rounded-xl bg-[#eaf6f0] px-3 py-2 text-[13px]">
-            <span>جمع کل ({faNumber(selectedGroup?.baskets.length || 0)} سبد)</span>
-            <b className="font-mono text-[#176b50] tabular-nums" dir="ltr">{Number(selectedGroup?.totalWeightKg || 0).toFixed(3)} kg</b>
-          </div>
-        </div>
-      </ModalDialog>
+              <b className="font-mono text-[#176b50] tabular-nums" dir="ltr">{faKg(b.weightKg)} kg</b>
+            </div>
+            <div
+              className="hidden items-center gap-2 border-t border-[#edf2ef] px-4 py-1.5 text-[14px] sm:grid"
+              style={{ gridTemplateColumns: '48px 1.1fr 1.4fr .95fr' }}
+            >
+              <span className="text-center tabular-nums font-bold text-[#4d5f58]">{faNumber(absIdx + 1)}</span>
+              <b className="justify-self-center text-center font-mono text-[14px] text-[#17342d]" dir="ltr">{resolveContainerCode(b, containers)}</b>
+              <span className="text-center text-[13px] text-[#4e6059]">
+                گرید {gradeLabel(b.grade)} · سایز {sizeLabel(b.size)}
+              </span>
+              <b className="justify-self-center text-center font-mono text-[14px] text-[#176b50] tabular-nums" dir="ltr">{faKg(b.weightKg)} kg</b>
+            </div>
+          </React.Fragment>
+        )}
+      />
     </div>
   );
 }

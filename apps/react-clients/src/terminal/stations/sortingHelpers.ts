@@ -3,6 +3,7 @@ export interface SortingBatchGroup {
   code: string;
   product: string;
   grades: string[];
+  sizes?: string[];
   baskets: any[];
   totalWeightKg: number;
 }
@@ -184,12 +185,17 @@ export function groupBasketsByBatch(baskets: any[]): SortingBatchGroup[] {
       existing.baskets.push(b);
       existing.totalWeightKg = Number((existing.totalWeightKg + (Number(b.weightKg) || 0)).toFixed(3));
       if (b.grade && !existing.grades.includes(b.grade)) existing.grades.push(b.grade);
+      if (b.size) {
+        if (!existing.sizes) existing.sizes = [];
+        if (!existing.sizes.includes(b.size)) existing.sizes.push(b.size);
+      }
     } else {
       map.set(groupKey, {
         groupKey,
         code: b.rootBatchCode || b.code || String(batchAnchor).slice(0, 8),
         product,
         grades: b.grade ? [b.grade] : [],
+        sizes: b.size ? [b.size] : [],
         baskets: [b],
         totalWeightKg: Number((Number(b.weightKg) || 0).toFixed(3)),
       });
@@ -267,4 +273,75 @@ export function allocateParentContributions(
     }
     return parts;
   });
+}
+
+export function paginateItems<T>(
+  items: T[],
+  page: number,
+  pageSize = 4,
+): { pageItems: T[]; safePage: number; totalPages: number; startIndex: number } {
+  const safeSize = Math.max(1, Math.floor(pageSize));
+  const totalPages = Math.max(1, Math.ceil(items.length / safeSize));
+  const safePage = Math.min(Math.max(0, Math.floor(page)), totalPages - 1);
+  const startIndex = safePage * safeSize;
+  const pageItems = items.slice(startIndex, startIndex + safeSize);
+  return { pageItems, safePage, totalPages, startIndex };
+}
+
+export function summarizeBasketsByGrade<T>(
+  items: T[],
+  getGrade: (item: T) => string,
+  getWeightKg: (item: T) => number,
+): Array<{ grade: string; count: number; totalWeightKg: number }> {
+  const map = new Map<string, { grade: string; count: number; totalWeightKg: number }>();
+  for (const item of items) {
+    const grade = String(getGrade(item) ?? '').trim() || '—';
+    const weight = Number(getWeightKg(item)) || 0;
+    const existing = map.get(grade);
+    if (existing) {
+      existing.count += 1;
+      existing.totalWeightKg = Number((existing.totalWeightKg + weight).toFixed(3));
+    } else {
+      map.set(grade, {
+        grade,
+        count: 1,
+        totalWeightKg: Number(weight.toFixed(3)),
+      });
+    }
+  }
+  return [...map.values()];
+}
+
+export function summarizeBasketsByGradeAndSize<T>(
+  items: T[],
+  getGrade: (item: T) => string,
+  getSize: (item: T) => string,
+  getWeightKg: (item: T) => number,
+): Array<{ grade: string; size: string; count: number; totalWeightKg: number }> {
+  const map = new Map<string, { grade: string; size: string; count: number; totalWeightKg: number }>();
+  for (const item of items) {
+    const grade = String(getGrade(item) ?? '').trim() || '—';
+    const size = String(getSize(item) ?? '').trim();
+    const key = `${grade}::${size}`;
+    const weight = Number(getWeightKg(item)) || 0;
+    const existing = map.get(key);
+    if (existing) {
+      existing.count += 1;
+      existing.totalWeightKg = Number((existing.totalWeightKg + weight).toFixed(3));
+    } else {
+      map.set(key, {
+        grade,
+        size,
+        count: 1,
+        totalWeightKg: Number(weight.toFixed(3)),
+      });
+    }
+  }
+  return [...map.values()];
+}
+
+export function resolveSortingEntryConfirmWeightState(
+  captured?: SortingEntryCapturedWeight | null,
+): 'CAPTURED' | 'PREVIOUS' {
+  return captured ? 'CAPTURED' : 'PREVIOUS';
 }

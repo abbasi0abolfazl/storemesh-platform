@@ -3,15 +3,35 @@ import React, { useEffect, useRef } from 'react';
 let lastCycledSelect: HTMLSelectElement | null = null;
 let lastCycleAt = 0;
 
-function openTouchSelectPicker(select: HTMLSelectElement, options: HTMLOptionElement[]) {
+function openTouchSelectPicker(
+  select: HTMLSelectElement,
+  options: HTMLOptionElement[],
+  triggeredByPointerDown = false,
+) {
   const existing = document.querySelector('[data-terminal-select-picker="1"]');
   if (existing) existing.remove();
   const prevActive = document.activeElement as HTMLElement | null;
   const appRoot = document.getElementById('root');
   const wasInert = appRoot ? appRoot.inert : false;
   if (appRoot) appRoot.inert = true;
-  const host = select.closest('.raspberry-terminal') || document.body;
+  let armed = !triggeredByPointerDown;
+  let armTimer: number | null = null;
+  const arm = () => {
+    armed = true;
+    if (armTimer !== null) {
+      window.clearTimeout(armTimer);
+      armTimer = null;
+    }
+    window.removeEventListener('pointerup', arm);
+    window.removeEventListener('pointercancel', arm);
+  };
+  if (triggeredByPointerDown) {
+    window.addEventListener('pointerup', arm, { once: true });
+    window.addEventListener('pointercancel', arm, { once: true });
+    armTimer = window.setTimeout(arm, 220);
+  }
   const backdrop = document.createElement('div');
+  backdrop.className = 'raspberry-terminal';
   backdrop.setAttribute('data-terminal-select-picker', '1');
   backdrop.setAttribute('role', 'dialog');
   backdrop.setAttribute('aria-modal', 'true');
@@ -19,18 +39,24 @@ function openTouchSelectPicker(select: HTMLSelectElement, options: HTMLOptionEle
   backdrop.dir = 'rtl';
   backdrop.style.cssText = 'position:fixed;inset:0;z-index:220;display:flex;align-items:center;justify-content:center;background:rgba(15,56,47,0.52);padding:12px;';
   const card = document.createElement('div');
-  card.style.cssText = 'width:100%;max-width:520px;max-height:82dvh;display:flex;flex-direction:column;border-radius:16px;background:#fff;border:1px solid #d5e2dc;box-shadow:0 20px 50px rgba(0,0,0,0.28);overflow:hidden;';
+  card.style.cssText = 'width:100%;max-width:520px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;border-radius:16px;background:#fff;border:1px solid #d5e2dc;box-shadow:0 20px 50px rgba(0,0,0,0.28);overflow:hidden;';
   const header = document.createElement('div');
-  header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #e6eeea;background:#f8fbf9;';
+  header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid #e6eeea;background:#f8fbf9;';
   const title = document.createElement('b');
   title.textContent = select.getAttribute('aria-label') || 'انتخاب گزینه';
   title.style.cssText = 'font-size:15px;color:#17342d;';
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.textContent = 'بستن';
-  closeBtn.style.cssText = 'min-height:36px;padding:4px 12px;border-radius:8px;border:1px solid #cbd9d3;background:#fff;color:#17342d;font-size:13px;font-weight:700;cursor:pointer;';
+  closeBtn.style.cssText = 'min-height:36px;padding:4px 12px;border-radius:8px;border:1px solid #cbd9d3;background:#fff;color:#17342d;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;';
   const cleanup = () => {
     window.removeEventListener('keydown', onKey);
+    window.removeEventListener('pointerup', arm);
+    window.removeEventListener('pointercancel', arm);
+    if (armTimer !== null) {
+      window.clearTimeout(armTimer);
+      armTimer = null;
+    }
     if (appRoot) appRoot.inert = wasInert;
     backdrop.remove();
     prevActive?.focus?.();
@@ -54,22 +80,27 @@ function openTouchSelectPicker(select: HTMLSelectElement, options: HTMLOptionEle
       }
     }
   };
-  closeBtn.onclick = cleanup;
+  closeBtn.onclick = () => {
+    if (!armed) return;
+    cleanup();
+  };
   backdrop.onclick = (ev) => {
+    if (!armed) return;
     if (ev.target === backdrop) cleanup();
   };
   window.addEventListener('keydown', onKey);
   header.append(title, closeBtn);
   const list = document.createElement('div');
-  list.style.cssText = 'overflow-y:auto;padding:10px;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));';
+  list.style.cssText = 'overflow-y:auto;padding:10px;display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));';
   const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
   options.forEach((opt) => {
     const btn = document.createElement('button');
     const selected = opt.value === select.value;
     btn.type = 'button';
     btn.textContent = selected ? `✓ ${opt.textContent || opt.value}` : (opt.textContent || opt.value);
-    btn.style.cssText = `min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid ${selected ? '#176b50' : '#d5e2dc'};background:${selected ? '#176b50' : '#fff'};color:${selected ? '#fff' : '#17342d'};font-size:13px;font-weight:700;text-align:right;overflow-wrap:anywhere;cursor:pointer;`;
+    btn.style.cssText = `min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid ${selected ? '#176b50' : '#d5e2dc'};background:${selected ? '#176b50' : '#fff'};color:${selected ? '#fff' : '#17342d'};font-size:13px;font-weight:700;text-align:right;overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation;`;
     btn.onclick = () => {
+      if (!armed) return;
       setter?.call(select, opt.value);
       select.dispatchEvent(new Event('input', { bubbles: true }));
       select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -79,7 +110,7 @@ function openTouchSelectPicker(select: HTMLSelectElement, options: HTMLOptionEle
   });
   card.append(header, list);
   backdrop.appendChild(card);
-  host.appendChild(backdrop);
+  document.body.appendChild(backdrop);
   closeBtn.focus();
 }
 
@@ -107,6 +138,7 @@ export function cycleTerminalSelect(event: Event | React.SyntheticEvent) {
       : null;
   const select = directSelect || pointSelect;
   if (!(select instanceof HTMLSelectElement) || select.disabled || select.multiple) return;
+  if (!select.closest('.raspberry-terminal')) return;
   const options = Array.from(select.options).filter((option) => !option.disabled && option.value !== '');
   if (!options.length) return;
   nativeEvent.preventDefault();
@@ -116,7 +148,7 @@ export function cycleTerminalSelect(event: Event | React.SyntheticEvent) {
   lastCycledSelect = select;
   lastCycleAt = now;
   if (options.length > 4) {
-    openTouchSelectPicker(select, options);
+    openTouchSelectPicker(select, options, nativeEvent.type === 'pointerdown');
     return;
   }
   const current = options.findIndex((option) => option.value === select.value);
@@ -150,6 +182,10 @@ export function RaspberryTerminalStyles() {
       .raspberry-terminal .terminal-shared-scale select:not([multiple]) { min-width:102px; white-space:nowrap; padding-left:24px !important; padding-right:8px !important; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239fc4b6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-position:left 6px center !important; }
       .raspberry-terminal .proto-paged-list button, .raspberry-terminal .proto-modal-close { min-height:0 !important; }
       .raspberry-terminal .proto-paged-list button { height:36px; padding-top:0; padding-bottom:0; }
+      .raspberry-terminal .proto-paged-list.proto-paged-list-dense button { height:22px; min-height:0 !important; padding-top:0; padding-bottom:0; }
+      .raspberry-terminal .proto-paged-list.proto-paged-list-v5 button { height:28px; min-height:0 !important; padding-top:0; padding-bottom:0; }
+      .raspberry-terminal .proto-paged-list.proto-paged-list-v5-batch button { height:32px; min-height:0 !important; padding-top:0; padding-bottom:0; }
+      .raspberry-terminal .terminal-sorting-exit-v5 button { min-height:0; }
 
       .raspberry-terminal-header { min-height: var(--term-header-h) !important; height: auto !important; padding-block: clamp(5px, 1dvh, 9px) !important; padding-inline: var(--term-pad-x) !important; gap: clamp(4px, 1vw, 14px) !important; }
       .raspberry-terminal-header > div:first-child { gap: clamp(6px, 1vw, 14px) !important; }

@@ -52,14 +52,12 @@ function TerminalWorkspace() {
   }, [station, recentOpen]);
 
   useEffect(() => {
-    const root = document.querySelector('.raspberry-terminal');
-    if (!root) return;
     const handlePointerDown = (event: Event) => cycleTerminalSelect(event);
-    root.addEventListener('pointerdown', handlePointerDown, true);
-    root.addEventListener('click', handlePointerDown, true);
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    document.addEventListener('click', handlePointerDown, true);
     return () => {
-      root.removeEventListener('pointerdown', handlePointerDown, true);
-      root.removeEventListener('click', handlePointerDown, true);
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+      document.removeEventListener('click', handlePointerDown, true);
     };
   }, []);
 
@@ -261,8 +259,8 @@ function TerminalWorkspace() {
                 onRegisterStepBack={registerStepBack}
               />
             )}
-            {station === 'sorting-entry' && <SortingEntryStation />}
-            {station === 'sorting-exit' && <SortingExitStation />}
+            {station === 'sorting-entry' && <SortingEntryStation onRegisterStepBack={registerStepBack} />}
+            {station === 'sorting-exit' && <SortingExitStation onRegisterStepBack={registerStepBack} />}
             {station === 'wash-entry' && <WashEntryStation />}
             {station === 'wash-exit' && <WashExitStation />}
             {station === 'slice' && <SliceStation />}
