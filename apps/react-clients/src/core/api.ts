@@ -22,6 +22,12 @@ export class ApiError extends Error {
   }
 }
 
+export function detectDeploymentPrefix(pathname?: string | null): string {
+  const path = String(pathname ?? (typeof location !== 'undefined' ? location.pathname : '') ?? '');
+  if (path === '/dev' || path.startsWith('/dev/')) return '/dev';
+  return '';
+}
+
 export function resolveApiBase(storage?: Pick<Storage, 'getItem'> | null): string {
   try {
     const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -30,9 +36,11 @@ export function resolveApiBase(storage?: Pick<Storage, 'getItem'> | null): strin
   } catch {
     // ignore storage access issues
   }
-  if (typeof document !== 'undefined' && document.querySelector('meta[name="storemesh-api-proxy"]')?.getAttribute('content') === 'same-origin') return '';
+  const prefix = detectDeploymentPrefix();
+  if (typeof document !== 'undefined' && document.querySelector('meta[name="storemesh-api-proxy"]')?.getAttribute('content') === 'same-origin') return prefix;
   if (typeof location !== 'undefined') {
-    if (location.port === '8443' && location.protocol === 'https:') return '';
+    if (location.protocol === 'https:' && (location.port === '' || location.port === '443' || location.port === '8443')) return prefix;
+    if (prefix) return prefix;
     if (location.hostname) return `${location.protocol}//${location.hostname}:3000`;
   }
   return 'http://localhost:3000';
@@ -46,8 +54,10 @@ export function resolveCloudBase(storage?: Pick<Storage, 'getItem'> | null): str
   } catch {
     // ignore
   }
+  const prefix = detectDeploymentPrefix();
   if (typeof location !== 'undefined') {
-    if (location.port === '8443' && location.protocol === 'https:') return '/cloud';
+    if (location.protocol === 'https:' && (location.port === '' || location.port === '443' || location.port === '8443')) return `${prefix}/cloud`;
+    if (prefix) return `${prefix}/cloud`;
     if (location.hostname) return `${location.protocol}//${location.hostname}:4000`;
   }
   return 'http://localhost:4000';

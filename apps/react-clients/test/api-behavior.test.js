@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { apiRequest, resolveApiBase } from '../src/core/api.ts';
+import { apiRequest, detectDeploymentPrefix, resolveApiBase, resolveCloudBase } from '../src/core/api.ts';
 
 test('mutation carries caller idempotency key and unwraps data', async (t) => {
   const calls = [];
@@ -35,4 +35,35 @@ test('direct frontend services use their declared same-origin API proxy on any p
   t.after(() => previous ? Object.defineProperty(globalThis, 'document', previous) : delete globalThis.document);
   assert.equal(resolveApiBase({ getItem: () => null }), '');
   assert.equal(resolveApiBase({ getItem: () => 'https://configured.example/' }), 'https://configured.example');
+});
+
+test('detects /dev deployment subpath and uses same-origin HTTPS proxy without hardcoded ports', (t) => {
+  assert.equal(detectDeploymentPrefix('/dev'), '/dev');
+  assert.equal(detectDeploymentPrefix('/dev/terminal/'), '/dev');
+  assert.equal(detectDeploymentPrefix('/development/terminal/'), '');
+  assert.equal(detectDeploymentPrefix('/terminal/'), '');
+
+  const prevLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  t.after(() => prevLocation ? Object.defineProperty(globalThis, 'location', prevLocation) : delete globalThis.location);
+
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true,
+    value: { protocol: 'https:', hostname: 'storemesh.ultruffle.com', port: '', pathname: '/dev/terminal/' },
+  });
+  assert.equal(resolveApiBase({ getItem: () => null }), '/dev');
+  assert.equal(resolveCloudBase({ getItem: () => null }), '/dev/cloud');
+
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true,
+    value: { protocol: 'https:', hostname: 'storemesh.ultruffle.com', port: '', pathname: '/web/' },
+  });
+  assert.equal(resolveApiBase({ getItem: () => null }), '');
+  assert.equal(resolveCloudBase({ getItem: () => null }), '/cloud');
+
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true,
+    value: { protocol: 'http:', hostname: '192.168.1.20', port: '8081', pathname: '/terminal.html' },
+  });
+  assert.equal(resolveApiBase({ getItem: () => null }), 'http://192.168.1.20:3000');
+  assert.equal(resolveCloudBase({ getItem: () => null }), 'http://192.168.1.20:4000');
 });
