@@ -676,7 +676,7 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
                           <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${theme.pill}`}>{theme.hint}</span>
                         </div>
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${theme.pill}`}>
-                          {linked.length.toLocaleString('fa-IR')} مورد
+                          {linked.length.toLocaleString('en-US')} مورد
                         </span>
                       </div>
                       <div className="space-y-1.5">
@@ -1004,7 +1004,7 @@ export function WebUsersScreen() {
             />
           </label>
           <label className="block font-bold text-[#425b52]">
-            رمز عبور (حداقل ۸ حرف)
+            رمز عبور (حداقل 8 حرف)
             <input
               type="password"
               value={newPassword}
@@ -1252,7 +1252,7 @@ export function WebUsersScreen() {
                   aria-label="رمز عبور جدید کاربر"
                   value={resetPwd}
                   onChange={(e) => setResetPwd(e.target.value)}
-                  placeholder="رمز عبور جدید (حداقل ۸ کاراکتر)"
+                  placeholder="رمز عبور جدید (حداقل 8 کاراکتر)"
                   dir="ltr"
                   className="h-11 flex-1 rounded-lg border border-[#cbd9d3] px-3 text-[14px]"
                 />

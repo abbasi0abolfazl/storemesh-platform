@@ -773,9 +773,9 @@ export function InlinePagedBasketList<T>({
 
   const headerBarCls =
     density === 'dense'
-      ? 'hidden h-[22px] items-center border-b border-[#d8e4df] bg-[#eef4f1] px-2.5 text-[12px] font-extrabold leading-none text-[#435b52] sm:grid'
+      ? 'hidden h-[22px] items-center gap-x-2 border-b border-[#d8e4df] bg-[#eef4f1] px-2.5 text-[12px] font-extrabold leading-none text-[#435b52] sm:grid'
       : density === 'v5' || density === 'v5-batch'
-        ? 'hidden items-center border-b border-[#d8e4df] bg-[#eef4f1] px-2.5 py-1.5 text-[12px] font-extrabold text-[#435b52] sm:grid'
+        ? 'hidden items-center gap-x-2 border-b border-[#d8e4df] bg-[#eef4f1] px-2.5 py-1.5 text-[12px] font-extrabold text-[#435b52] sm:grid'
         : 'hidden items-center gap-2 border-b border-[#d8e4df] bg-[#eef4f1] px-3 py-1.5 text-[13px] font-extrabold text-[#435b52] sm:grid';
 
   return (

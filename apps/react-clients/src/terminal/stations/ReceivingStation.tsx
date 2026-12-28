@@ -1180,7 +1180,7 @@ export function ReceivingStation({
         <Card className={terminalMode ? 'terminal-receiving-dispatch p-4' : 'p-5'}>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h3 className="text-[18px] font-extrabold text-[#18302a]">۴. محل فیزیکی و تحویل محموله</h3>
+              <h3 className="text-[18px] font-extrabold text-[#18302a]">4. محل فیزیکی و تحویل محموله</h3>
               <p className="mt-0.5 text-[13px] text-[#4e6059]">
                 {(completedDelivery || activeDelivery)?.code} · {(completedDelivery || activeDelivery)?.supplierName || (completedDelivery || activeDelivery)?.supplierCode}
               </p>
@@ -1326,7 +1326,7 @@ export function ReceivingStation({
               <div className={terminalMode ? 'mt-1.5' : 'mt-4'}>
                 <div className="flex items-center justify-between gap-2">
                   <b className="text-[13px] font-extrabold text-[#17342d]">
-                    ارسال‌های ثبت‌شده ({senderDeclarations.length.toLocaleString('fa-IR')})
+                    ارسال‌های ثبت‌شده ({senderDeclarations.length.toLocaleString('en-US')})
                   </b>
                   <span className="text-[12px] font-bold text-[#176b50]">یک محموله را انتخاب کنید</span>
                 </div>
@@ -1343,7 +1343,7 @@ export function ReceivingStation({
                         return `گرید ${gName}${sName ? ` · اندازه ${sName}` : ''} · ${faKg(g.weightKg)} kg`;
                       });
                     const timeLabel = d.createdAt
-                      ? new Date(d.createdAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
+                      ? new Date(d.createdAt).toLocaleTimeString('fa-IR-u-nu-latn', { hour: '2-digit', minute: '2-digit' })
                       : '';
                     return (
                       <button

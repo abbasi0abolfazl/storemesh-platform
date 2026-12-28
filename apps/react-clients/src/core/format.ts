@@ -25,7 +25,7 @@ export function roleLabel(code: string | undefined | null): string {
 export function faNumber(value: unknown, maxDigits = 3): string {
   const numeric = Number(value) || 0;
   const safe = Object.is(numeric, -0) ? 0 : numeric;
-  return new Intl.NumberFormat('fa-IR', {
+  return new Intl.NumberFormat('en-US', {
     minimumFractionDigits: 0,
     maximumFractionDigits: maxDigits,
   }).format(safe);
@@ -39,7 +39,7 @@ export function dtTehran(value: string | number | Date | undefined | null): stri
   if (!value) return '—';
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return '—';
-  return new Intl.DateTimeFormat('fa-IR', {
+  return new Intl.DateTimeFormat('fa-IR-u-nu-latn', {
     dateStyle: 'short',
     timeStyle: 'short',
     timeZone: 'Asia/Tehran',
