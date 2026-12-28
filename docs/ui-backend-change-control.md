@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "2a260ae2e6a2cc38f77ae8788863e8500439ccc429f5c7f71c7a71d359209f56",
+  "operational_sha256": "a7efe958928b4447e553e170d1fea17bf4ceecfbf937ed4fcecc7a0cab955cb1",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-approved uiux LTR alignment, clean grade/size labels & CI branch rules (2026-12-28)",
-  "approval_evidence": "Owner requested fixing misaligned dir='ltr' values in RTL cards/tables (Sender receipt, RecentDeliveriesPanel, ReceivingStation PagedModal, ProductionSubflows, GovernanceAndSystemScreens), removing displayed auto-generated grade/size code suffixes via shared cleanMasterLabel() across all clients, adding uiux to GitHub Actions triggers, and refreshing LF operational_sha256 for ubuntu-latest CI. Verified: React typecheck (0 errors), build:all (all 4 targets), npm test (51/51, 0 skipped). Backend PG 17 suite was not re-run in this turn.",
+  "reviewed_by": "Owner-approved uiux SortingEntry step-number removal (2026-12-28)",
+  "approval_evidence": "Owner requested removing step numbering prefixes ('1. ', '2. ', and arrow) in SortingEntryStation (ProductionStations.tsx) and committing/pushing with refreshed LF operational_sha256 for ubuntu-latest CI. Verified: React typecheck (0 errors), build:all (all 4 targets), npm test (51/51, 0 skipped). Backend PG 17 suite was not re-run in this turn.",
   "surfaces": {
     "web": {
       "status": "PASS",
@@ -62,6 +62,12 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
 }
 ```
 <!-- UI-PARITY-RECORD-END -->
+
+
+## 2026-12-28 — Remove step numbering in `SortingEntryStation` (`uiux` branch)
+
+- Summary: Removed `1.` and `2.` step prefixes (and trailing arrow on the submit CTA) inside `SortingEntryStation` in `ProductionStations.tsx` (`سبد ورودی را اسکن کنید` and `ثبت ورود سبدها به سورتینگ (N)`), keeping table row numbers and `SortingExitStation` labels untouched.
+- Verification: `apps/react-clients` (`typecheck` 0 errors, `build:all` all 4 targets, `npm test` **51/51**, 0 skipped). Backend PG 17 suite was not re-run in this turn.
 
 
 ## 2026-12-28 — RTL/LTR value alignment, clean grade/size labels, and `uiux` CI triggers (`uiux` branch)

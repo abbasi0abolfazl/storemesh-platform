@@ -640,7 +640,7 @@ export function SortingEntryStation({
             </label>
           </div>
           <span className="justify-self-center rounded-xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] px-4 py-1 text-center text-[13px] font-extrabold text-[#18302a]">
-            1. سبد ورودی را اسکن کنید
+            سبد ورودی را اسکن کنید
           </span>
           <div className="flex items-center justify-end gap-1.5">
             {lastScannedCode && (
@@ -781,7 +781,7 @@ export function SortingEntryStation({
           className="h-10 py-1 text-[13px]"
           onClick={() => setConfirmModalOpen(true)}
         >
-          {busy ? 'در حال ثبت...' : `2. ثبت ورود سبدها به سورتینگ (${faNumber(stagedItems.length)}) ←`}
+          {busy ? 'در حال ثبت...' : `ثبت ورود سبدها به سورتینگ (${faNumber(stagedItems.length)})`}
         </ActionButton>
       </Card>
 
