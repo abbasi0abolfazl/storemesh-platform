@@ -1,6 +1,6 @@
 # UI / Backend Change Control
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 ## Current UI parity gate
 
@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "a7efe958928b4447e553e170d1fea17bf4ceecfbf937ed4fcecc7a0cab955cb1",
+  "operational_sha256": "78479eea4c7896e67be383af513f72b5a569bbbaa54f092a62fa64ee55b8c6e8",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-approved uiux SortingEntry step-number removal (2026-12-28)",
-  "approval_evidence": "Owner requested removing step numbering prefixes ('1. ', '2. ', and arrow) in SortingEntryStation (ProductionStations.tsx) and committing/pushing with refreshed LF operational_sha256 for ubuntu-latest CI. Verified: React typecheck (0 errors), build:all (all 4 targets), npm test (51/51, 0 skipped). Backend PG 17 suite was not re-run in this turn.",
+  "reviewed_by": "Owner-approved uiux sorting/receiving/soil/web-login updates (2026-12-29)",
+  "approval_evidence": "Owner requested committing and pushing all reviewed uiux changes (SortingEntry suggested batch & centered scan prompt, SortingExit Page 2 unified crisp card, Receiving unlocked 3 dimensions + strict Master Data filtering + declared-row/default-product sync + terminalOnly soil product hidden from sender and reported to manager, and WebLogin redesign matching Sender Portal) with refreshed LF operational_sha256 for ubuntu-latest CI, and verifying GitHub Actions pass. Verified locally: packages/contracts (81/81, parity 183/8), React typecheck (0 errors), build:all (all 4 targets), npm test (54/54, 0 skipped), site-server non-PG tests (488 pass, 0 fail, 104 PG17 tests skipped locally — verified by backend-ci PG17 on GitHub Actions).",
   "surfaces": {
     "web": {
       "status": "PASS",
@@ -62,6 +62,15 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
 }
 ```
 <!-- UI-PARITY-RECORD-END -->
+
+
+## 2026-12-29 — Sorting Page 2 card, Receiving Master Data & `خاک` (`terminalOnly`), and Web Login (`uiux` branch)
+
+- Summary:
+  - Sorting Entry/Exit (`ProductionStations.tsx`, `sortingHelpers.ts`, `StationModals.tsx`): added oldest pending `بچ پیشنهادی` selector and centered scan prompt in `SortingEntryStation`; removed step numbering prefixes from `SortingExitStation` and unified the 4-item selector/scan bar with `InlinePagedBasketList` (`embedded`) inside a single crisper, higher-contrast card with no protruding shadows (`ScaleConsole` untouched); tightened `filterProductDimensions` to strictly prefer product-linked master-data items when present.
+  - Receiving & `خاک` (`terminalOnly`) (`ReceivingStation.tsx`, `GovernanceAndSystemScreens.tsx`, `OperationsScreens.tsx`, `format.ts`, `storemesh.yaml`, `domain.js`, `postgres-repository.js`, `096_product_terminal_only_and_soil_weight.sql`): unlocked product/grade/size selectors in Receiving, restricted options strictly to dimensions linked to the selected product in Master Data (showing `خودکار (ثبت خاک)` when none are configured for soil), synced declared-row chips with `defaultProductCode`, excluded `terminalOnly` products (`خاک`) from `/api/sender-options` and sender declarations (`SENDER_PRODUCT_TERMINAL_ONLY`), blocked them from sorting (`SORT_TERMINAL_ONLY_PRODUCT_FORBIDDEN`), and recorded `soilTotalKg` plus an informational manager exception (`SOIL_WEIGHT_REPORTED`) on delivery completion.
+  - Web Login (`WebApp.tsx`): matched the Sender Portal two-column login card reusing `src/sender/warehouse-vector.svg`, `TsMark`, icon inputs, and show/hide password toggle.
+- Verification: `packages/contracts` (**81/81** + **183/8** route parity), `apps/react-clients` (`typecheck` 0 errors, `build:all` all 4 targets, `npm test` **54/54**, 0 skipped), `apps/site-server` (`node --test` **488 pass, 0 fail, 104 PG17 tests skipped locally**; PG17 suite runs in GitHub Actions `backend-ci`).
 
 
 ## 2026-12-28 — Remove step numbering in `SortingEntryStation` (`uiux` branch)

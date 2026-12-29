@@ -118,7 +118,14 @@ export function WebReceivingScreen() {
                 <b className="font-mono text-[#365c4f]">{d.batchCode || d.rootBatchCode || '—'}</b>
                 <span>{d.supplierName || d.supplierCode || '—'}</span>
                 <b className="font-mono">{faKg((d.baskets || []).length)}</b>
-                <b className="font-mono">{faKg(d.receivedTotalKg ?? 0)} kg</b>
+                <div>
+                  <b className="font-mono">{faKg(d.receivedTotalKg ?? 0)} kg</b>
+                  {Number(d.soilTotalKg || 0) > 0 && (
+                    <small className="block text-[11px] font-bold text-[#8a4b08]">
+                      خاک: {faKg(d.soilTotalKg)} kg
+                    </small>
+                  )}
+                </div>
                 <div>
                   <StatusBadge
                     text={statusLabel(d.status)}
@@ -154,6 +161,9 @@ export function WebReceivingScreen() {
         {scorecard && (
           <div className="space-y-2 text-[15px]">
             <div>دریافت‌شده: <b className="font-mono">{faKg(scorecard.receivedTotalKg)} kg</b></div>
+            {Number(scorecard.soilTotalKg || 0) > 0 && (
+              <div>وزن خاک (گزارش‌شده برای مدیر): <b className="font-mono text-[#8a4b08]">{faKg(scorecard.soilTotalKg)} kg</b></div>
+            )}
             {scorecard.expectedTotalKg != null && (
               <div>مورد انتظار: <b className="font-mono">{faKg(scorecard.expectedTotalKg)} kg</b> ({scorecard.receivingFulfillmentPercent ?? '—'}%)</div>
             )}

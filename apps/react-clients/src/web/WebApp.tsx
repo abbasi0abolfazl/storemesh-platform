@@ -3,7 +3,8 @@ import { useAuth } from '../core/auth';
 import { isLocalTestHost } from '../core/env';
 import { translateOperationalError } from '../core/format';
 import { TsMark } from '../shared/BrandMark';
-import { ActionButton, Card, MenuIcon, ModalDialog, NoticeBanner } from '../shared/UIPrimitives';
+import { ActionButton, MenuIcon, ModalDialog, NoticeBanner } from '../shared/UIPrimitives';
+import warehouseImg from '../sender/warehouse-vector.svg';
 import { DashboardScreen } from './screens/DashboardScreen';
 import {
   WebAuditScreen,
@@ -38,6 +39,7 @@ function WebLogin() {
   const showLocalHint = isLocalTestHost();
   const [username, setUsername] = useState(showLocalHint ? 'admin' : '');
   const [password, setPassword] = useState(showLocalHint ? 'storemesh-demo' : '');
+  const [showPass, setShowPass] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -55,50 +57,123 @@ function WebLogin() {
   };
 
   return (
-    <main className="flex min-h-[100dvh] items-center justify-center overflow-x-hidden bg-[#102b23] p-4" dir="rtl">
-      <Card className="w-full max-w-[420px] p-6">
-        <div className="mb-5 flex items-center gap-3">
-          <div className="h-12 w-11 shrink-0">
-            <TsMark className="h-full w-full" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-[12px] font-bold tracking-wider text-[#176b50]">TSTOCK PLATFORM</div>
-            <h1 className="text-[19px] font-extrabold text-[#17342d] sm:text-[21px]">ورود به مرکز عملیات وب</h1>
-          </div>
-        </div>
-        {error && <div className="mb-3"><NoticeBanner tone="error">{error}</NoticeBanner></div>}
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <label className="block text-[14px] font-bold text-[#3a554c]">
-            نام کاربری
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              autoComplete="username"
-              dir="ltr"
-              className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-[15px]"
+    <main className="min-h-[100dvh] w-full bg-[#eef4f1] px-3 py-4 sm:px-6 sm:py-8 flex flex-col justify-center" dir="rtl">
+      <div className="mx-auto w-full max-w-[960px]">
+        <section className="overflow-hidden rounded-[24px] border border-[#d4e2dc] bg-white shadow-[0_18px_48px_rgba(15,56,47,0.12)] md:grid md:grid-cols-[1.02fr_1fr]">
+          <header className="relative h-[200px] overflow-hidden bg-gradient-to-br from-[#164b3e] via-[#0f382f] to-[#08221c] text-white sm:h-[240px] md:h-auto md:min-h-[460px]">
+            <div className="pointer-events-none absolute -left-12 -top-12 h-52 w-52 rounded-full bg-[#d4b455]/15 blur-2xl" />
+            <img
+              src={warehouseImg}
+              alt=""
+              className="pointer-events-none absolute right-0 top-0 h-auto w-[48%] translate-x-[8%] -translate-y-[5.5%] sm:w-[44%] md:w-[82%] md:translate-x-[6%]"
             />
-          </label>
-          <label className="block text-[14px] font-bold text-[#3a554c]">
-            رمز عبور
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-              dir="ltr"
-              className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] px-3 text-[15px]"
-            />
-          </label>
-          <ActionButton type="submit" disabled={busy} fullWidth className="h-12">
-            {busy ? 'در حال ورود...' : 'ورود امن'}
-          </ActionButton>
-          {showLocalHint && (
-            <p className="text-center text-[13px] text-[#4d5f58]">حساب توسعه محلی: admin / storemesh-demo</p>
-          )}
-        </form>
-      </Card>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#08221c] via-[#08221c]/92 to-transparent md:h-40" />
+            <div className="relative z-10 flex h-full items-end justify-between gap-3 p-4 sm:p-6 md:flex-col md:items-start md:justify-end md:p-7">
+              <div className="flex items-end gap-3 md:w-full">
+                <div className="h-12 w-12 shrink-0 rounded-2xl shadow-[0_6px_18px_rgba(0,0,0,0.22)] sm:h-14 sm:w-14 md:h-[68px] md:w-[68px]">
+                  <TsMark className="h-full w-full" />
+                </div>
+                <div className="min-w-0 flex-1 text-right">
+                  <h1 className="text-[21px] font-extrabold tracking-tight sm:text-[26px] md:text-[30px]">مرکز عملیات وب</h1>
+                  <p className="mt-0.5 text-[11px] font-semibold tracking-wide text-[#e0c164] sm:text-[13px]">
+                    TStock · ULTRUFFLE WAREHOUSE
+                  </p>
+                </div>
+              </div>
+              <p className="hidden text-[13px] leading-6 text-[#bfd6cd] md:block">
+                مدیریت یکپارچه دریافت، تولید، موجودی، کنترل کیفیت، ارسال و رهگیری محموله‌ها.
+              </p>
+            </div>
+          </header>
+
+          <form onSubmit={handleSubmit} className="flex flex-col justify-center space-y-4 p-5 sm:space-y-5 sm:p-7">
+            <div>
+              <h2 className="text-[19px] font-extrabold text-[#17342d] sm:text-[23px]">ورود به وب</h2>
+              <p className="mt-1 text-[13px] text-[#4d5f58]">برای مدیریت عملیات، وارد حساب کاربری خود شوید.</p>
+            </div>
+
+            {error && (
+              <div className="rounded-xl border border-[#f5c7c7] bg-[#fdecec] px-3.5 py-2.5 text-[13px] font-bold text-[#a62b2b]" role="alert">
+                {error}
+              </div>
+            )}
+
+            <label className="block text-[14px] font-bold text-[#3c564e]">
+              نام کاربری
+              <div className="relative mt-1.5">
+                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#4d5f58]" aria-hidden="true">
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </span>
+                <input
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                  dir="ltr"
+                  autoComplete="username"
+                  placeholder="username"
+                  className="h-12 w-full rounded-xl border border-[#cfdcd6] bg-[#fbfdfc] pl-3.5 pr-11 text-[16px] text-[#18302a] transition focus:border-[#176b50] focus:bg-white focus:ring-3 focus:ring-[#176b50]/15 sm:h-13 sm:text-[15px]"
+                />
+              </div>
+            </label>
+
+            <label className="block text-[14px] font-bold text-[#3c564e]">
+              رمز عبور
+              <div className="relative mt-1.5">
+                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#4d5f58]" aria-hidden="true">
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  dir="ltr"
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  className="h-12 w-full rounded-xl border border-[#cfdcd6] bg-[#fbfdfc] pl-11 pr-11 text-[16px] text-[#18302a] transition focus:border-[#176b50] focus:bg-white focus:ring-3 focus:ring-[#176b50]/15 sm:h-13 sm:text-[15px]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((v) => !v)}
+                  aria-label={showPass ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
+                  className="absolute left-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[#4d5f58] transition hover:bg-[#edf4f1] hover:text-[#17342d]"
+                >
+                  {showPass ? (
+                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  ) : (
+                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </label>
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="h-12 w-full rounded-xl bg-[#176b50] text-[16px] font-extrabold text-white shadow-[0_6px_18px_rgba(23,107,80,0.28)] transition hover:bg-[#135942] active:scale-[0.99] disabled:opacity-60 sm:h-13 sm:text-[17px]"
+            >
+              {busy ? 'در حال ورود...' : 'ورود به سامانه'}
+            </button>
+
+            {showLocalHint && (
+              <p className="text-center text-[13px] text-[#4d5f58]">حساب توسعه محلی: admin / storemesh-demo</p>
+            )}
+          </form>
+        </section>
+      </div>
     </main>
   );
 }

@@ -461,3 +461,56 @@ test('TerminalTouchShell mounts touch select picker on document.body with ghost-
   assert.match(terminalAppSrc, /document\.addEventListener\('pointerdown', handlePointerDown, true\)/);
   assert.match(terminalAppSrc, /document\.addEventListener\('click', handlePointerDown, true\)/);
 });
+
+test('pickOldestPendingBatchGroup picks oldest unentered batch and SortingEntryStation wires suggested batch selector', async () => {
+  const { groupBasketsByBatch, pickOldestPendingBatchGroup } = await import('../src/terminal/stations/sortingHelpers.ts');
+  const groups = groupBasketsByBatch([
+    { id: 'b-new-1', rootBatchId: 'R2', rootBatchCode: 'B-002', product: 'T', grade: 'B', size: 'M', weightKg: 10, createdAt: '2026-12-29T10:00:00Z' },
+    { id: 'b-old-1', rootBatchId: 'R1', rootBatchCode: 'B-001', product: 'T', grade: 'A', size: 'S', weightKg: 12.5, createdAt: '2026-12-28T08:00:00Z' },
+    { id: 'b-old-2', rootBatchId: 'R1', rootBatchCode: 'B-001', product: 'T', grade: 'A', size: 'S', weightKg: 7.5, createdAt: '2026-12-28T09:00:00Z' },
+  ]);
+  const first = pickOldestPendingBatchGroup(groups, []);
+  assert.equal(first?.group.code, 'B-001');
+  assert.equal(first?.remainingBaskets.length, 2);
+  assert.equal(first?.totalWeightKg, 20);
+
+  const partial = pickOldestPendingBatchGroup(groups, ['b-old-1']);
+  assert.equal(partial?.group.code, 'B-001');
+  assert.equal(partial?.remainingBaskets.length, 1);
+  assert.equal(partial?.totalWeightKg, 7.5);
+
+  const fallbackNext = pickOldestPendingBatchGroup(groups, ['b-old-1', 'b-old-2']);
+  assert.equal(fallbackNext?.group.code, 'B-002');
+  assert.equal(pickOldestPendingBatchGroup(groups, ['b-old-1', 'b-old-2', 'b-new-1']), null);
+
+  const src = fs.readFileSync(productionStationsPath, 'utf8');
+  const entrySlice = src.slice(src.indexOf('export function SortingEntryStation('), src.indexOf('/* ─── 03. خروج از سورتینگ ─── */'));
+  assert.match(entrySlice, /بچ پیشنهادی/);
+  assert.equal(/سبد منتظر/.test(entrySlice), false);
+  assert.match(entrySlice, /pickOldestPendingBatchGroup\(entryBatchGroups,\s*stagedIds\)/);
+  assert.match(entrySlice, /initialGroupKey=\{batchModalInitialKey\}/);
+});
+
+test('filterProductDimensions strictly uses product-linked master data when present and falls back only when none exist', async () => {
+  const { filterProductDimensions } = await import('../src/terminal/stations/sortingHelpers.ts');
+  const dims = [
+    { code: 'L', name: 'L', status: 'ACTIVE', productCodes: [] },
+    { code: 'MIXED', name: 'MIXED', status: 'ACTIVE', productCodes: [] },
+    { code: 'S-TR', name: 'S', status: 'ACTIVE', productCodes: ['TRUFFLE'] },
+    { code: 'M-TR', name: 'M', status: 'ACTIVE', productCodes: ['TRUFFLE'] },
+    { code: 'S-T', name: 'S', status: 'ACTIVE', productCodes: ['T'] },
+    { code: 'OLD', name: 'OLD', status: 'INACTIVE', productCodes: ['TRUFFLE'] },
+  ];
+  assert.deepEqual(
+    filterProductDimensions(dims, 'TRUFFLE').map((x) => x.code),
+    ['S-TR', 'M-TR'],
+  );
+  assert.deepEqual(
+    filterProductDimensions(dims, 'T').map((x) => x.code),
+    ['S-T'],
+  );
+  assert.deepEqual(
+    filterProductDimensions(dims, 'LEGACY').map((x) => x.code),
+    ['L', 'MIXED'],
+  );
+});

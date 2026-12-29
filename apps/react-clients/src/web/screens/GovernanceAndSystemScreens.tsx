@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { createCloudApi, resolveApiBase, resolveCloudBase } from '../../core/api';
 import { useAuth } from '../../core/auth';
 import { isLocalTestHost } from '../../core/env';
-import { cleanMasterLabel, dtTehran, faKg, roleLabel, statusLabel, translateOperationalError } from '../../core/format';
+import { cleanMasterLabel, dtTehran, exceptionTypeLabel, faKg, roleLabel, statusLabel, translateOperationalError } from '../../core/format';
 import { downloadQrPdf, OperatorQrCard, QrCodeImage } from '../../shared/QrCode';
 import { ActionButton, Card, ConfirmModal, EmptyState, ModalDialog, NoticeBanner, StatusBadge, TrashIcon } from '../../shared/UIPrimitives';
 
@@ -370,6 +370,8 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
   const [editName, setEditName] = useState('');
   const [editStatus, setEditStatus] = useState('ACTIVE');
   const [zoneKind, setZoneKind] = useState('OPERATIONAL');
+  const [terminalOnly, setTerminalOnly] = useState(false);
+  const [editTerminalOnly, setEditTerminalOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{ type: string; item: any } | null>(null);
@@ -416,10 +418,17 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
       if (tab === 'harvestPeriods') {
         await api.createHarvestPeriod({ code: autoCode, label: name, startDate, endDate });
       } else {
-        await api.createMasterData(tab, { code: autoCode, name, status: 'ACTIVE', ...(tab === 'zones' ? { kind: zoneKind } : {}) });
+        await api.createMasterData(tab, {
+          code: autoCode,
+          name,
+          status: 'ACTIVE',
+          ...(tab === 'zones' ? { kind: zoneKind } : {}),
+          ...(tab === 'products' ? { terminalOnly: terminalOnly || trimmed === 'خاک' } : {}),
+        });
       }
       setCode('');
       setName('');
+      setTerminalOnly(false);
       setNotice({ tone: 'success', text: tab === 'products' ? 'محصول جدید ثبت شد؛ حالا گرید، تأمین‌کننده و اندازه‌هایش را داخل کارت خودش بزنید.' : 'رکورد جدید ثبت شد.' });
       await load();
     } catch (err) {
@@ -490,11 +499,20 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
   };
 
 
-  const startEdit = (key: string, item: any) => { setEditingId(key); setEditName(item.name || item.label || ''); setEditStatus(item.status || 'ACTIVE'); };
+  const startEdit = (key: string, item: any) => {
+    setEditingId(key);
+    setEditName(item.name || item.label || '');
+    setEditStatus(item.status || 'ACTIVE');
+    setEditTerminalOnly(Boolean(item.terminalOnly) || String(item.name || '').trim() === 'خاک');
+  };
   const saveEdit = async (type: string, item: any) => {
     try {
       if (type === 'harvestPeriods') await api.updateHarvestPeriod(item.id, { label: editName.trim(), status: editStatus });
-      else await api.updateMasterData(type as any, item.id, { name: editName.trim(), status: editStatus });
+      else await api.updateMasterData(type as any, item.id, {
+        name: editName.trim(),
+        status: editStatus,
+        ...(type === 'products' ? { terminalOnly: editTerminalOnly } : {}),
+      });
       setEditingId(null);
       setNotice({ tone: 'success', text: 'ویرایش ذخیره شد.' });
       await load();
@@ -525,6 +543,12 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
         <option value="ACTIVE">فعال</option>
         <option value="INACTIVE">غیرفعال</option>
       </select>
+      {type === 'products' && (
+        <label className="flex h-10 items-center gap-1.5 rounded-lg border border-[#cbd9d3] bg-white px-2.5 text-[13px] font-bold text-[#17342d]">
+          <input type="checkbox" checked={editTerminalOnly} onChange={(e) => setEditTerminalOnly(e.target.checked)} />
+          فقط ترمینال
+        </label>
+      )}
       <button type="button" disabled={busy || !editName.trim()} onClick={() => saveEdit(type, item)} className="h-10 rounded-lg bg-[#176b50] px-3 font-bold text-white disabled:opacity-50">ذخیره</button>
       <button type="button" onClick={() => setEditingId(null)} className="h-10 rounded-lg border border-[#cbd9d3] bg-white px-3 font-bold">انصراف</button>
     </div>
@@ -624,6 +648,17 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
             </select>
           )}
           <input aria-label="نام یا عنوان مورد جدید" value={name} onChange={(e) => setName(e.target.value)} required placeholder="نام / عنوان" className="h-11 min-w-[180px] flex-1 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
+          {tab === 'products' && (
+            <label className="flex h-11 items-center gap-2 rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-3 text-[13px] font-bold text-[#17342d]">
+              <input
+                type="checkbox"
+                checked={terminalOnly || name.trim() === 'خاک'}
+                disabled={name.trim() === 'خاک'}
+                onChange={(e) => setTerminalOnly(e.target.checked)}
+              />
+              فقط در ترمینال (عدم نمایش در ارسال‌کننده)
+            </label>
+          )}
           {tab === 'harvestPeriods' && (
             <>
               <input type="date" aria-label="تاریخ شروع فصل برداشت" value={startDate} onChange={(e) => setStartDate(e.target.value)} dir="ltr" className="h-11 rounded-xl border border-[#cbd9d3] px-3 text-[14px]" />
@@ -642,7 +677,13 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
                 <h3 className="text-[17px] font-extrabold text-[#17342d]">
                   {product.name || product.code} <span className="font-mono text-[13px] font-bold text-[#4d5f58]" dir="ltr">({product.code})</span>
                 </h3>
-                <div className="flex flex-wrap items-center gap-2">{editControls('products', product)}<StatusBadge text={statusLabel(product.status)} tone={product.status === 'ACTIVE' ? 'good' : 'neutral'} /></div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {editControls('products', product)}
+                  {(product.terminalOnly || String(product.name || '').trim() === 'خاک') && (
+                    <StatusBadge text="فقط ترمینال" tone="warn" />
+                  )}
+                  <StatusBadge text={statusLabel(product.status)} tone={product.status === 'ACTIVE' ? 'good' : 'neutral'} />
+                </div>
               </div>
               <div className="grid gap-3 lg:grid-cols-2">
                 {PRODUCT_CHILD_SECTIONS.map(({ type, label, singular }) => {
@@ -1369,10 +1410,15 @@ export function WebOverridesScreen() {
           <div className="max-h-[340px] space-y-2 overflow-auto">
             {exceptions.map((x) => (
               <div key={x.id} className="rounded-xl border border-[#dce6e1] bg-[#fbfdfc] p-3 text-[14px]">
-                <div className="flex justify-between">
-                  <b>{x.type}</b>
+                <div className="flex justify-between gap-2">
+                  <b>{exceptionTypeLabel(x.type)}</b>
                   <StatusBadge text={statusLabel(x.status)} tone={x.status === 'CLOSED' || x.status === 'RESOLVED' ? 'good' : 'warn'} />
                 </div>
+                {Number(x.shortageDetails?.soilWeightKg || 0) > 0 && (
+                  <div className="mt-1 inline-block rounded-full bg-[#fff3d6] px-2 py-0.5 text-[12px] font-bold text-[#8a4b08]">
+                    وزن خاک: {faKg(x.shortageDetails.soilWeightKg)} kg
+                  </div>
+                )}
                 <p className="mt-1 text-[13px] text-[#5c726b]">{x.note || x.entityId}</p>
                 {['OPEN', 'ASSIGNED', 'IN_PROGRESS'].includes(x.status) && (
                   <div className="mt-2 flex gap-1.5">

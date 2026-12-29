@@ -20,6 +20,7 @@ export function StationBatchPickerModal({
   batches,
   mode,
   activeGroupKey = '',
+  initialGroupKey = '',
   alreadyStagedIds = [],
   resolveBasketCode,
   resolveProductLabel = (code) => code,
@@ -38,6 +39,7 @@ export function StationBatchPickerModal({
   batches: StationBatchOption[];
   mode: 'select-baskets' | 'select-batch';
   activeGroupKey?: string;
+  initialGroupKey?: string;
   alreadyStagedIds?: string[];
   resolveBasketCode: (basket: any) => string;
   resolveProductLabel?: (code: string) => string;
@@ -53,15 +55,24 @@ export function StationBatchPickerModal({
   const [batchPage, setBatchPage] = useState(0);
   const [basketPage, setBasketPage] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
+    const justOpened = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
     if (!open) {
       setActiveKey('');
       setBatchPage(0);
       setBasketPage(0);
       setSelectedIds([]);
+      return;
     }
-  }, [open]);
+    if (justOpened) {
+      setActiveKey(initialGroupKey || '');
+      setBasketPage(0);
+      setSelectedIds([]);
+    }
+  }, [open, initialGroupKey]);
 
   const safeSize = Math.max(1, Math.floor(pageSize));
   const stagedSet = useMemo(() => new Set(alreadyStagedIds), [alreadyStagedIds]);
@@ -691,6 +702,7 @@ export function InlinePagedBasketList<T>({
   newestFirst = true,
   density = 'default',
   showChromeWhenEmpty = false,
+  embedded = false,
   renderRow,
 }: {
   title: string;
@@ -704,6 +716,7 @@ export function InlinePagedBasketList<T>({
   newestFirst?: boolean;
   density?: 'default' | 'v5' | 'v5-batch' | 'dense';
   showChromeWhenEmpty?: boolean;
+  embedded?: boolean;
   renderRow: (item: T, originalIndex: number) => React.ReactNode;
 }) {
   const [page, setPage] = useState(0);
@@ -732,8 +745,15 @@ export function InlinePagedBasketList<T>({
   const startIndex = safePage * safeSize;
   const pageItems = ordered.slice(startIndex, startIndex + safeSize);
 
-  const wrapperCls =
-    density === 'dense'
+  const wrapperCls = embedded
+    ? density === 'dense'
+      ? 'proto-paged-list proto-paged-list-dense bg-white'
+      : density === 'v5'
+        ? 'proto-paged-list proto-paged-list-v5 bg-white'
+        : density === 'v5-batch'
+          ? 'proto-paged-list proto-paged-list-v5-batch bg-white'
+          : 'proto-paged-list bg-white'
+    : density === 'dense'
       ? 'proto-paged-list proto-paged-list-dense overflow-hidden rounded-xl border border-[#d1e0da] bg-white shadow-sm'
       : density === 'v5'
         ? 'proto-paged-list proto-paged-list-v5 overflow-hidden rounded-xl border border-[#d1e0da] bg-white shadow-sm'
@@ -743,7 +763,9 @@ export function InlinePagedBasketList<T>({
 
   const titleBarCls =
     density === 'dense'
-      ? 'flex h-[28px] items-center justify-between gap-2 border-b border-[#e6eeea] bg-[#f8fbf9] px-2.5 text-[12px] text-[#4d5f58]'
+      ? embedded
+        ? 'flex h-[28px] items-center justify-between gap-2 border-b border-[#b9d0c6] bg-[#eef5f2] px-2.5 text-[12px] text-[#284239]'
+        : 'flex h-[28px] items-center justify-between gap-2 border-b border-[#e6eeea] bg-[#f8fbf9] px-2.5 text-[12px] text-[#4d5f58]'
       : density === 'v5'
         ? 'flex h-[36px] items-center justify-between gap-2 border-b border-[#e6eeea] bg-[#f8fbf9] px-3 text-[12px] text-[#4d5f58]'
         : density === 'v5-batch'
@@ -752,12 +774,14 @@ export function InlinePagedBasketList<T>({
 
   const titleTextCls =
     density === 'dense'
-      ? 'text-[12px] text-[#174237]'
+      ? embedded
+        ? 'text-[12px] font-extrabold text-[#113128]'
+        : 'text-[12px] text-[#174237]'
       : density === 'v5' || density === 'v5-batch'
         ? 'text-[13px] text-[#174237]'
         : 'text-[#174237]';
 
-  const subtitleTextCls = density === 'default' ? 'text-[13px]' : 'text-[12px]';
+  const subtitleTextCls = density === 'default' ? 'text-[13px]' : embedded ? 'text-[12px] font-bold text-[#2f4d43]' : 'text-[12px]';
 
   const navBtnCls =
     density === 'dense'
@@ -773,7 +797,9 @@ export function InlinePagedBasketList<T>({
 
   const headerBarCls =
     density === 'dense'
-      ? 'hidden h-[22px] items-center gap-x-2 border-b border-[#d8e4df] bg-[#eef4f1] px-2.5 text-[12px] font-extrabold leading-none text-[#435b52] sm:grid'
+      ? embedded
+        ? 'hidden h-[24px] items-center gap-x-2 border-b border-[#adc6bc] bg-[#dfebe6] px-2.5 text-[12px] font-extrabold leading-none text-[#1c382f] sm:grid'
+        : 'hidden h-[22px] items-center gap-x-2 border-b border-[#d8e4df] bg-[#eef4f1] px-2.5 text-[12px] font-extrabold leading-none text-[#435b52] sm:grid'
       : density === 'v5' || density === 'v5-batch'
         ? 'hidden items-center gap-x-2 border-b border-[#d8e4df] bg-[#eef4f1] px-2.5 py-1.5 text-[12px] font-extrabold text-[#435b52] sm:grid'
         : 'hidden items-center gap-2 border-b border-[#d8e4df] bg-[#eef4f1] px-3 py-1.5 text-[13px] font-extrabold text-[#435b52] sm:grid';
@@ -823,7 +849,7 @@ export function InlinePagedBasketList<T>({
             ))}
           </div>
           {items.length === 0 ? (
-            <div className="px-3 py-2.5 text-center text-[12px] font-bold text-[#5d736b]">
+            <div className={`px-3 py-3 text-center text-[12px] font-bold ${embedded ? 'text-[#2e493f]' : 'text-[#5d736b]'}`}>
               {emptyText}
             </div>
           ) : (

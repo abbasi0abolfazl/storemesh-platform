@@ -111,6 +111,8 @@ export const OPERATIONAL_ERROR_MESSAGES: Record<string, string> = {
   SENDER_DECLARATION_GRADE_DUPLICATE: 'هر گرید فقط یک بار می‌تواند ثبت شود.',
   SENDER_DECLARATION_ALREADY_USED: 'این ارسال قبلاً در دریافت استفاده شده است.',
   SENDER_DECLARATION_NOT_FOUND: 'ارسال ثبت‌شده پیدا نشد.',
+  SENDER_PRODUCT_TERMINAL_ONLY: 'این محصول فقط در ترمینال دریافت ثبت می‌شود و در پرتال ارسال‌کننده قابل ثبت نیست.',
+  SORT_TERMINAL_ONLY_PRODUCT_FORBIDDEN: 'سبدهای محصولِ مخصوص ترمینال (مانند خاک) وارد خط سورتینگ نمی‌شوند.',
   DELIVERY_HAS_BASKETS: 'این تحویل سبد ثبت‌شده دارد؛ تأمین‌کننده دیگر قابل تغییر نیست',
   DELIVERY_ALREADY_OPEN: 'یک تحویل باز در این نشست فعال است؛ ابتدا آن را تکمیل یا لغو کنید.',
   DELIVERY_ALREADY_ADVANCED: 'این تحویل قابل بازگشایی نیست؛ سبدهای آن وارد سورتینگ یا مراحل بعدی شده‌اند.',
@@ -177,4 +179,20 @@ export const STATUS_LABELS_FA: Record<string, string> = {
 export function statusLabel(value: string | undefined | null): string {
   if (!value) return '—';
   return STATUS_LABELS_FA[value] ?? String(value);
+}
+
+export const EXCEPTION_TYPE_LABELS_FA: Record<string, string> = {
+  SOIL_WEIGHT_REPORTED: 'گزارش وزن خاک برای مدیر',
+  CRITICAL_WEIGHT_SHORTAGE: 'افت بحرانی وزن',
+  WEIGHT_ANOMALY: 'اختلاف وزن دریافت',
+  RECEIVING_OUTSIDE_HOURS: 'دریافت خارج از ساعت کاری',
+  BASKET_MAINTENANCE_DUE: 'نیاز به سرویس سبد',
+  DUPLICATE_DELIVERY_SUSPECTED: 'احتمال تحویل تکراری',
+  CAPACITY_EXCEEDED: 'تجاوز از ظرفیت ظرف',
+  FIFO_DEVIATION: 'خروج خارج از ترتیب FIFO',
+};
+
+export function exceptionTypeLabel(type: string | undefined | null): string {
+  if (!type) return '—';
+  return EXCEPTION_TYPE_LABELS_FA[type] ?? String(type);
 }

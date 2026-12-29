@@ -98,3 +98,14 @@ test('TerminalApp provides stage-aware Back button returning to previous step wi
   assert.match(receivingSrc, /onRegisterStepBack/);
   assert.match(receivingSrc, /viewingDeliveryStep/);
 });
+
+test('ReceivingStation allows changing product/grade/size freely and SortingEntry filters terminal-only products', () => {
+  const receivingSrc = fs.readFileSync(path.join(srcDir, 'terminal', 'stations', 'ReceivingStation.tsx'), 'utf8');
+  const productionSrc = fs.readFileSync(path.join(srcDir, 'terminal', 'stations', 'ProductionStations.tsx'), 'utf8');
+  const governanceSrc = fs.readFileSync(path.join(srcDir, 'web', 'screens', 'GovernanceAndSystemScreens.tsx'), 'utf8');
+  assert.equal(/disabled=\{terminalMode && Boolean\(deliveryProduct\)/.test(receivingSrc), false);
+  assert.match(receivingSrc, /onChange=\{\(e\) => handleProductChange\(e\.target\.value\)\}/);
+  assert.match(receivingSrc, /خودکار \(ثبت خاک\)/);
+  assert.match(productionSrc, /if \(b\.status !== 'RECEIVED' \|\| !b\.containerId \|\| b\.isTerminalOnly\) return false/);
+  assert.match(governanceSrc, /فقط در ترمینال/);
+});

@@ -204,6 +204,46 @@ export function groupBasketsByBatch(baskets: any[]): SortingBatchGroup[] {
   return [...map.values()];
 }
 
+export interface PendingBatchSuggestion {
+  group: SortingBatchGroup;
+  remainingBaskets: any[];
+  totalWeightKg: number;
+  grades: string[];
+  sizes: string[];
+}
+
+function basketAgeMs(basket: any): number {
+  const raw = basket?.receivedAt || basket?.storedAt || basket?.createdAt || '';
+  const parsed = raw ? Date.parse(raw) : NaN;
+  return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
+}
+
+/** Selects the oldest pending batch group that still has baskets not yet staged. */
+export function pickOldestPendingBatchGroup(
+  groups: SortingBatchGroup[],
+  stagedIds: string[],
+): PendingBatchSuggestion | null {
+  const stagedSet = new Set(stagedIds);
+  let best: PendingBatchSuggestion | null = null;
+  let bestAgeMs = Number.MAX_SAFE_INTEGER;
+
+  for (const group of groups) {
+    const remaining = group.baskets.filter((b) => !stagedSet.has(b.id));
+    if (!remaining.length) continue;
+    const oldestBasketMs = Math.min(...remaining.map(basketAgeMs));
+    if (!best || oldestBasketMs < bestAgeMs) {
+      bestAgeMs = oldestBasketMs;
+      const totalWeightKg = Number(
+        remaining.reduce((sum, b) => sum + (Number(b.weightKg) || 0), 0).toFixed(3),
+      );
+      const grades = [...new Set(remaining.map((b) => b.grade).filter(Boolean))];
+      const sizes = [...new Set(remaining.map((b) => b.size).filter(Boolean))];
+      best = { group, remainingBaskets: remaining, totalWeightKg, grades, sizes };
+    }
+  }
+  return best;
+}
+
 export function validateSortingEntryAddition({
   candidate,
   stagedItems,
@@ -239,11 +279,16 @@ export function validateSortingEntryAddition({
 }
 
 export function filterProductDimensions(items: any[], productCode: string): any[] {
-  return (items || []).filter(
-    (item) =>
-      item.status !== 'INACTIVE' &&
-      !item.deleted &&
-      (!Array.isArray(item.productCodes) || item.productCodes.length === 0 || item.productCodes.includes(productCode)),
+  const active = (items || []).filter(
+    (item) => item.status !== 'INACTIVE' && !item.deleted,
+  );
+  if (!productCode) return active;
+  const scoped = active.filter(
+    (item) => Array.isArray(item.productCodes) && item.productCodes.includes(productCode),
+  );
+  if (scoped.length > 0) return scoped;
+  return active.filter(
+    (item) => !Array.isArray(item.productCodes) || item.productCodes.length === 0,
   );
 }
 

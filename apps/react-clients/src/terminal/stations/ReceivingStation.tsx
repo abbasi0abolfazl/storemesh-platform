@@ -61,6 +61,7 @@ export function ReceivingStation({
   const [configs, setConfigs] = useState<any[]>([]);
   const [senderDeclarations, setSenderDeclarations] = useState<any[]>([]);
   const [selectedDeclarationId, setSelectedDeclarationId] = useState('');
+  const [declaredProductCode, setDeclaredProductCode] = useState('');
 
   // Step 1: Delivery form & 5-stage Figma flow (setup -> capture -> review -> dispatch -> done)
   const [stage, setStage] = useState<'setup' | 'capture' | 'review' | 'dispatch' | 'done'>('setup');
@@ -127,8 +128,9 @@ export function ReceivingStation({
       ]);
       const gr = grAll.filter((x: any) => x.status === 'ACTIVE' && !x.deleted);
       const sz = szAll.filter((x: any) => x.status === 'ACTIVE' && !x.deleted);
+      const activeProducts = prod.filter((x: any) => x.status === 'ACTIVE' && !x.deleted);
       setSuppliers(sup);
-      setProducts(prod);
+      setProducts(activeProducts);
       setAllGrades(grAll);
       setGrades(gr);
       setAllSizes(szAll);
@@ -141,12 +143,12 @@ export function ReceivingStation({
       setConfigs(cfg);
       setSenderDeclarations(declarations);
 
-      const firstProductCode = prod[0]?.code || '';
-      setProduct((prev) => prev || firstProductCode);
-      // Strict per-product filtering also applies to the defaults: the
-      // first grade/size overall may belong to another product.
-      setGrade((prev) => prev || gr.find((g: any) => g.productCodes?.includes(firstProductCode))?.code || '');
-      setSize((prev) => prev || sz.find((s: any) => s.productCodes?.includes(firstProductCode))?.code || '');
+      const firstProductCode = activeProducts[0]?.code || '';
+      const resolvedProductCode = activeProducts.some((p: any) => p.code === product) ? product : firstProductCode;
+      setProduct((prev) => (prev && activeProducts.some((p: any) => p.code === prev) ? prev : firstProductCode));
+      // Strictly read dimensions registered for the selected product in master data.
+      setGrade((prev) => prev || gr.find((g: any) => g.productCodes?.includes(resolvedProductCode))?.code || '');
+      setSize((prev) => prev || sz.find((s: any) => s.productCodes?.includes(resolvedProductCode))?.code || '');
       if (gr[0]?.code) {
         setExpectedRows((prev) =>
           prev.map((row, idx) => (idx === 0 && !row.grade ? { ...row, grade: gr[0].code } : row)),
@@ -295,12 +297,26 @@ export function ReceivingStation({
     if (showBasketList && deliveryBaskets.length === 0) setShowBasketList(false);
   }, [deliveryBaskets.length, basketPage, showBasketList]);
 
-  const deliveryProduct = deliveryBaskets[0]?.product || '';
-  const mixedProducts = new Set(deliveryBaskets.map((basket) => basket.product)).size > 1;
+  const isTerminalOnlyProduct = useCallback(
+    (item: any) => Boolean(item?.terminalOnly) || String(item?.name || '').trim() === 'خاک',
+    [],
+  );
 
-  useEffect(() => {
-    if (terminalMode && deliveryProduct && !editingBasketId) setProduct(deliveryProduct);
-  }, [terminalMode, deliveryProduct, editingBasketId]);
+  const isTerminalOnlyBasket = useCallback(
+    (basket: any) => Boolean(basket?.isTerminalOnly) || isTerminalOnlyProduct(products.find((p) => p.code === basket?.product)),
+    [products, isTerminalOnlyProduct],
+  );
+
+  const selectedProductObj = useMemo(
+    () => products.find((p) => p.code === product) || null,
+    [products, product],
+  );
+  const selectedIsTerminalOnly = isTerminalOnlyProduct(selectedProductObj);
+
+  const soilTotalKg = useMemo(
+    () => Number(deliveryBaskets.filter((b) => isTerminalOnlyBasket(b)).reduce((sum, b) => sum + Number(b.weightKg || 0), 0).toFixed(3)),
+    [deliveryBaskets, isTerminalOnlyBasket],
+  );
 
   useEffect(() => {
     if (!onRegisterStepBack) return;
@@ -464,7 +480,7 @@ export function ReceivingStation({
     return rawPairs.map((pair) => {
       const receivedKg = Number(
         activeBaskets
-          .filter((b) => b.grade === pair.grade && (!pair.size || b.size === pair.size))
+          .filter((b) => !isTerminalOnlyBasket(b) && b.grade === pair.grade && (!pair.size || b.size === pair.size))
           .reduce((sum, b) => sum + Number(b.weightKg || 0), 0)
           .toFixed(3),
       );
@@ -472,17 +488,86 @@ export function ReceivingStation({
       const completed = pair.weightKg > 0 && receivedKg >= pair.weightKg;
       return { ...pair, receivedKg, remainingKg, completed };
     });
-  }, [activeDelivery?.expectedGradeWeights, expectedRows, activeBaskets]);
+  }, [activeDelivery?.expectedGradeWeights, expectedRows, activeBaskets, isTerminalOnlyBasket]);
+
+  const defaultProductCode = useMemo(() => {
+    if (declaredProductCode && products.some((p) => p.code === declaredProductCode)) {
+      return declaredProductCode;
+    }
+    const firstRegularBasket = activeBaskets.find((b) => !isTerminalOnlyBasket(b));
+    if (firstRegularBasket?.product && products.some((p) => p.code === firstRegularBasket.product)) {
+      return firstRegularBasket.product;
+    }
+    const inferredProducts = new Set<string>();
+    for (const pair of declaredPairProgress) {
+      const gObj = grades.find((g: any) => g.code === pair.grade);
+      for (const pc of gObj?.productCodes ?? []) {
+        if (products.some((p) => p.code === pc)) inferredProducts.add(pc);
+      }
+      if (pair.size) {
+        const sObj = sizes.find((s: any) => s.code === pair.size);
+        for (const pc of sObj?.productCodes ?? []) {
+          if (products.some((p) => p.code === pc)) inferredProducts.add(pc);
+        }
+      }
+    }
+    return inferredProducts.size === 1 ? [...inferredProducts][0] : '';
+  }, [declaredProductCode, products, activeBaskets, isTerminalOnlyBasket, declaredPairProgress, grades, sizes]);
+
+  const isDeclaredProductSelected = Boolean(
+    !selectedIsTerminalOnly && (!defaultProductCode || product === defaultProductCode),
+  );
 
   const currentDeclaredPair = useMemo(
-    () => declaredPairProgress.find((p) => p.grade === grade && (!p.size || p.size === size)) || null,
-    [declaredPairProgress, grade, size],
+    () => (isDeclaredProductSelected ? declaredPairProgress.find((p) => p.grade === grade && (!p.size || p.size === size)) || null : null),
+    [isDeclaredProductSelected, declaredPairProgress, grade, size],
   );
   const nextIncompletePair = useMemo(
     () => declaredPairProgress.find((p) => !p.completed && !(p.grade === grade && (!p.size || p.size === size))) || null,
     [declaredPairProgress, grade, size],
   );
-  const rowBlockedByCompletion = Boolean(!editingBasketId && currentDeclaredPair?.completed && !allowOverExpected);
+  const rowBlockedByCompletion = Boolean(!editingBasketId && isDeclaredProductSelected && currentDeclaredPair?.completed && !allowOverExpected);
+
+  const handleProductChange = useCallback(
+    (nextCode: string) => {
+      setProduct(nextCode);
+      const nextProd = products.find((p) => p.code === nextCode);
+      const nextIsSoil = isTerminalOnlyProduct(nextProd);
+      const matchingGrades = grades.filter((g: any) => Array.isArray(g.productCodes) && g.productCodes.includes(nextCode));
+      const matchingSizes = sizes.filter((s: any) => Array.isArray(s.productCodes) && s.productCodes.includes(nextCode));
+
+      if (!nextIsSoil && defaultProductCode && nextCode === defaultProductCode && declaredPairProgress.length > 0) {
+        const alreadyMatches = declaredPairProgress.find(
+          (p) => p.grade === grade && (!p.size || p.size === size),
+        );
+        const fallbackPair =
+          alreadyMatches ||
+          declaredPairProgress.find((p) => !p.completed) ||
+          declaredPairProgress[0];
+        if (fallbackPair) {
+          setGrade(fallbackPair.grade);
+          if (fallbackPair.size) {
+            setSize(fallbackPair.size);
+          } else if (!matchingSizes.some((s: any) => s.code === size)) {
+            setSize(matchingSizes[0]?.code || '');
+          }
+          return;
+        }
+      }
+
+      if (matchingGrades.length === 0) {
+        setGrade('');
+      } else if (!matchingGrades.some((g: any) => g.code === grade)) {
+        setGrade(matchingGrades[0]?.code || '');
+      }
+      if (matchingSizes.length === 0) {
+        setSize('');
+      } else if (!matchingSizes.some((s: any) => s.code === size)) {
+        setSize(matchingSizes[0]?.code || '');
+      }
+    },
+    [products, grades, sizes, grade, size, isTerminalOnlyProduct, defaultProductCode, declaredPairProgress],
+  );
 
   const openExpectedTotalKg = useMemo(
     () => openExpectedRows.reduce((acc, row) => acc + (Number(row.expectedKg) > 0 ? Number(row.expectedKg) : 0), 0),
@@ -505,22 +590,46 @@ export function ReceivingStation({
   );
 
   const gradeSelectOptions = useMemo(() => {
-    const active = grades.filter((g: any) => g.productCodes?.includes(product) || g.code === grade);
-    if (grade && !active.some((g: any) => g.code === grade)) {
+    const active = grades.filter((g: any) => Array.isArray(g.productCodes) && g.productCodes.includes(product));
+    if (active.length === 0) {
+      if (selectedIsTerminalOnly) return [{ code: '', name: 'خودکار (ثبت خاک)' }];
+      if (grade && (editingBasketId || (isDeclaredProductSelected && declaredPairProgress.some((p) => p.grade === grade)))) {
+        const inactiveMatch = allGrades.find((g: any) => g.code === grade);
+        return [inactiveMatch || { code: grade, name: gradeName(grade) }];
+      }
+      return [{ code: '', name: 'گریدی ثبت نشده' }];
+    }
+    if (
+      grade &&
+      !active.some((g: any) => g.code === grade) &&
+      (editingBasketId || (isDeclaredProductSelected && declaredPairProgress.some((p) => p.grade === grade)))
+    ) {
       const inactiveMatch = allGrades.find((g: any) => g.code === grade);
       return [...active, inactiveMatch || { code: grade, name: gradeName(grade) }];
     }
     return active;
-  }, [grades, allGrades, product, grade, gradeName]);
+  }, [grades, allGrades, product, grade, gradeName, selectedIsTerminalOnly, editingBasketId, isDeclaredProductSelected, declaredPairProgress]);
 
   const sizeSelectOptions = useMemo(() => {
-    const active = sizes.filter((s: any) => s.productCodes?.includes(product) || s.code === size);
-    if (size && !active.some((s: any) => s.code === size)) {
+    const active = sizes.filter((s: any) => Array.isArray(s.productCodes) && s.productCodes.includes(product));
+    if (active.length === 0) {
+      if (selectedIsTerminalOnly) return [{ code: '', name: 'خودکار (ثبت خاک)' }];
+      if (size && (editingBasketId || (isDeclaredProductSelected && declaredPairProgress.some((p) => p.size === size)))) {
+        const inactiveMatch = allSizes.find((s: any) => s.code === size);
+        return [inactiveMatch || { code: size, name: sizeName(size) }];
+      }
+      return [{ code: '', name: 'اندازه‌ای ثبت نشده' }];
+    }
+    if (
+      size &&
+      !active.some((s: any) => s.code === size) &&
+      (editingBasketId || (isDeclaredProductSelected && declaredPairProgress.some((p) => p.size === size)))
+    ) {
       const inactiveMatch = allSizes.find((s: any) => s.code === size);
       return [...active, inactiveMatch || { code: size, name: sizeName(size) }];
     }
     return active;
-  }, [sizes, allSizes, product, size, sizeName]);
+  }, [sizes, allSizes, product, size, sizeName, selectedIsTerminalOnly, editingBasketId, isDeclaredProductSelected, declaredPairProgress]);
 
   const receivingPolicy = useMemo(() => {
     const cfg = configs.find((c) => c.scope === 'RECEIVING' && c.status === 'ACTIVE')?.values || {};
@@ -574,7 +683,10 @@ export function ReceivingStation({
   const applySenderDeclaration = (declaration: any) => {
     setSelectedDeclarationId(declaration.id);
     if (suppliers.some((x) => x.code === declaration.supplierCode)) setSupplierCode(declaration.supplierCode);
-    if (declaration.productCode) setProduct(declaration.productCode);
+    if (declaration.productCode) {
+      setDeclaredProductCode(declaration.productCode);
+      setProduct(declaration.productCode);
+    }
     const rows = (declaration.expectedGradeWeights ?? [])
       .filter((x: any) => x.grade && Number(x.weightKg) > 0)
       .map((x: any, i: number) => ({ id: Date.now() + i, grade: x.grade, expectedKg: String(x.weightKg), size: x.size || '' }));
@@ -713,9 +825,6 @@ export function ReceivingStation({
         setEditingBasketId('');
         scanner.clear(true);
       } else {
-        if (deliveryProduct && product !== deliveryProduct) {
-          throw new Error('برای ثبت محصول متفاوت، یک تحویل جداگانه شروع کنید.');
-        }
         if (rowBlockedByCompletion) {
           if (nextIncompletePair) {
             const nextG = gradeName(nextIncompletePair.grade);
@@ -757,7 +866,7 @@ export function ReceivingStation({
         });
         scanner.clear(true);
         const addedKg = Number(receivedBatch?.weightKg ?? measurement?.weightKg ?? weightKg ?? 0);
-        if (declaredPairProgress.length > 0) {
+        if (!selectedIsTerminalOnly && declaredPairProgress.length > 0) {
           const afterProgress = declaredPairProgress.map((p) => {
             const matches = p.grade === grade && (!p.size || p.size === size);
             const nextReceived = Number((p.receivedKg + (matches ? addedKg : 0)).toFixed(3));
@@ -783,7 +892,7 @@ export function ReceivingStation({
           } else if (allDone) {
             setNotice({ tone: 'success', text: 'وزن اعلام‌شده همه ردیف‌ها تکمیل شد.' });
           }
-        } else if (terminalMode && deliveryBaskets.length + 1 >= expectedContainerCount) {
+        } else if (!selectedIsTerminalOnly && terminalMode && deliveryBaskets.length + 1 >= expectedContainerCount) {
           setStage('dispatch');
         }
       }
@@ -872,6 +981,7 @@ export function ReceivingStation({
     setExpectedRows([{ id: 1, grade: grades[0]?.code || '', expectedKg: '' }]);
     setShortageSeen(false);
     setSelectedDeclarationId('');
+    setDeclaredProductCode('');
     const firstProductCode = products[0]?.code || '';
     setProduct(firstProductCode);
     setGrade(grades.find((g: any) => g.productCodes?.includes(firstProductCode))?.code || '');
@@ -1100,6 +1210,7 @@ export function ReceivingStation({
                 ['کنترل کیفیت', [...new Set(deliveryBaskets.map((b) => b.qcStatus).filter(Boolean))].map(statusLabel).join('، ') || '—'],
                 ['مجموع ناخالص (kg)', deliveryBaskets.every((b) => b.grossWeightKg != null) ? faKg(deliveryBaskets.reduce((sum, b) => sum + Number(b.grossWeightKg), 0)) : '—'],
                 ['مجموع خالص (kg)', faKg(deliveryBaskets.reduce((sum, b) => sum + Number(b.weightKg || 0), 0))],
+                ...(soilTotalKg > 0 ? [['وزن خاک (ارسال به مدیر)', `${faKg(soilTotalKg)} kg`]] : []),
               ].map(([label, value]) => (
                 <div key={label} className="rounded-xl bg-[#f1f6f3] px-3 py-2.5 text-center">
                   <span className="text-[#4e6059]">{label}: </span>
@@ -1130,6 +1241,9 @@ export function ReceivingStation({
             <div><small className="text-[#4e6059]">تأمین‌کننده: </small><b>{completedDelivery.supplierName || completedDelivery.supplierCode}</b></div>
             <div><small className="text-[#4e6059]">کد تحویل: </small><b className="font-mono">{completedDelivery.code}</b></div>
             <div><small className="text-[#4e6059]">دریافت نهایی: </small><b className="font-mono text-[#176b50]">{faKg(completedDelivery.receivedTotalKg)} kg</b></div>
+            {Number(completedDelivery.soilTotalKg || soilTotalKg) > 0 && (
+              <div><small className="text-[#4e6059]">وزن خاک (ارسال‌شده برای مدیر): </small><b className="font-mono text-[#8a4b08]">{faKg(completedDelivery.soilTotalKg ?? soilTotalKg)} kg</b></div>
+            )}
             <div><small className="text-[#4e6059]">زمان ثبت: </small><b>{dtTehran(completedDelivery.completedAt || completedDelivery.startedAt)}</b></div>
           </div>
 
@@ -1220,9 +1334,9 @@ export function ReceivingStation({
             </button>
           </div>
 
-          {mixedProducts && (
-            <NoticeBanner tone="error">
-              این تحویل شامل چند محصول است. سبدها باید در تحویل‌های جداگانه ثبت شوند.
+          {soilTotalKg > 0 && (
+            <NoticeBanner tone="warn">
+              وزن خاک ثبت‌شده در این محموله ({faKg(soilTotalKg)} kg) با تکمیل محموله به‌صورت گزارش برای مدیر ارسال می‌شود.
             </NoticeBanner>
           )}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
@@ -1253,7 +1367,7 @@ export function ReceivingStation({
               >
                 بازگشت
               </button>
-              <ActionButton disabled={busy || mixedProducts || !coldDestination || !coldRoomOn} onClick={handleCompleteAndMoveToCold}>
+              <ActionButton disabled={busy || !coldDestination || !coldRoomOn} onClick={handleCompleteAndMoveToCold}>
                 {busy ? 'در حال انتقال...' : 'انتقال و تکمیل کل بچ'}
               </ActionButton>
             </div>
@@ -1464,12 +1578,15 @@ export function ReceivingStation({
                     {declaredPairProgress.map((pair, pairIdx) => {
                       const gLabel = gradeName(pair.grade);
                       const sLabel = pair.size ? sizeName(pair.size) : '';
-                      const isActive = grade === pair.grade && (!pair.size || size === pair.size);
+                      const isActive = isDeclaredProductSelected && grade === pair.grade && (!pair.size || size === pair.size);
                       return (
                         <button
                           key={`${pair.grade}-${pair.size}-${pairIdx}`}
                           type="button"
                           onClick={() => {
+                            if (defaultProductCode && product !== defaultProductCode) {
+                              setProduct(defaultProductCode);
+                            }
                             setGrade(pair.grade);
                             if (pair.size) setSize(pair.size);
                           }}
@@ -1541,8 +1658,7 @@ export function ReceivingStation({
                     id="rcv-product"
                     aria-label="محصول"
                     value={product}
-                    disabled={terminalMode && Boolean(deliveryProduct) && !editingBasketId}
-                    onChange={(e) => setProduct(e.target.value)}
+                    onChange={(e) => handleProductChange(e.target.value)}
                     className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px]"
                   >
                     {products.map((p) => (
@@ -1722,7 +1838,13 @@ export function ReceivingStation({
                         <b className="font-mono text-[16px] text-[#176b50]">{faKg(b.weightKg)} kg</b>
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#4e6059]">
-                        <span>{products.find((p) => p.code === b.product)?.name || b.product} · <span className="font-bold text-[#0e6242]">گرید {gradeName(b.grade)}</span>{b.size ? <> · <span className="font-bold text-[#8a4b08]">اندازه {sizeName(b.size)}</span></> : ''} · {dtTehran(b.createdAt)}</span>
+                        <span>
+                          {products.find((p) => p.code === b.product)?.name || b.product} ·{' '}
+                          {isTerminalOnlyBasket(b)
+                            ? <span className="font-bold text-[#8a4b08]">ثبت خاک (ارسال به مدیر)</span>
+                            : <><span className="font-bold text-[#0e6242]">گرید {gradeName(b.grade)}</span>{b.size ? <> · <span className="font-bold text-[#8a4b08]">اندازه {sizeName(b.size)}</span></> : ''}</>}
+                          {' '}· {dtTehran(b.createdAt)}
+                        </span>
                         <div className="flex flex-wrap gap-1.5">
                           <button
                             type="button"
@@ -1910,7 +2032,9 @@ export function ReceivingStation({
                   <b className="font-mono tabular-nums text-[#176b50]" dir="ltr">{faKg(b.weightKg)} kg</b>
                 </div>
                 <div className="text-[12px] text-[#425b52] break-words">
-                  {productLabel} · <span className="font-bold text-[#0e6242]">گرید {gradeLabel}</span>{sizeLabel ? <> · <span className="font-bold text-[#8a4b08]">اندازه {sizeLabel}</span></> : ''}
+                  {productLabel} · {isTerminalOnlyBasket(b)
+                    ? <span className="font-bold text-[#8a4b08]">ثبت خاک (ارسال به مدیر)</span>
+                    : <><span className="font-bold text-[#0e6242]">گرید {gradeLabel}</span>{sizeLabel ? <> · <span className="font-bold text-[#8a4b08]">اندازه {sizeLabel}</span></> : ''}</>}
                   {b.exceptionalOverrides?.length ? (
                     <span className="mr-1 inline-block rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">
                       استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || 'مقصد ثبت‌شده'}
@@ -1984,7 +2108,10 @@ export function ReceivingStation({
               >
                 <span className="tabular-nums">{basketPage * 4 + idx + 1}</span>
                 <b className="text-right font-mono break-all" dir="ltr">{containerCode}{b.exceptionalOverrides?.length ? <span aria-label="استثنا" title="استثنا" className="mr-1 inline-block h-2 w-2 rounded-full bg-[#b45309]" /> : null}</b>
-                <span className="break-words">{productLabel} · <span className="font-bold text-[#0e6242]">گرید {gradeLabel}</span>{sizeLabel ? <> · <span className="font-bold text-[#8a4b08]">اندازه {sizeLabel}</span></> : ''}{!canModify ? <span className="mr-1 inline-block"><StatusBadge text={statusLabel(b.status)} tone="warn" /></span> : null}{b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 inline-block rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}</span>
+                <span className="break-words">{productLabel} · {isTerminalOnlyBasket(b)
+                  ? <span className="font-bold text-[#8a4b08]">ثبت خاک (ارسال به مدیر)</span>
+                  : <><span className="font-bold text-[#0e6242]">گرید {gradeLabel}</span>{sizeLabel ? <> · <span className="font-bold text-[#8a4b08]">اندازه {sizeLabel}</span></> : ''}</>}
+                  {!canModify ? <span className="mr-1 inline-block"><StatusBadge text={statusLabel(b.status)} tone="warn" /></span> : null}{b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 inline-block rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}</span>
                 <b className="text-right font-mono tabular-nums text-[#176b50]" dir="ltr">{faKg(b.weightKg)} kg</b>
                 <div className="flex flex-wrap gap-1">
                   {!completedDelivery && (
