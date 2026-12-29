@@ -11,10 +11,12 @@ Start with the [project baseline](project-baseline.md) for confirmed decisions, 
 - The dated `*-review-2026-08-24.txt` files document reviews of receiving, inventory, production, packaging, quality control, shipping, transfers, traceability, consumables, events, settings, tasks, printing, fresh export and multi-site Cloud. Treat their findings as historical and verify their current status.
 - [Contribution guide](../CONTRIBUTING.md) and [agent rules](../AGENTS.md): team workflow and engineering constraints.
 
-## Team governance
+## Team governance and onboarding
 
+- [Onboarding handbook, 6 prompt templates & Fresh Review protocol](onboarding/README.md)
+- [Core & capability skills](../.agents/skills/ultratruffle-core/SKILL.md) (`ultratruffle-core`, `ultratruffle-frontend`, `ultratruffle-backend`, `ultratruffle-data-contracts`, `ultratruffle-infrastructure`, `ultratruffle-quality`)
 - [Agent rules](agent.md)
-- [Onboarding and workflow](instructure.md)
+- [Repository setup & collaboration guide](instructure.md)
 - [Task register](status.md)
 - [Journal](journal.md)
 - [Decisions](desicion.md)

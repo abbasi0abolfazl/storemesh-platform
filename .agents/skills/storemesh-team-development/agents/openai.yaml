@@ -1,4 +1,0 @@
-interface:
-  display_name: "StoreMesh Team Development"
-  short_description: "Two-branch team development, integration and safe cleanup"
-  default_prompt: "Use $storemesh-team-development in Contributor mode to inspect the StoreMesh repository, verify main and team/development, preserve all existing work, and implement only my assigned task."

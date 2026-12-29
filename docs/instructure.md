@@ -2,21 +2,25 @@
 
 مخزن: https://github.com/abbasi0abolfazl/storemesh-platform
 
-سیاست دائمی مخزن دقیقاً دو شاخه است: `main` برای نسخه Stable و `team/development` برای تمام توسعه و یکپارچه‌سازی. اعضا و عامل‌ها فقط روی شاخه موجود `team/development` کار می‌کنند؛ هیچ شاخه Feature/Fix/Integration/Infrastructure تازه‌ای نسازید. شاخه‌های قدیمی فقط تا پایان انتقال کنترل‌شده منابع گذار هستند. `main` در دو تحویل جاری بدون تغییر و بدون Merge باقی می‌ماند. ایلیا مسئول طراحی، یحیی پیاده‌سازی Frontend، محمدحسین Backend/Contracts و ابوالفضل معماری، Integration، Release و Repository Cleanup است. جزئیات در [Skill تیم](../.agents/skills/storemesh-team-development/SKILL.md) آمده است.
+سیاست شاخه‌بندی مخزن بر پایه دو شاخه پایدار **`team/development`** (توسعه، یکپارچه‌سازی و تست) و **`main`** (نسخه پایدار Production) است ([DEC-GIT-003](desicion.md#dec-git-003--feature-branches-to-teamdevelopment-and-release-to-main)):
+- هر عضو تیم یا هر قابلیت، پیش از شروع کار از آخرین `origin/team/development` یک شاخه کوتاه‌عمر می‌سازد (`feat/<name>-<task>`، `fix/<name>-<task>`، `docs/<name>-<task>` یا `test/<name>-<task>`).
+- پس از پیاده‌سازی در محدوده `Allowed Scope` و عبور از **چک مجدد در چت جدید (`Fresh Review Session`)**، شاخه از طریق Pull Request به `team/development` ارسال می‌شود تا در آنجا Review، Merge و تست شود.
+- پس از تست و تایید کامل روی `team/development`، تغییرات آماده از طریق **Release Pull Request** تاییدشده به `main` (Production) منتقل می‌شوند.
+- ایلیا مسئول طراحی، یحیی پیاده‌سازی Frontend، محمدحسین Backend/Contracts و ابوالفضل معماری، Integration، Release و مدیریت مخزن است.
+
+پیش از شروع هر تسک، [بسته آنبوردینگ UltratruffleCO](onboarding/README.md) (هندبوک گردش‌کار ۷ مرحله‌ای، ۶ قالب پرامپت و پروتکل بهداشت کانتکست / Fresh Double-Check) و ۶ Skill موجود در [`.agents/skills/`](../.agents/skills/ultratruffle-core/SKILL.md) را مطالعه کنید.
 
 ## دریافت و اجرا
 
-پس از فعال شدن دسترسی و قواعد توسط ابوالفضل، در پوشه‌ای جدا از کار قبلی اجرا کنید:
+پس از فعال شدن دسترسی توسط ابوالفضل، در پوشه‌ای جدا مخزن را دریافت و شاخه کاری خود را از `team/development` بسازید:
 
 ```bash
-git clone --single-branch --branch team/development https://github.com/abbasi0abolfazl/storemesh-platform.git
+git clone --branch team/development https://github.com/abbasi0abolfazl/storemesh-platform.git
 cd storemesh-platform
-git status --short --branch
-git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
-python3 .agents/skills/storemesh-team-development/scripts/preflight.py --mode contributor --verify-remote
-# If preflight confirms a clean, strictly-behind team/development checkout:
+git fetch origin team/development main
 git pull --ff-only origin team/development
-python3 .agents/skills/storemesh-team-development/scripts/preflight.py --mode contributor --verify-remote
+git switch -c feat/<your-name>-<short-task> origin/team/development
+git status --short --branch
 node --version
 cd apps/react-clients
 pnpm install --frozen-lockfile
@@ -27,38 +31,42 @@ node scripts/dev.mjs seed
 node launcher.mjs
 ```
 
-Node.js 22، pnpm و Docker Compose لازم‌اند. برای محیط تک‌سایت و حفظ Volume، [راهنمای محلی](local-development.md) را بخوانید. ورودی‌های مستقیم Web روی localhost:8080، Terminal روی localhost:8081 و PDA روی localhost:8082 هستند؛ Hub حذف می‌شود. هر سرویس ساختار و build/اجرای مستقل دارد و از همان سورس Frontend و Site Backend واقعی با داده آزمایشی استفاده می‌کند. برای اجرای فقط یک سرویس از node launcher.mjs --client=web (یا terminal/pda) استفاده کنید. Figma مرجع اصلی طراحی است؛ export آن فقط مرجع و تاریخچه است. هیچ Preview/Demo مستقل توسعه یا اجرا نمی‌شود. Build از apps/react-clients با pnpm run build:all انجام می‌شود. هیچ داده مشتری وارد محیط آزمایش نشود؛ آزمون‌ها مطابق [مشارکت](../CONTRIBUTING.md) و [خط مبنا](project-baseline.md). این مسیر پس از انتشار مجاز candidate جدید مبنای onboarding تیم است.
+Node.js 22، pnpm و Docker Compose لازم‌اند. برای محیط تک‌سایت و حفظ Volume، [راهنمای محلی](local-development.md) را بخوانید. ورودی‌های مستقیم Web روی localhost:8080، Terminal روی localhost:8081 و PDA روی localhost:8082 هستند؛ Hub حذف می‌شود. هر سرویس ساختار و build/اجرای مستقل دارد و از همان سورس Frontend و Site Backend واقعی با داده آزمایشی استفاده می‌کند. برای اجرای فقط یک سرویس از node launcher.mjs --client=web (یا terminal/pda) استفاده کنید. Figma مرجع اصلی طراحی است؛ export آن فقط مرجع و تاریخچه است. هیچ Preview/Demo مستقل توسعه یا اجرا نمی‌شود. Build از apps/react-clients با pnpm run build:all انجام می‌شود. هیچ داده مشتری وارد محیط آزمایش نشود؛ آزمون‌ها مطابق [مشارکت](../CONTRIBUTING.md) و [خط مبنا](project-baseline.md).
 
-## روند همکاری
+## روند همکاری و تحویل Pull Request
 
-در محیط جدید، فقط شاخه موجود `team/development` را clone کنید و ref پایدار `main` را نیز برای preflight به‌صورت tracking دریافت کنید. پیش از هر Pull، Skill و preflight با `--verify-remote` را اجرا کنید؛ فقط اگر Working Tree تمیز و شاخه صرفاً عقب‌مانده بود fast-forward مجاز است. در checkout موجود یا Worktree دارای تغییر قبلی، هیچ Pull/Switch/Overwrite خودکار انجام ندهید. هماهنگی فایل‌های مشترک با ابوالفضل الزامی است. Commit/Push فقط با مجوز صریح و روی `team/development` مجاز است؛ به `main` مستقیم push نکنید.
+هر تسک جدید از آخرین `origin/team/development` روی یک شاخه کوتاه‌عمر اختصاصی شروع می‌شود. پیش از باز کردن PR:
+1. چرخه ۷ مرحله‌ای و ۶ قالب پرامپت در [کتابخانه پرامپت‌ها](onboarding/02_prompt_templates_library.md) را دنبال کنید.
+2. حتماً مرحله **چک مجدد در چت جدید (`Fresh Review Session`)** را با `$ultratruffle-core` و `$ultratruffle-quality` اجرا کنید تا `git diff`، فایل‌های `Untracked` و تست‌ها مستقل راستی‌آزمایی شوند.
+3. گزارش ۱۰ بخشی نهایی را آماده کنید، روی شاخه اختصاصی خودتان Commit/Push بزنید و Pull Request به مقصد `team/development` باز کنید:
 
 ```bash
 git add <reviewed-files>
 git diff --cached
-git commit -m "نوع: شرح تغییر"
-git push origin team/development
+git commit -m "type(scope): concise description"
+git push -u origin feat/<your-name>-<short-task>
 ```
 
-اگر push رد شد یا pull به تعارض رسید، force push، reset، stash خودکار یا بازنویسی انجام ندهید. خروجی و تغییرات را حفظ کرده و با ابوالفضل هماهنگ کنید. عامل بدون اجازه صریح شما commit یا push نمی‌کند. به `main` مستقیم push نکنید.
+هرگز به `team/development` یا `main` مستقیم Push یا Force Push نکنید. در صورت بروز Merge Conflict با صاحب تغییر و ابوالفضل هماهنگ شوید و از `reset --hard` یا بازنویسی کار دیگران پرهیز کنید. ایجنت هوش مصنوعی بدون اجازه صریح شما حق اجرای `commit`، `push`، `merge` یا استقرار ندارد.
 
 ## حفظ کار قبلی
 
 مخزن و شاخه‌های قبلی را دست‌نخورده نگه دارید و clone جدا بسازید. diff واقعی کار قبلی را با ابوالفضل بررسی و فقط تغییرات مشخص و تأییدشده را انتخابی منتقل کنید؛ کل مخزن را کپی نکنید. پیش از تغییر فایل مشترک با مسئول آن هماهنگ کنید و هیچ تغییر دیگران را بازنویسی نکنید.
 
-## متن اولیه برای عامل کدنویسی
+## قالب شروع تسک و Skillهای تیمی
 
-> ابتدا AGENTS.md، docs/agent.md، docs/instructure.md، docs/status.md، docs/desicion.md و خط مبنا و دستورهای تو در تو را بخوان. مسیر، شاخه و git status و diff را بررسی و تمام تغییرات موجود را حفظ کن. فقط در team/development و محدوده توافق‌شده کار کن؛ شاخه جدید نساز، مگر tracking محلی همین شاخه موجود در صورت نیاز. هیچ stash، reset، overwrite یا انتقال خودکار کار قبلی انجام نده. پیش از همگام‌سازی ایمنی آن را بررسی کن و تعارض را به ابوالفضل ارجاع بده. تغییرات را بازبینی و آزمون‌های لازم و محدودیت‌ها را گزارش کن. بدون اجازه صریح من commit، push، merge یا deploy نکن.
+برای شروع هر تسک، از **قالب ۱** در [کتابخانه پرامپت‌ها](onboarding/02_prompt_templates_library.md) استفاده کنید که ساختار `$ultratruffle-core` و Skillهای تخصصی `.agents/skills/ultratruffle-*` را فعال می‌کند:
+- `$ultratruffle-core` (همیشه)
+- `$ultratruffle-frontend` / `$ultratruffle-backend` / `$ultratruffle-data-contracts` / `$ultratruffle-infrastructure` (بر اساس نیاز تسک)
+- `$ultratruffle-quality` (اجباری در Fresh Review Session)
 
-## Skill تیم
-
-در عامل پشتیبان Skill، `$storemesh-team-development` را فراخوانی کنید. دستورها و بررسی فقط‌خواندنی در [راهنمای Skill](../.agents/skills/storemesh-team-development/SKILL.md) آمده است. Skill جایگزین کنترل دسترسی GitHub نیست.
+این Skillها جایگزین کنترل دسترسی GitHub و بررسی انسانی نیستند.
 
 ## اولویت فعال — 2026-12-13
 
-[نقشه راه پایلوت](roadmap.md) و DEC-MVP-001 را بخوانید. قاعده دائمی DEC-UI-001 و [گیت تطابق رابط](ui-backend-change-control.md#current-ui-parity-gate) برای همه اعضا الزامی است: ایلیا مرجع و تغییرات طراحی را مشخص می‌کند؛ یحیی تغییرات رابط رسمی React را تطبیق می‌دهد؛ محمدحسین سازگاری قرارداد و منطق واقعی را بررسی می‌کند؛ ابوالفضل تطابق و شواهد را پیش از پذیرش بازبینی می‌کند. هیچ تغییر Figma صرفاً با Build یا Commit موفق، تحویل عملیاتی محسوب نمی‌شود. پیش از اعلام تکمیل، `python3 scripts/check-ui-parity.py` را از ریشه مخزن اجرا کنید. محل توسعه و یکپارچه‌سازی فعال تیم صرفاً `team/development` است و `main` برای نسخه Stable دست‌نخورده می‌ماند (شاخه تاریخی `integration/mvp-consolidation` صرفاً منبع انتقال قبلی بوده و برای اعضای عادی مجاز نیست). کارهای خارج از محدوده پایلوت به Backlog پس از بازخورد منتقل شوند و تغییر فایل مشترک با مسئول آن هماهنگ شود. این دستور، مجوز Commit/Push/Merge/Deploy یا تغییر قواعد کسب‌وکار نیست.
+[نقشه راه پایلوت](roadmap.md) و DEC-MVP-001 را بخوانید. قاعده دائمی DEC-UI-001 و [گیت تطابق رابط](ui-backend-change-control.md#current-ui-parity-gate) برای همه اعضا الزامی است: ایلیا مرجع و تغییرات طراحی را مشخص می‌کند؛ یحیی تغییرات رابط رسمی React را تطبیق می‌دهد؛ محمدحسین سازگاری قرارداد و منطق واقعی را بررسی می‌کند؛ ابوالفضل تطابق و شواهد را پیش از پذیرش بازبینی می‌کند. هیچ تغییر Figma صرفاً با Build یا Commit موفق، تحویل عملیاتی محسوب نمی‌شود. پیش از اعلام تکمیل، `python3 scripts/check-ui-parity.py` را از ریشه مخزن اجرا کنید. کارهای جدید روی شاخه‌های کوتاه‌عمر از `team/development` پیاده‌سازی و پس از Merge و تست در `team/development` و تایید مالک، از طریق Release PR به `main` (Production) منتقل می‌شوند. کارهای خارج از محدوده پایلوت به Backlog پس از بازخورد منتقل شوند و تغییر فایل مشترک با مسئول آن هماهنگ شود. این دستور، مجوز Commit/Push/Merge/Deploy یا تغییر قواعد کسب‌وکار نیست.
 
-**قاعده مشترک UI:** ایلیا طراحی مصوب را مشخص می‌کند و ایلیا/یحیی تغییر UI را مستقیماً در `apps/react-clients` با هماهنگی محمدحسین انجام می‌دهند. یک Frontend و یک Backend، بدون پیش‌نمایش مستقل. تغییر طراحی همراه پیاده‌سازی و آزمون همان تغییر است. این سیاست در candidate فعال است و هنوز روی شاخه تیم منتشر نشده است.
+**قاعده مشترک UI:** ایلیا طراحی مصوب را مشخص می‌کند و ایلیا/یحیی تغییر UI را مستقیماً در `apps/react-clients` با هماهنگی محمدحسین انجام می‌دهند. یک Frontend و یک Backend، بدون پیش‌نمایش مستقل. تغییر طراحی همراه پیاده‌سازی و آزمون همان تغییر است.
 
 ## اجرای Antigravity
 

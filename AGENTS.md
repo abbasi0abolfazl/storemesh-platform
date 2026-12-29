@@ -66,14 +66,30 @@ Rules:
 
 - **معماری نهایی مصوب DEC-UI-001:** فقط یک Frontend در `apps/react-clients` و یک Backend فعال در `apps/site-server` با PostgreSQL 17؛ بدون برنامه، mode، ورودی یا runtime مستقل Preview/Demo/Prototype. Web، Terminal و PDA سه سرویس رابط مستقل با entry/build/اجرای مستقیم خود در یک سورس رسمی‌اند؛ Hub و درگاه انتخاب کلاینت وجود ندارد. هر سرویس از طریق API و قراردادهای مشترک به Site Backend متصل است. Launcher صرفاً Frontend را اجرا می‌کند و Compose مالک Backend/DB است. Figma مرجع اصلی طراحی و گردش است، export آن فقط snapshot مرجع است و دستورهای قدیمی داخل آن صرفاً سابقه‌اند. همه تغییرات طراحی مستقیماً در Frontend رسمی و تست‌های آن اعمال شوند. بررسی طراحی و تست مالک روی همان برنامه واقعی با داده آزمایشی مستقل انجام شود. کلاینت کلاسیک و Cloud به‌عنوان مسیر رسمی دوم اجرا نشوند؛ کد و تاریخچه حذف نشوند. اثبات معماری واحد و تطابق واقعی شرط خروج MVP-02 است.
 
-## ۶. همکاری تیمی
+## ۶. همکاری تیمی و گردش‌کار استاندارد UltratruffleCO
 
-اعضای تیم و عامل‌ها فقط روی شاخه موجود `team/development` توسعه می‌دهند؛ `main` فقط Stable است. سیاست دائمی مخزن دقیقاً دو شاخه `main` و `team/development` است. هیچ شاخه Feature/Fix/Integration/Infrastructure تازه‌ای ایجاد نشود. شاخه‌ها و Worktreeهای قدیمی فقط تا پایان انتقال کنترل‌شده، منابع موقت و فقط‌خواندنی‌اند. ابوالفضل مالک Integration، Release و Cleanup است؛ این نقش مجوز حذف یا انتشار خودکار نیست. [Skill تیم](.agents/skills/storemesh-team-development/SKILL.md) و [راهنمای عامل](docs/agent.md) را بخوانید.
+سیاست شاخه‌بندی مخزن بر پایه دو شاخه پایدار **`team/development`** (شاخه یکپارچه‌سازی و تست تیمی) و **`main`** (شاخه پایدار Production) است (رکورد تصمیم [DEC-GIT-003](docs/desicion.md#dec-git-003--feature-branches-to-teamdevelopment-and-release-to-main)):
 
-برای شروع کار عادی تیم، از [$storemesh-team-development](.agents/skills/storemesh-team-development/SKILL.md) و بررسی فقط‌خواندنی آن استفاده کنید. این Skill جایگزین کنترل دسترسی GitHub نیست.
+1. **شاخه‌بندی تسک‌ها و قابلیت‌ها:**
+   - هر عضو تیم یا هر قابلیت، پیش از شروع کار از آخرین `origin/team/development` یک شاخه کوتاه‌عمر اختصاصی می‌سازد (`feat/<name>-<task>`، `fix/<name>-<task>`، `docs/<name>-<task>` یا `test/<name>-<task>`).
+   - تغییرات پس از تکمیل، تست و عبور از **چک مجدد در چت جدید (`Fresh Review Session`)** از طریق Pull Request به `team/development` ارسال می‌شوند تا در آنجا Review، Merge و تست یکپارچه شوند.
+   - انتقال تغییرات تست‌شده از `team/development` به `main` (Production) تنها از طریق **Release Pull Request** تاییدشده توسط مالک/Tech Lead انجام می‌شود.
+   - Push مستقیم و Force Push به `team/development` و `main` ممنوع است.
+
+2. **بسته ۶ Skill استاندارد تیمی (`.agents/skills/`):**
+   - پیش از هر کار، [ultratruffle-core](.agents/skills/ultratruffle-core/SKILL.md) را به‌عنوان هسته مشترک اعمال کنید و فقط Skillهای تخصصی متناسب با سطح تغییر تسک را فعال نمایید:
+     - [ultratruffle-frontend](.agents/skills/ultratruffle-frontend/SKILL.md)
+     - [ultratruffle-backend](.agents/skills/ultratruffle-backend/SKILL.md)
+     - [ultratruffle-data-contracts](.agents/skills/ultratruffle-data-contracts/SKILL.md)
+     - [ultratruffle-infrastructure](.agents/skills/ultratruffle-infrastructure/SKILL.md)
+     - [ultratruffle-quality](.agents/skills/ultratruffle-quality/SKILL.md) (اجباری در Fresh Review Session)
+   - همچنین راهنمای آنبوردینگ، ۶ قالب پرامپت استاندارد و پروتکل بهداشت کانتکست (قانون ۳ خطا و Fresh Double-Check) را در [بسته آنبوردینگ](docs/onboarding/README.md) و [راهنمای شروع همکاری](docs/instructure.md) و [راهنمای عامل](docs/agent.md) بخوانید.
+
+3. **مرز مجوز ایجنت هوش مصنوعی:**
+   - ایجنت در هیچ حالتی مجاز نیست بدون درخواست و تایید صریح، دستورهای `git commit`، `git push`، `git merge`، `git reset --hard`، `git clean -fd`، `git push --force`، `git rebase` یا استقرار را اجرا کند. این دستورها جایگزین کنترل دسترسی GitHub نیستند.
 
 ## ۷. اولویت تحویل نسخه آزمایشی (DEC-MVP-001)
 
 - **اولویت جاری مالک (DEC-UI-002، 2026-12-14):** اولین اقدام اجرایی بعدی `UI-REPLACE-01` است: رابط منتخب `apps/figma-make-ui` در `e53ce4a43030ab07fa2fb510ca98d1e1568419fb` جایگزین ظاهر عملیاتی فعلی در `apps/react-clients` شود؛ ترمینال اول، سپس Web/PDA مرتبط. تغییر رنگ، برند یا چند کنترل به‌تنهایی اجرای این تصمیم نیست. Backend و اتصال واقعی حفظ شوند؛ Hub/Preview برنگردد. موارد ناقص در بدهی/TODOهای [status](docs/status.md) ثبت و در اولین نوبت پس از جایگزینی پیگیری شوند؛ بازآرایی گسترده پس از اولین پایلوت/UAT. دستور این نوبت صرفاً ثبت تصمیم و TODO است و اجرای محصول را آغاز نمی‌کند. [DEC-UI-002](docs/desicion.md) بر ترتیب اجرای متعارض در دستورهای قدیمی‌تر مقدم است.
-- هدف فعال: یکپارچه‌سازی کدهای موجود، نسخه عملیاتی محدود Receiving/Inventory/Traceability و ارزیابی کاربر در محیط آزمایشی کنترل‌شده. نقشه راه و گیت آن در [roadmap](docs/roadmap.md)، توقف‌گاه در [status](docs/status.md) است. تصمیم‌های باز را حدس نزنید؛ محدوده قابل دسترسی را ایمن نگه دارید. معیارهای فنی و Production فوق، Phase 4 و سیاست شاخه تیمی کاهش نمی‌یابند.
-- شاخه `integration/mvp-consolidation` و سایر شاخه‌های قدیمی فقط منابع انتقال در دوره گذارند؛ شاخه جدید نسازید. انتقال کارها به `team/development` فقط با بررسی diff/commit و حفظ Worktree انجام شود. سیاست نهایی دو شاخه است؛ در دو تحویل فعلی هیچ Merge/Push/تغییری روی `main` مجاز نیست. تمام Branch Cleanup به مجوز صریح مالک برای فهرست دقیق شاخه‌ها نیاز دارد. تست هدفمند و ثبت شواهد الزامی است.
+- هدف فعال: یکپارچه‌سازی کدهای موجود، نسخه عملیاتی محدود Receiving/Inventory/Traceability و ارزیابی کاربر در محیط آزمایشی کنترل‌شده. نقشه راه و گیت آن در [roadmap](docs/roadmap.md)، توقف‌گاه در [status](docs/status.md) است. تصمیم‌های باز را حدس نزنید؛ محدوده قابل دسترسی را ایمن نگه دارید. معیارهای فنی و Production فوق و کیفیت پذیرش کاهش نمی‌یابند.
+- شاخه `integration/mvp-consolidation` و سایر شاخه‌های تاریخی فقط منابع مرجع در دوره گذار بوده‌اند؛ انتقال کارها فقط با بررسی diff/commit انجام شود. کارهای جدید روی شاخه‌های کوتاه‌عمر از `team/development` توسعه یافته و پس از Merge و تست در `team/development` و تایید مالک، از طریق Release PR به `main` می‌روند. تست هدفمند و ثبت شواهد الزامی است.

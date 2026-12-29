@@ -29,9 +29,9 @@ The old root scripts/start-all.sh and scripts/seed-data.sh refer to obsolete pat
 
 ## Documentation and workflow
 
-Start with the [documentation index](docs/README.md), [approved requirements](docs/anbarsys-spec.md), [UI/backend decisions](docs/ui-backend-change-control.md), and [baseline](docs/project-baseline.md). Historical audits and test counts are not current release evidence.
+Start with the [documentation index](docs/README.md), [team onboarding & prompt templates](docs/onboarding/README.md), [UltratruffleCO team skills](.agents/skills/ultratruffle-core/SKILL.md), [approved requirements](docs/anbarsys-spec.md), [UI/backend decisions](docs/ui-backend-change-control.md), and [baseline](docs/project-baseline.md). Historical audits and test counts are not current release evidence.
 
-Team members work on the shared `team/development` branch; see the [onboarding guide](docs/instructure.md). Abolfazl controls integration and release branches. Follow [CONTRIBUTING](CONTRIBUTING.md) and applicable [agent instructions](AGENTS.md), including nested instructions. No direct or force pushes to `main`. The [baseline](docs/project-baseline.md) defines separate Stable Development Baseline and Production Release criteria; the project is not yet asserted operationally ready.
+Contributors and features branch from `team/development` (`feat/...`, `fix/...`, `docs/...`, `test/...`), complete a Fresh Double-Check review (`ultratruffle-quality`), and open a Pull Request into `team/development` for review, merge, and integration testing. Verified and approved changes on `team/development` are then promoted to `main` (production) via a release PR. See [onboarding guide](docs/instructure.md), [CONTRIBUTING](CONTRIBUTING.md), and [agent instructions](AGENTS.md), including nested instructions. No direct or force pushes to `team/development` or `main`. The [baseline](docs/project-baseline.md) defines separate Stable Development Baseline and Production Release criteria; the project is not yet asserted operationally ready.
 
 ## Official local product — development and controlled evaluation
 
