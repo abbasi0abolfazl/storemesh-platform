@@ -1572,15 +1572,6 @@ export function ReceivingStation({
                           <span className="truncate font-mono text-[13px] font-bold text-[#5c726b]" dir="ltr">
                             {d.code}{timeLabel ? ` · ${timeLabel}` : ''}
                           </span>
-                          <span
-                            className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
-                              isSelected
-                                ? 'bg-[#176b50] text-white'
-                                : 'bg-[#eaf3ef] text-[#176b50] group-hover:bg-[#176b50] group-hover:text-white'
-                            }`}
-                          >
-                            {isSelected ? '✓ انتخاب شد' : 'انتخاب ←'}
-                          </span>
                         </div>
                       </button>
                     );

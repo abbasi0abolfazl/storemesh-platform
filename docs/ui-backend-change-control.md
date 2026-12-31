@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "a3a4255985bd49c6a700e1aa9fb67b1b8a956e4b0ff00f205eb26afb1bce8120",
+  "operational_sha256": "4e68183999df043bfe1fd5893b7a9c29b0dc9c0c65a75ed596eef540b603dac0",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-directed uiux item 14 card hierarchy (2026-12-31)",
-  "approval_evidence": "Checklist item 14 on uiux, owner clarified hierarchy: tier1 supplier and weight biggest, tier2 weight details (grade/size/weight chips), tier3 sender person, tier4 time and code smallest. Verified locally: typecheck, build:terminal, build:web.",
+  "reviewed_by": "Owner-directed uiux item 15 remove selected label (2026-12-31)",
+  "approval_evidence": "Checklist item 15 on uiux: selected label removed from shipment cards; open-shipment-after-back part fixed by items 11 and 13. Verified locally: typecheck, build:terminal, build:web.",
   "surfaces": {
     "web": {
       "status": "PASS",
