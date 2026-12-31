@@ -102,6 +102,7 @@ export function ReceivingStation({
   // Touch-friendly terminal basket paged modal & single-use container creation
   const [showBasketList, setShowBasketList] = useState(false);
   const [basketPage, setBasketPage] = useState(0);
+  const [captureBasketPage, setCaptureBasketPage] = useState(0);
   const [singleUseOpen, setSingleUseOpen] = useState(false);
   const [singleUseCapacityKg, setSingleUseCapacityKg] = useState(25);
   const [singleUseType, setSingleUseType] = useState(() => readSingleUseTypes()[0] || '');
@@ -331,6 +332,7 @@ export function ReceivingStation({
     return coldOnly.length ? coldOnly : active;
   }, [zones]);
 
+  useEffect(() => { setCaptureBasketPage(0); }, [deliveryBaskets.length]);
   const newestFirstBaskets = useMemo(() => [...deliveryBaskets].reverse(), [deliveryBaskets]);
 
   const renderEditIcon = () => (
@@ -1791,8 +1793,9 @@ export function ReceivingStation({
               {newestFirstBaskets.length === 0 ? (
                 <EmptyState>هنوز سبدی برای این تحویل ثبت نشده است.</EmptyState>
               ) : (
-                <div className="max-h-[280px] flex-1 space-y-2 overflow-y-auto pl-1">
-                  {newestFirstBaskets.map((b, idx) => {
+                <div className="flex-1 space-y-2">
+                  {newestFirstBaskets.slice(captureBasketPage * 4, captureBasketPage * 4 + 4).map((b, pageIdx) => {
+                    const idx = captureBasketPage * 4 + pageIdx;
                     const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || '—';
                     const productLabel = products.find((p) => p.code === b.product)?.name || b.product;
                     const gradeLabel = gradeName(b.grade);
@@ -1907,6 +1910,29 @@ export function ReceivingStation({
                       </div>
                     );
                   })}
+                  {newestFirstBaskets.length > 4 && (
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={captureBasketPage === 0}
+                        onClick={() => setCaptureBasketPage((v) => Math.max(0, v - 1))}
+                        className="h-12 min-h-[48px] rounded-xl border border-[#cbd8d2] bg-white px-4 text-[14px] font-bold text-[#174237] disabled:opacity-40"
+                      >
+                        → قبلی
+                      </button>
+                      <span className="text-[13px] font-extrabold text-[#425b52]">
+                        صفحه {faKg(captureBasketPage + 1)} از {faKg(Math.ceil(newestFirstBaskets.length / 4))}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={captureBasketPage >= Math.ceil(newestFirstBaskets.length / 4) - 1}
+                        onClick={() => setCaptureBasketPage((v) => v + 1)}
+                        className="h-12 min-h-[48px] rounded-xl border border-[#cbd8d2] bg-white px-4 text-[14px] font-bold text-[#174237] disabled:opacity-40"
+                      >
+                        بعدی ←
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </Card>
