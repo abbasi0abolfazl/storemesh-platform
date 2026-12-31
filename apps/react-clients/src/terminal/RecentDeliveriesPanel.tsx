@@ -48,58 +48,78 @@ export function RecentDeliveriesPanel({ onEdit }: { onEdit?: (deliveryId: string
         )}
 
         <div className="min-h-0 flex-1 overflow-auto">
-          <div className="min-w-[640px]">
-            <div className="grid grid-cols-[.95fr_.9fr_1.15fr_.45fr_.7fr_.85fr_auto] gap-2 bg-[#fbfdfc] px-3 py-1.5 text-[12px] font-bold text-[#4d5f58]">
-              <span>کد</span>
-              <span>بچ تجمیعی</span>
-              <span>تأمین‌کننده</span>
-              <span>سبد</span>
-              <span>وزن</span>
-              <span>وضعیت</span>
-              <span>عملیات</span>
+          {loading ? (
+            <p className="px-5 py-8 text-center text-[14px] text-[#4d5f58]">در حال دریافت فهرست تحویل‌ها...</p>
+          ) : rows.length === 0 ? (
+            <div className="p-4">
+              <EmptyState>تحویلی ثبت نشده است.</EmptyState>
             </div>
-
-            {loading ? (
-              <p className="px-5 py-8 text-center text-[14px] text-[#4d5f58]">در حال دریافت فهرست تحویل‌ها...</p>
-            ) : rows.length === 0 ? (
-              <div className="p-4">
-                <EmptyState>تحویلی ثبت نشده است.</EmptyState>
-              </div>
-            ) : (
-              rows.map((row) => (
-                <div
-                  key={row.id || row.code}
-                  className="grid grid-cols-[.95fr_.9fr_1.15fr_.45fr_.7fr_.85fr_auto] items-center gap-2 border-t border-[#e8efeb] px-3 py-1.5 text-[12px]"
-                >
-                  <div className="min-w-0">
-                    <b className="block truncate text-right font-mono text-[#17342d]" dir="ltr">{row.code}</b>
-                    <small className="block truncate text-[11px] text-[#4d5f58]">{dtTehran(row.startedAt)}</small>
-                  </div>
-                  <b className="truncate text-right font-mono text-[#365c4f]" dir="ltr">{row.batchCode || row.rootBatchCode || '—'}</b>
-                  <span className="truncate">{row.supplierName || row.supplierCode || '—'}</span>
-                  <b className="font-mono">{faKg((row.baskets || []).length)}</b>
-                  <b className="text-right font-mono whitespace-nowrap" dir="ltr">{faKg(row.receivedTotalKg ?? 0)} kg</b>
-                  <div>
-                    <StatusBadge
-                      text={statusLabel(row.status)}
-                      tone={row.status === 'COMPLETED' ? 'good' : row.status === 'OPEN' ? 'warn' : 'bad'}
-                    />
-                  </div>
-                  <div>
-                    {row.status !== 'CANCELLED' && onEdit && (
-                      <button
-                        type="button"
-                        onClick={() => onEdit(row.id)}
-                        className="min-h-[36px] whitespace-nowrap rounded-lg bg-[#176b50] px-3 text-[12px] font-bold text-white hover:bg-[#14573f]"
-                      >
-                        اصلاح
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+          ) : (
+            <table className="w-full min-w-[680px] table-fixed border-collapse text-[12px]">
+              <colgroup>
+                <col className="w-[18%]" />
+                <col className="w-[17%]" />
+                <col className="w-[19%]" />
+                <col className="w-[8%]" />
+                <col className="w-[13%]" />
+                <col className="w-[14%]" />
+                <col className="w-[11%]" />
+              </colgroup>
+              <thead className="sticky top-0 z-10 border-b border-[#c9dbd3] bg-[#edf4f1] text-[12px] font-extrabold text-[#2b473d]">
+                <tr>
+                  <th className="border-l border-[#d7e5df] px-2.5 py-2 text-center">کد</th>
+                  <th className="border-l border-[#d7e5df] px-2.5 py-2 text-center">بچ تجمیعی</th>
+                  <th className="border-l border-[#d7e5df] px-2.5 py-2 text-center">تأمین‌کننده</th>
+                  <th className="border-l border-[#d7e5df] px-2 py-2 text-center">سبد</th>
+                  <th className="border-l border-[#d7e5df] px-2.5 py-2 text-center">وزن</th>
+                  <th className="border-l border-[#d7e5df] px-2.5 py-2 text-center">وضعیت</th>
+                  <th className="px-2.5 py-2 text-center">عملیات</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr
+                    key={row.id || row.code}
+                    className="border-b border-[#e2ebe7] bg-white transition-colors hover:bg-[#f6faf8]"
+                  >
+                    <td className="border-l border-[#e6efeb] px-2.5 py-1.5 text-center">
+                      <b className="block truncate font-mono text-[#17342d]" dir="ltr">{row.code}</b>
+                      <small className="block truncate text-[11px] text-[#4d5f58]" dir="ltr">{dtTehran(row.startedAt)}</small>
+                    </td>
+                    <td className="border-l border-[#e6efeb] px-2.5 py-1.5 text-center">
+                      <b className="block truncate font-mono text-[#365c4f]" dir="ltr">{row.batchCode || row.rootBatchCode || '—'}</b>
+                    </td>
+                    <td className="border-l border-[#e6efeb] px-2.5 py-1.5 text-center">
+                      <span className="block truncate text-[#18302a]">{row.supplierName || row.supplierCode || '—'}</span>
+                    </td>
+                    <td className="border-l border-[#e6efeb] px-2 py-1.5 text-center font-mono font-bold text-[#17342d]">
+                      {faKg((row.baskets || []).length)}
+                    </td>
+                    <td className="border-l border-[#e6efeb] px-2.5 py-1.5 text-center">
+                      <b className="whitespace-nowrap font-mono text-[#17342d]" dir="ltr">{faKg(row.receivedTotalKg ?? 0)} kg</b>
+                    </td>
+                    <td className="border-l border-[#e6efeb] px-2.5 py-1.5 text-center">
+                      <StatusBadge
+                        text={statusLabel(row.status)}
+                        tone={row.status === 'COMPLETED' ? 'good' : row.status === 'OPEN' ? 'warn' : 'bad'}
+                      />
+                    </td>
+                    <td className="px-2.5 py-1.5 text-center">
+                      {row.status !== 'CANCELLED' && onEdit && (
+                        <button
+                          type="button"
+                          onClick={() => onEdit(row.id)}
+                          className="min-h-[34px] whitespace-nowrap rounded-lg bg-[#176b50] px-3 text-[12px] font-bold text-white hover:bg-[#14573f]"
+                        >
+                          اصلاح
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </section>
     </main>

@@ -53,6 +53,12 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
   const criticalShortages = exceptions.filter(
     (x) => x.type === 'CRITICAL_WEIGHT_SHORTAGE' && ['OPEN', 'ASSIGNED', 'IN_PROGRESS'].includes(x.status),
   );
+  const soilReports = exceptions.filter(
+    (x) => x.type === 'SOIL_WEIGHT_REPORTED' && ['OPEN', 'ASSIGNED', 'IN_PROGRESS'].includes(x.status),
+  );
+  const totalReportedSoilKg = Number(
+    soilReports.reduce((sum, x) => sum + Number(x.shortageDetails?.soilWeightKg || 0), 0).toFixed(3),
+  );
 
   // Zone distribution from real inventory
   const zoneTotals = new Map<string, number>();
@@ -79,10 +85,10 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
       .slice(0, 2)
       .map((x) => ({
         title: x.note || x.type || 'استثناء باز',
-        badgeText: 'P4',
-        badgeColor: '#c64545',
-        badgeBg: '#fbe6e6',
-        screen: 'overrides' as WebScreen,
+        badgeText: x.type === 'SOIL_WEIGHT_REPORTED' ? 'خاک' : 'P4',
+        badgeColor: x.type === 'SOIL_WEIGHT_REPORTED' ? '#8a4b08' : '#c64545',
+        badgeBg: x.type === 'SOIL_WEIGHT_REPORTED' ? '#fff3d6' : '#fbe6e6',
+        screen: (x.type === 'SOIL_WEIGHT_REPORTED' ? 'receiving' : 'overrides') as WebScreen,
       })),
     ...tasks
       .filter((t) => ['OPEN', 'IN_PROGRESS'].includes(t.status))
@@ -138,6 +144,36 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
           <b>هشدار افت بحرانی وزن ({faKg(criticalShortages.length)} مورد):</b>{' '}
           {criticalShortages.slice(0, 3).map((x) => x.note || x.entityId).join(' | ')}
         </NoticeBanner>
+      )}
+
+      {soilReports.length > 0 && (
+        <Card className="border-[#e6d1a5] bg-[#fffaf0] p-4">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h4 className="text-[15px] font-extrabold text-[#6e3d06]">
+                گزارش‌های وزن خاک ({faKg(soilReports.length)} مورد)
+              </h4>
+              <StatusBadge text={`${faKg(totalReportedSoilKg)} kg`} tone="warn" />
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('receiving')}
+              className="rounded-lg border border-[#d6b36c] bg-white px-3 py-1 text-[13px] font-bold text-[#6e3d06] hover:bg-[#fff3d6]"
+            >
+              مشاهده در دریافت
+            </button>
+          </div>
+          <div className="space-y-1.5">
+            {soilReports.slice(0, 5).map((x) => (
+              <div key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#f0e0ba] bg-white px-3 py-2 text-[13px] text-[#3c2d15]">
+                <span>{x.note || x.entityId}</span>
+                {Number(x.shortageDetails?.soilWeightKg || 0) > 0 && (
+                  <b className="font-mono text-[#8a4b08]" dir="ltr">{faKg(x.shortageDetails.soilWeightKg)} kg</b>
+                )}
+              </div>
+            ))}
+          </div>
+        </Card>
       )}
 
       {/* Exact 3 Figma StatCards */}

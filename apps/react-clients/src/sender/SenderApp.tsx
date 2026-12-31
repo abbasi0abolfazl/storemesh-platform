@@ -689,20 +689,20 @@ export function SenderApp() {
 
           {doneSummary && (
             <div className="space-y-3 rounded-2xl border border-[#dce8e2] bg-[#fbfdfc] p-4 text-[13px]">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <div>
+              <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-3">
+                <div className="flex flex-col items-center">
                   <span className="text-[#4d5f58]">محصول</span>
                   <b className="mt-0.5 block text-[14px] text-[#18302a]">{doneSummary.productName}</b>
                 </div>
-                <div>
+                <div className="flex flex-col items-center">
                   <span className="text-[#4d5f58]">مجموع وزن</span>
-                  <b className="mt-0.5 block text-right font-mono text-[14px] text-[#176b50]" dir="ltr">
+                  <b className="mt-0.5 block text-center font-mono text-[14px] text-[#176b50]" dir="ltr">
                     {doneSummary.totalKg.toLocaleString('en-US')} kg
                   </b>
                 </div>
-                <div>
+                <div className="col-span-2 flex flex-col items-center sm:col-span-1">
                   <span className="text-[#4e6059]">زمان ثبت</span>
-                  <b className="mt-0.5 block text-right font-mono text-[14px] text-[#18302a]" dir="ltr">
+                  <b className="mt-0.5 block text-center font-mono text-[14px] text-[#18302a]" dir="ltr">
                     {new Date(doneSummary.createdAt).toLocaleString('fa-IR-u-nu-latn', {
                       dateStyle: 'short',
                       timeStyle: 'short',
@@ -710,15 +710,15 @@ export function SenderApp() {
                   </b>
                 </div>
                 {doneSummary.senderName && (
-                  <div>
+                  <div className="flex flex-col items-center">
                     <span className="text-[#4e6059]">نام فرستنده</span>
                     <b className="mt-0.5 block text-[14px] text-[#18302a]">{doneSummary.senderName}</b>
                   </div>
                 )}
                 {doneSummary.phone && (
-                  <div>
+                  <div className="flex flex-col items-center">
                     <span className="text-[#4e6059]">شماره تماس</span>
-                    <b className="mt-0.5 block text-right font-mono text-[14px] text-[#18302a]" dir="ltr">{doneSummary.phone}</b>
+                    <b className="mt-0.5 block text-center font-mono text-[14px] text-[#18302a]" dir="ltr">{doneSummary.phone}</b>
                   </div>
                 )}
                 {doneSummary.note && (

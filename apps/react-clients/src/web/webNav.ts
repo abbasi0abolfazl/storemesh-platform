@@ -82,9 +82,9 @@ export function getActiveSidebarSection(screen: WebScreen): SidebarSection | und
   return SIDEBAR_SECTIONS.find((s) => s.screens.includes(screen));
 }
 
-// Test lock like the prototype: only receiving and settings are open.
+// Test lock like the prototype: dashboard, receiving and settings are open.
 // Set to null to open every section.
-export const TEST_ONLY_SECTIONS: string[] | null = ['receiving', 'config'];
+export const TEST_ONLY_SECTIONS: string[] | null = ['dashboard', 'receiving', 'config'];
 
 export function isSectionAllowed(item: string): boolean {
   return TEST_ONLY_SECTIONS === null || TEST_ONLY_SECTIONS.includes(item);
