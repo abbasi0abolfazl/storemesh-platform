@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "dd56518668be5eaf8cff4f4701b6688f59c2ba13cc7b3a032b728a427aafe91a",
+  "operational_sha256": "e2d99cc0c2ecdb82bb39e7a27214846e3f65f358eff00e8c7108fc3cac756433",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-directed uiux item 8 restore unchanged delivery (2026-12-31)",
-  "approval_evidence": "Checklist item 8 on uiux: tapping edit alone does not keep a completed delivery open; reopen snapshots baskets (migration 098) and leaving receiving without basket changes restores COMPLETED with original completedAt. Verified locally: domain reopen/restore synthetic test, contracts parity 184/8, typecheck, build:terminal and build:web.",
+  "reviewed_by": "Owner-directed uiux item 10 header labels (2026-12-31)",
+  "approval_evidence": "Checklist item 10 on uiux, owner clarified: station-selection button renamed to operations, operator logout renamed to logout; same actions. Verified locally: typecheck, build:terminal.",
   "surfaces": {
     "web": {
       "status": "PASS",

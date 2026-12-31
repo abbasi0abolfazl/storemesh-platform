@@ -217,7 +217,7 @@ function TerminalWorkspace() {
                 }}
                 className="inline-flex h-11 items-center whitespace-nowrap rounded-lg border border-[#78a99a] px-3 text-[13px] font-bold text-white hover:bg-white/10"
               >
-                انتخاب ایستگاه دیگر
+                عملیات‌ها
               </button>
             </>
           )}
@@ -235,7 +235,7 @@ function TerminalWorkspace() {
                 }}
                 className="inline-flex h-11 items-center whitespace-nowrap rounded-lg bg-[#c6a45c] px-3 text-[13px] font-bold text-[#17342d]"
               >
-                خروج اپراتور
+                خروج
               </button>
             </>
           )}
