@@ -102,6 +102,7 @@ export function SenderApp() {
       ? initialDraft.rows
       : [{ id: 1, grade: '', weightKg: '', size: '' }],
   );
+  const [menuOpen, setMenuOpen] = useState(false);
   const [expandedRowId, setExpandedRowId] = useState<number | null>(null);
   const [focusRowId, setFocusRowId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -483,6 +484,20 @@ export function SenderApp() {
     }
   };
 
+  const menuButton = (
+    <button
+      type="button"
+      aria-label="منو"
+      title="منو"
+      onClick={() => setMenuOpen(true)}
+      className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-[#d4e2dc] bg-[#f7faf8] text-[#17342d] transition hover:bg-[#eef7f3]"
+    >
+      <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+        <line x1="4" y1="7" x2="20" y2="7" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="17" x2="20" y2="17" />
+      </svg>
+    </button>
+  );
+
   return (
     <main
       className={`mx-auto min-h-[100dvh] w-full bg-[#eef4f1] px-3 sm:px-6 ${
@@ -641,13 +656,7 @@ export function SenderApp() {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={logout}
-              className="min-h-[44px] rounded-lg border border-[#d4e2dc] bg-[#f7faf8] px-3 text-[13px] font-bold text-[#425b52] transition hover:border-[#a62b2b] hover:text-[#a62b2b] sm:min-h-[40px]"
-            >
-              خروج
-            </button>
+            {menuButton}
           </div>
 
           {editSavedNotice && (
@@ -795,13 +804,7 @@ export function SenderApp() {
                     بازگشت به رسید
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="min-h-[44px] shrink-0 rounded-lg border border-[#d4e2dc] bg-[#f7faf8] px-3 text-[13px] font-bold text-[#425b52] transition hover:border-[#a62b2b] hover:text-[#a62b2b] sm:min-h-[40px]"
-                >
-                  خروج
-                </button>
+                {menuButton}
               </div>
             </div>
 
@@ -1018,59 +1021,6 @@ export function SenderApp() {
               {editingId ? (busy ? 'در حال ذخیره...' : 'ذخیره تغییرات ارسال') : (busy ? 'در حال ثبت...' : 'ثبت ارسال')}
             </button>
 
-            {recentDeclarations.length > 0 && !editingId && (
-              <div className="space-y-2.5 border-t border-[#e6efeb] pt-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-extrabold text-[#17342d]">ارسال‌های ثبت‌شده اخیر شما</span>
-                  <span className="rounded-full bg-[#edf5f1] px-2.5 py-0.5 font-mono text-[12px] font-bold text-[#176b50]">
-                    {recentDeclarations.length.toLocaleString('en-US')} مورد
-                  </span>
-                </div>
-                <div className="space-y-2">
-                  {recentDeclarations.slice(0, 6).map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce8e2] bg-[#f8fbf9] px-3.5 py-2.5 text-[13px]"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <b className="font-mono text-[#176b50]" dir="ltr">{item.code}</b>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[12px] font-bold ${
-                              item.status === 'PENDING'
-                                ? 'bg-[#fff4dd] text-[#8a4b08]'
-                                : 'bg-[#e2f5ec] text-[#0e6242]'
-                            }`}
-                          >
-                            {item.status === 'PENDING' ? 'در انتظار پذیرش' : 'پذیرش شده'}
-                          </span>
-                        </div>
-                        <p className="truncate text-[12px] text-[#526b62]">
-                          {item.productName || item.productCode} · <b className="font-mono" dir="ltr">{Number(item.expectedTotalKg ?? 0).toLocaleString('en-US')} kg</b>
-                        </p>
-                      </div>
-                      {item.status === 'PENDING' && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const hasUnsaved = !editingId && (rows.some((r) => Number(r.weightKg) > 0 || Boolean(r.grade)) || Boolean(senderName.trim()) || Boolean(phone.trim()) || Boolean(note.trim()));
-                            if (hasUnsaved) {
-                              setPendingLoadEdit(item);
-                            } else {
-                              loadDeclarationForEdit(item);
-                            }
-                          }}
-                          className="inline-flex min-h-[42px] shrink-0 items-center gap-1 rounded-lg border border-[#176b50] bg-white px-3 text-[12px] font-bold text-[#176b50] transition hover:bg-[#eef7f3] sm:min-h-[36px]"
-                        >
-                          <EditIcon size={13} />
-                          ویرایش
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Desktop sticky live summary sidebar */}
@@ -1184,6 +1134,80 @@ export function SenderApp() {
             }}
           />
         </form>
+      )}
+      {loggedIn && menuOpen && (
+        <div className="fixed inset-0 z-50" role="dialog" aria-label="منوی پنل ارسال‌کننده">
+          <button type="button" aria-label="بستن منو" onClick={() => setMenuOpen(false)} className="absolute inset-0 h-full w-full bg-black/40" />
+          <aside className="absolute inset-y-0 right-0 flex w-[min(88vw,360px)] flex-col gap-4 overflow-y-auto bg-white p-4 shadow-2xl">
+            <div className="flex items-center justify-between gap-2 border-b border-[#e6efeb] pb-3">
+              <b className="text-[16px] font-extrabold text-[#17342d]">منو</b>
+              <button type="button" aria-label="بستن" onClick={() => setMenuOpen(false)} className="grid h-11 w-11 place-items-center rounded-lg text-[#425b52] hover:bg-[#f4f7f5]">
+                <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>
+              </button>
+            </div>
+            {recentDeclarations.length > 0 && !editingId && (
+              <div className="space-y-2.5 border-t border-[#e6efeb] pt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-extrabold text-[#17342d]">ارسال‌های ثبت‌شده اخیر شما</span>
+                  <span className="rounded-full bg-[#edf5f1] px-2.5 py-0.5 font-mono text-[12px] font-bold text-[#176b50]">
+                    {recentDeclarations.length.toLocaleString('en-US')} مورد
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {recentDeclarations.slice(0, 6).map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce8e2] bg-[#f8fbf9] px-3.5 py-2.5 text-[13px]"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <b className="font-mono text-[#176b50]" dir="ltr">{item.code}</b>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[12px] font-bold ${
+                              item.status === 'PENDING'
+                                ? 'bg-[#fff4dd] text-[#8a4b08]'
+                                : 'bg-[#e2f5ec] text-[#0e6242]'
+                            }`}
+                          >
+                            {item.status === 'PENDING' ? 'در انتظار پذیرش' : 'پذیرش شده'}
+                          </span>
+                        </div>
+                        <p className="truncate text-[12px] text-[#526b62]">
+                          {item.productName || item.productCode} · <b className="font-mono" dir="ltr">{Number(item.expectedTotalKg ?? 0).toLocaleString('en-US')} kg</b>
+                        </p>
+                      </div>
+                      {item.status === 'PENDING' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            const hasUnsaved = !editingId && (rows.some((r) => Number(r.weightKg) > 0 || Boolean(r.grade)) || Boolean(senderName.trim()) || Boolean(phone.trim()) || Boolean(note.trim()));
+                            if (hasUnsaved) {
+                              setPendingLoadEdit(item);
+                            } else {
+                              loadDeclarationForEdit(item);
+                            }
+                          }}
+                          className="inline-flex min-h-[42px] shrink-0 items-center gap-1 rounded-lg border border-[#176b50] bg-white px-3 text-[12px] font-bold text-[#176b50] transition hover:bg-[#eef7f3] sm:min-h-[36px]"
+                        >
+                          <EditIcon size={13} />
+                          ویرایش
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => { setMenuOpen(false); logout(); }}
+              className="mt-auto min-h-[48px] w-full rounded-xl border border-[#f2c6c6] bg-[#fdf2f2] px-4 text-[15px] font-extrabold text-[#a62b2b] transition hover:bg-[#fdecec]"
+            >
+              خروج
+            </button>
+          </aside>
+        </div>
       )}
     </main>
   );
