@@ -233,7 +233,6 @@ export function StationBatchPickerModal({
       emptyText="سبدی در این بچ موجود نیست."
       centerHeaders
       paginationPlacement="top"
-      compact
       topStart={
         <button
           type="button"
@@ -242,7 +241,7 @@ export function StationBatchPickerModal({
             setBasketPage(0);
             setSelectedIds([]);
           }}
-          className="h-9 rounded-lg border border-[#cbd9d3] bg-white px-3 text-[13px] font-bold text-[#174237] hover:bg-[#f4f8f6]"
+          className="h-12 min-h-[48px] rounded-xl border border-[#cbd9d3] bg-white px-4 text-[15px] font-bold text-[#174237] hover:bg-[#f4f8f6]"
         >
           → بازگشت به لیست بچ‌ها
         </button>
@@ -253,7 +252,7 @@ export function StationBatchPickerModal({
             type="button"
             disabled={!selectableIds.length}
             onClick={() => setSelectedIds(allSelected ? [] : selectableIds)}
-            className="h-9 rounded-lg border border-[#78a99a] bg-[#eff8f5] px-3 text-[13px] font-bold text-[#176b50] disabled:opacity-40"
+            className="h-12 min-h-[48px] rounded-xl border border-[#78a99a] bg-[#eff8f5] px-4 text-[15px] font-bold text-[#176b50] disabled:opacity-40"
           >
             {allSelected ? 'لغو انتخاب همه' : 'انتخاب همه'}
           </button>
@@ -263,7 +262,7 @@ export function StationBatchPickerModal({
         isSelectBaskets ? (
           <ActionButton
             fullWidth
-            className="h-10 min-h-[40px] py-1.5"
+            className="h-14 min-h-[56px] py-2 text-[17px]"
             disabled={!selectedIds.length}
             onClick={() => onConfirmBaskets?.(activeBatch.groupKey, selectedIds)}
           >
@@ -314,7 +313,7 @@ export function StationBatchPickerModal({
                     disabled={alreadyStaged}
                     checked={alreadyStaged || checked}
                     onChange={() => toggleBasketId(b.id)}
-                    className="h-4 w-4 accent-[#176b50]"
+                    className="h-7 w-7 accent-[#176b50]"
                   />
                   <div>
                     <b className="font-mono text-[#17342d]" dir="ltr">{code}</b>
@@ -334,7 +333,7 @@ export function StationBatchPickerModal({
                 </div>
               </label>
               <label
-                className={`hidden items-center gap-2 border-t border-[#edf2ef] px-3 py-1 text-[14px] sm:grid ${
+                className={`hidden min-h-[64px] items-center gap-2 border-t border-[#edf2ef] px-4 py-3 text-[17px] sm:grid ${
                   alreadyStaged
                     ? 'cursor-not-allowed bg-[#f4f6f5] text-[#83948e]'
                     : checked
@@ -349,18 +348,18 @@ export function StationBatchPickerModal({
                     disabled={alreadyStaged}
                     checked={alreadyStaged || checked}
                     onChange={() => toggleBasketId(b.id)}
-                    className="h-4 w-4 accent-[#176b50]"
+                    className="h-7 w-7 accent-[#176b50]"
                   />
                 </span>
-                <b className="justify-self-center text-center font-mono text-[14px] text-[#17342d]" dir="ltr">{code}</b>
+                <b className="justify-self-center text-center font-mono text-[19px] font-extrabold text-[#17342d]" dir="ltr">{code}</b>
                 <span
-                  className="truncate text-center text-[13px] text-[#425b52]"
+                  className="truncate text-center text-[16px] font-bold text-[#425b52]"
                   title={`گرید ${gradeText} · سایز ${sizeText}${zoneText ? ` · ${zoneText}` : ''}`}
                 >
                   گرید {gradeText} · سایز {sizeText}
                   {zoneText ? ` · ${zoneText}` : ''}
                 </span>
-                <b className="justify-self-center text-center font-mono text-[14px] tabular-nums text-[#176b50]" dir="ltr">{faKg(b.weightKg)} kg</b>
+                <b className="justify-self-center text-center font-mono text-[20px] font-extrabold tabular-nums text-[#176b50]" dir="ltr">{faKg(b.weightKg)} kg</b>
                 <span className="justify-self-center text-center">
                   {alreadyStaged ? (
                     <span className="rounded-full bg-[#dce6e1] px-2.5 py-0.5 text-[12px] font-bold">در لیست</span>
