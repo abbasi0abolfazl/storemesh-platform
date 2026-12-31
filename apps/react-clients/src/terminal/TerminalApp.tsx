@@ -114,7 +114,7 @@ function TerminalWorkspace() {
         purpose: purposeMap[selectedDef.scalePurpose] || 'RECEIVING',
         rawReadingKg: weightKg,
       });
-      setCaptureBanner(`وزن ${m.weightKg.toFixed(3)} kg با شناسه ${m.id} در سرور ثبت شد.`);
+      setCaptureBanner(`وزن ${m.weightKg.toFixed(3)} kg در سرور ثبت شد.`);
     } catch (err) {
       setCaptureBanner(translateOperationalError(err));
     } finally {

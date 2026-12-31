@@ -155,11 +155,15 @@ export function ReceivingStation({
         );
       }
       if (zn.length) {
+        const coldOnly = zn.filter(
+          (z: any) => z.code !== 'RECEIVING' && (String(z.code || '').startsWith('COLD_ROOM') || /cold|سردخانه/i.test(`${z.code || ''} ${z.name || ''}`)),
+        );
+        const candidates = coldOnly.length ? coldOnly : zn.filter((z: any) => z.code !== 'RECEIVING');
         setColdDestination((prev) => {
-          if (prev && zn.some((z: any) => z.code === prev)) return prev;
+          if (prev && candidates.some((z: any) => z.code === prev)) return prev;
           return (
-            zn.find((z: any) => z.code === 'COLD_ROOM_DIRTY')?.code ||
-            zn.find((z: any) => z.code !== 'RECEIVING')?.code ||
+            candidates.find((z: any) => z.code === 'COLD_ROOM_DIRTY')?.code ||
+            candidates[0]?.code ||
             'COLD_ROOM_DIRTY'
           );
         });
@@ -317,6 +321,36 @@ export function ReceivingStation({
   const soilTotalKg = useMemo(
     () => Number(deliveryBaskets.filter((b) => isTerminalOnlyBasket(b)).reduce((sum, b) => sum + Number(b.weightKg || 0), 0).toFixed(3)),
     [deliveryBaskets, isTerminalOnlyBasket],
+  );
+
+  const coldRoomZones = useMemo(() => {
+    const active = zones.filter((z: any) => z.code !== 'RECEIVING' && (!z.status || z.status === 'ACTIVE'));
+    const coldOnly = active.filter(
+      (z: any) => String(z.code || '').startsWith('COLD_ROOM') || /cold|سردخانه/i.test(`${z.code || ''} ${z.name || ''}`),
+    );
+    return coldOnly.length ? coldOnly : active;
+  }, [zones]);
+
+  const newestFirstBaskets = useMemo(() => [...deliveryBaskets].reverse(), [deliveryBaskets]);
+
+  const renderEditIcon = () => (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+  const renderExceptionIcon = () => (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
+  );
+  const renderCancelIcon = () => (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
   );
 
   useEffect(() => {
@@ -1250,24 +1284,44 @@ export function ReceivingStation({
           </div>
 
           {terminalMode ? (
-            <div className="my-4 grid grid-cols-3 gap-2 text-[12px]">
-              {[
-                ['تعداد ظروف', faKg(deliveryBaskets.length)],
-                ['روش انتقال', 'کل بچ یکجا'],
-                ['موقعیت فعلی', zones.find((z) => z.code === (completedDelivery.coldStorageZone || coldDestination))?.name || completedDelivery.coldStorageZone || coldDestination],
-                ['تأمین‌کننده', completedDelivery.supplierName || completedDelivery.supplierCode],
-                ['زمان ثبت', dtTehran(completedDelivery.completedAt || completedDelivery.startedAt)],
-                ['محصول', [...new Set(deliveryBaskets.map((b) => [cleanMasterLabel(b.product, products), gradeName(b.grade), sizeName(b.size)].filter(Boolean).join(' · ')))].join('، ') || '—'],
-                ['کنترل کیفیت', [...new Set(deliveryBaskets.map((b) => b.qcStatus).filter(Boolean))].map(statusLabel).join('، ') || '—'],
-                ['مجموع ناخالص (kg)', deliveryBaskets.every((b) => b.grossWeightKg != null) ? faKg(deliveryBaskets.reduce((sum, b) => sum + Number(b.grossWeightKg), 0)) : '—'],
-                ['مجموع خالص (kg)', faKg(deliveryBaskets.reduce((sum, b) => sum + Number(b.weightKg || 0), 0))],
-                ...(soilTotalKg > 0 ? [['وزن خاک (ارسال به مدیر)', `${faKg(soilTotalKg)} kg`]] : []),
-              ].map(([label, value]) => (
-                <div key={label} className="rounded-xl bg-[#f1f6f3] px-3 py-2.5 text-center">
-                  <span className="text-[#4e6059]">{label}: </span>
-                  <b className="text-[#18302a]">{value}</b>
+            <div className="my-4 space-y-3">
+              <div className={`grid gap-3 ${soilTotalKg > 0 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                <div className="rounded-2xl border-2 border-[#176b50] bg-[#e4f4ec] px-4 py-3 text-center">
+                  <small className="block text-[13px] font-bold text-[#1f4d3d]">حجم کلی دریافت‌شده</small>
+                  <b className="mt-1 block font-mono text-[32px] font-extrabold leading-tight text-[#176b50]" dir="ltr">
+                    {faKg(deliveryBaskets.reduce((sum, b) => sum + Number(b.weightKg || 0), 0))} kg
+                  </b>
                 </div>
-              ))}
+                <div className="rounded-2xl border-2 border-[#b7d6c9] bg-[#f4faf7] px-4 py-3 text-center">
+                  <small className="block text-[13px] font-bold text-[#3a554c]">تعداد کل ثبت‌ها (ظروف)</small>
+                  <b className="mt-1 block font-mono text-[32px] font-extrabold leading-tight text-[#17342d]">
+                    {faKg(deliveryBaskets.length)} ظرف
+                  </b>
+                </div>
+                {soilTotalKg > 0 && (
+                  <div className="rounded-2xl border-2 border-[#e4c57e] bg-[#fff8e6] px-4 py-3 text-center">
+                    <small className="block text-[13px] font-bold text-[#7c4d08]">وزن خاک (ارسال به مدیر)</small>
+                    <b className="mt-1 block font-mono text-[32px] font-extrabold leading-tight text-[#8a4b08]" dir="ltr">
+                      {faKg(soilTotalKg)} kg
+                    </b>
+                  </div>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-[13px] sm:grid-cols-3">
+                {[
+                  ['روش انتقال', 'کل بچ یکجا'],
+                  ['موقعیت فعلی', zones.find((z) => z.code === (completedDelivery.coldStorageZone || coldDestination))?.name || completedDelivery.coldStorageZone || coldDestination],
+                  ['تأمین‌کننده', completedDelivery.supplierName || completedDelivery.supplierCode],
+                  ['زمان ثبت', dtTehran(completedDelivery.completedAt || completedDelivery.startedAt)],
+                  ['محصول', [...new Set(deliveryBaskets.map((b) => [cleanMasterLabel(b.product, products), gradeName(b.grade), sizeName(b.size)].filter(Boolean).join(' · ')))].join('، ') || '—'],
+                  ['مجموع ناخالص (kg)', deliveryBaskets.every((b) => b.grossWeightKg != null) ? faKg(deliveryBaskets.reduce((sum, b) => sum + Number(b.grossWeightKg), 0)) : '—'],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-xl bg-[#f1f6f3] px-3 py-2 text-center">
+                    <span className="text-[#4e6059]">{label}: </span>
+                    <b className="text-[#18302a]">{value}</b>
+                  </div>
+                ))}
+              </div>
             </div>
           ) : (
             <>
@@ -1341,136 +1395,134 @@ export function ReceivingStation({
           </div>
         </Card>
       ) : stage === 'dispatch' && (activeDelivery || completedDelivery) ? (
-        <Card className={terminalMode ? 'terminal-receiving-dispatch p-4' : 'p-5'}>
-          <div className="flex items-start justify-between gap-2">
+        <div className={terminalMode ? 'terminal-receiving-dispatch grid gap-4 lg:grid-cols-[1.25fr_0.95fr]' : ''}>
+          <Card className={terminalMode ? 'p-5' : 'p-5'}>
             <div>
-              <h3 className="text-[18px] font-extrabold text-[#18302a]">4. محل فیزیکی و تحویل محموله</h3>
-              <p className="mt-0.5 text-[13px] text-[#4e6059]">
-                {(completedDelivery || activeDelivery)?.code} · {(completedDelivery || activeDelivery)?.supplierName || (completedDelivery || activeDelivery)?.supplierCode}
+              <h3 className="text-[22px] font-extrabold text-[#18302a]">محل فیزیکی و تحویل محموله</h3>
+              <p className="mt-1 text-[14px] font-bold text-[#4e6059]">
+                <span className="font-mono" dir="ltr">{(completedDelivery || activeDelivery)?.code}</span>
+                {' · '}
+                {(completedDelivery || activeDelivery)?.supplierName || (completedDelivery || activeDelivery)?.supplierCode}
               </p>
             </div>
-            <StatusBadge text={`${faKg(deliveryBaskets.length)} ظرف آماده تحویل`} tone="good" />
-          </div>
 
-          <label className="mt-4 block text-[13px] font-bold text-[#3a554c]">
-            محل فیزیکی نگهداری
-            <select
-              value={coldDestination}
-              onChange={(e) => setColdDestination(e.target.value)}
-              className="mt-1.5 h-12 w-full rounded-xl border border-[#d9e3de] bg-white px-3 text-[14px] text-[#18302a] outline-none focus:border-[#176b50]"
-            >
-              {zones.filter((z) => z.code !== 'RECEIVING').map((z) => (
-                <option key={z.code} value={z.code}>{z.name || z.code}</option>
-              ))}
-              {!zones.length && <option value="COLD_ROOM_DIRTY">سردخانه مثبت کثیف</option>}
-            </select>
-          </label>
-
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setMoveMode('batch')}
-              className={`rounded-xl border-2 p-3.5 text-right ${moveMode === 'batch' ? 'border-[#176b50] bg-[#eaf6f0]' : 'border-[#d8e4df] bg-white'}`}
-            >
-              <b className="block text-[14px] text-[#18302a]">انتقال کل بچ یکجا</b>
-              <small className="text-[12px] text-[#4e6059]">ثبت قطعی در سردخانه مقصد</small>
-            </button>
-            <button
-              type="button"
-              disabled
-              title="انتقال تک‌تک سبدها هنوز به API سردخانه متصل نشده است"
-              className="cursor-not-allowed rounded-xl border-2 border-[#e3ece8] bg-[#f8fbf9] p-3.5 text-right opacity-75"
-            >
-              <b className="block text-[14px] text-[#4d5f58]">اسکن تک‌تک در همین صفحه</b>
-              <small className="text-[12px] text-[#4d5f58]">در این نسخه فعال نیست</small>
-            </button>
-          </div>
-
-          {soilTotalKg > 0 && (
-            <NoticeBanner tone="warn">
-              وزن خاک ثبت‌شده در این محموله ({faKg(soilTotalKg)} kg) با تکمیل محموله به‌صورت گزارش برای مدیر ارسال می‌شود.
-            </NoticeBanner>
-          )}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-            <label
-              className={`flex h-12 cursor-pointer items-center gap-2 rounded-lg border-2 px-4 text-[14px] ${
-                coldRoomOn ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-[#f8fbfa] text-[#4e6059]'
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={coldRoomOn}
-                onChange={(e) => setColdRoomOn(e.target.checked)}
-                className="h-5 w-5 accent-[#176b50]"
-              />
-              <b>سردخانه روشن است <span className="text-[#b42318]">*</span></b>
+            <label className="mt-5 block text-[14px] font-extrabold text-[#3a554c]">
+              محل فیزیکی نگهداری (فقط سردخانه)
+              <select
+                value={coldDestination}
+                onChange={(e) => setColdDestination(e.target.value)}
+                className="mt-1.5 h-14 w-full rounded-xl border-2 border-[#b7d6c9] bg-white px-3.5 text-[16px] font-bold text-[#18302a] outline-none focus:border-[#176b50]"
+              >
+                {coldRoomZones.map((z) => (
+                  <option key={z.code} value={z.code}>{z.name || z.code}</option>
+                ))}
+                {!coldRoomZones.length && <option value="COLD_ROOM_DIRTY">سردخانه مثبت کثیف</option>}
+              </select>
             </label>
-            <div className="flex gap-2">
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() => {
-                  if (activeDelivery && activeDelivery.status === 'OPEN') {
-                    setStage(terminalMode ? 'capture' : 'review');
-                  } else {
-                    setStage('done');
-                  }
-                }}
-                className="h-12 rounded-lg border border-[#d8e4df] bg-white px-4 text-[13px] font-bold text-[#425b52]"
+                onClick={() => setMoveMode('batch')}
+                className={`min-h-[68px] rounded-xl border-2 p-4 text-right transition ${moveMode === 'batch' ? 'border-[#176b50] bg-[#eaf6f0]' : 'border-[#d8e4df] bg-white'}`}
               >
-                بازگشت
+                <b className="block text-[15px] text-[#18302a]">انتقال کل بچ یکجا</b>
+                <small className="text-[13px] text-[#4e6059]">ثبت قطعی در سردخانه مقصد</small>
               </button>
-              <ActionButton disabled={busy || !coldDestination || !coldRoomOn} onClick={handleCompleteAndMoveToCold}>
-                {busy ? 'در حال انتقال...' : 'انتقال و تکمیل کل بچ'}
-              </ActionButton>
+              <button
+                type="button"
+                disabled
+                title="انتقال تک‌تک سبدها هنوز به API سردخانه متصل نشده است"
+                className="min-h-[68px] cursor-not-allowed rounded-xl border-2 border-[#e3ece8] bg-[#f8fbf9] p-4 text-right opacity-75"
+              >
+                <b className="block text-[15px] text-[#4d5f58]">اسکن تک‌تک در همین صفحه</b>
+                <small className="text-[13px] text-[#4d5f58]">به API سردخانه متصل نیست</small>
+              </button>
             </div>
-          </div>
 
-          {completedDelivery && deliveryBaskets.length > 0 && (
-            <div className="terminal-receiving-dispatch-baskets mt-4 space-y-2 border-t border-[#edf2ef] pt-3">
-              <h4 className="text-[14px] font-extrabold text-[#17342d]">سبدهای این تحویل ({faKg(deliveryBaskets.length)})</h4>
-              {deliveryBaskets.map((b) => {
+            {soilTotalKg > 0 && (
+              <div className="mt-4">
+                <NoticeBanner tone="warn">
+                  وزن خاک ثبت‌شده در این محموله ({faKg(soilTotalKg)} kg) با تکمیل محموله به‌صورت گزارش برای مدیر ارسال می‌شود.
+                </NoticeBanner>
+              </div>
+            )}
+
+            <div className="mt-5 flex flex-col gap-3">
+              <label
+                className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border-2 px-4 text-[16px] ${
+                  coldRoomOn ? 'border-[#176b50] bg-[#eaf6f0] text-[#174237]' : 'border-[#d8e4df] bg-[#f8fbfa] text-[#4e6059]'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={coldRoomOn}
+                  onChange={(e) => setColdRoomOn(e.target.checked)}
+                  className="h-6 w-6 accent-[#176b50]"
+                />
+                <b>سردخانه روشن است <span className="text-[#b42318]">*</span></b>
+              </label>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (activeDelivery && activeDelivery.status === 'OPEN') {
+                      setStage(terminalMode ? 'capture' : 'review');
+                    } else {
+                      setStage('done');
+                    }
+                  }}
+                  className="min-h-[56px] rounded-xl border-2 border-[#cbd9d3] bg-white px-6 text-[16px] font-extrabold text-[#425b52] hover:bg-[#f4f8f6]"
+                >
+                  بازگشت
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || !coldDestination || !coldRoomOn}
+                  onClick={handleCompleteAndMoveToCold}
+                  className="min-h-[56px] flex-1 rounded-xl bg-[#176b50] px-7 text-[17px] font-extrabold text-white shadow-sm transition hover:bg-[#125640] disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  {busy ? 'در حال انتقال...' : 'تأیید و انتقال کل بچ'}
+                </button>
+              </div>
+            </div>
+          </Card>
+
+          <Card className={`p-5 ${terminalMode ? '' : 'mt-4'}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e6eeea] pb-3">
+              <div className="rounded-xl bg-[#e4f4ec] px-4 py-2 text-[20px] font-extrabold text-[#176b50]">
+                {faKg(deliveryBaskets.length)} ظرف آماده تحویل
+              </div>
+              <b className="font-mono text-[22px] font-extrabold text-[#17342d]" dir="ltr">
+                {faKg(deliveryBaskets.reduce((sum, b) => sum + Number(b.weightKg || 0), 0))} kg
+              </b>
+            </div>
+            <div className="mt-3 max-h-[340px] space-y-2 overflow-y-auto">
+              {newestFirstBaskets.map((b) => {
                 const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || '—';
                 return (
-                  <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] px-3 py-2 text-[13px]">
-                    <div>
-                      <b className="font-mono text-[#17342d]">{b.rootBatchCode || b.code}{b.exceptionalOverrides?.length ? <span aria-hidden="true" title="استثنا" className="mr-1">🔸</span> : null}</b>
-                      <span className="mx-2 text-[#4e6059]">ظرف: {containerCode}</span>
-                      <StatusBadge text={statusLabel(b.status)} tone={b.status === 'CANCELLED' ? 'bad' : 'good'} />
-                      {b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}
+                  <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dce6e1] bg-[#fbfdfc] px-3 py-2.5">
+                    <div className="min-w-0">
+                      <b className="block font-mono text-[15px] font-extrabold text-[#17342d]" dir="ltr">
+                        {containerCode}
+                        {b.exceptionalOverrides?.length ? <span aria-hidden="true" title="استثنا" className="mr-1">🔸</span> : null}
+                      </b>
+                      <small className="text-[12px] font-bold text-[#4e6059]">
+                        {products.find((p) => p.code === b.product)?.name || b.product}
+                        {isTerminalOnlyBasket(b)
+                          ? ' · خاک'
+                          : ` · گرید ${gradeName(b.grade)}${b.size ? ` · اندازه ${sizeName(b.size)}` : ''}`}
+                      </small>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <b className="font-mono text-[#176b50]">{faKg(b.weightKg)} kg</b>
-                      {completedDelivery && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPostConfirmBasket(b);
-                            setProduct(b.product || product);
-                            setGrade(b.grade || grade);
-                            setSize(b.size || size);
-                            setPostConfirmManualKg(String(b.weightKg || ''));
-                          }}
-                          className="min-h-[34px] rounded border border-[#cbd8d2] bg-white px-2.5 py-1 text-[12px] font-bold text-[#176b50]"
-                        >
-                          اصلاح
-                        </button>
-                      )}
-                      {completedDelivery && (
-                        <button
-                          type="button"
-                          onClick={() => { setExceptionReturnToList(false); setExceptionReason(''); setExceptionScope('single'); setOverrideBasket(b); }}
-                          className="min-h-[34px] rounded border border-[#e6d1a5] bg-[#fffaf0] px-2.5 py-1 text-[12px] font-bold text-[#8a5d0c]"
-                        >
-                          تصمیم استثنایی
-                        </button>
-                      )}
-                    </div>
+                    <b className="font-mono text-[17px] font-extrabold text-[#176b50]" dir="ltr">
+                      {faKg(b.weightKg)} kg
+                    </b>
                   </div>
                 );
               })}
             </div>
-          )}
-        </Card>
+          </Card>
+        </div>
       ) : stage === 'setup' || !activeDelivery || activeDelivery.status !== 'OPEN' || viewingDeliveryStep ? (
         <div className="space-y-4">
           <Card className={`terminal-receiving-setup-card ${terminalMode ? 'p-3' : 'p-5'}`}>
@@ -1630,11 +1682,330 @@ export function ReceivingStation({
           )}
 
         </div>
+      ) : terminalMode ? (
+        <div className="terminal-receiving-capture grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(290px,0.95fr)] lg:items-stretch">
+          {/* Right column in RTL: Top card (product/grade/size + actions) & Bottom card (live newest-first basket list) */}
+          <div className="flex min-w-0 flex-col gap-4">
+            <Card className="terminal-receiving-capture-shell">
+              <form onSubmit={handleReceiveOrUpdateBasket} className="space-y-4">
+                <div className="terminal-receiving-dimensions grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <label htmlFor="rcv-product" className="text-[13px] font-bold text-[#425b52]">
+                    محصول
+                    <select
+                      id="rcv-product"
+                      aria-label="محصول"
+                      value={product}
+                      onChange={(e) => handleProductChange(e.target.value)}
+                      className="mt-1 h-12 min-h-[48px] w-full rounded-xl border border-[#cbd9d3] bg-[#fbfdfc] px-2.5 text-[14px] font-bold"
+                    >
+                      {products.map((p) => (
+                        <option key={p.code} value={p.code}>{p.name || p.code}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label htmlFor="rcv-grade" className="text-[13px] font-bold text-[#425b52]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>گرید اولیه</span>
+                      <span className="rounded bg-[#dff3e9] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0e6242]">کیفیت</span>
+                    </span>
+                    <select
+                      id="rcv-grade"
+                      aria-label="گرید اولیه"
+                      value={grade}
+                      onChange={(e) => setGrade(e.target.value)}
+                      className="mt-1 h-12 min-h-[48px] w-full rounded-xl border border-[#b7dcd0] bg-[#fbfdfc] px-2.5 text-[14px] font-bold"
+                    >
+                      {gradeSelectOptions.map((g) => (
+                        <option key={g.code} value={g.code}>{g.name || gradeName(g.code)}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label htmlFor="rcv-size" className="text-[13px] font-bold text-[#425b52]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>اندازه اولیه</span>
+                      <span className="rounded bg-[#fff1cf] px-1.5 py-0.5 text-[10px] font-extrabold text-[#8a4b08]">ابعاد</span>
+                    </span>
+                    <select
+                      id="rcv-size"
+                      aria-label="اندازه اولیه"
+                      value={size}
+                      onChange={(e) => setSize(e.target.value)}
+                      className="mt-1 h-12 min-h-[48px] w-full rounded-xl border border-[#e4d5ad] bg-[#fffcf8] px-2.5 text-[14px] font-bold"
+                    >
+                      {sizeSelectOptions.map((s) => (
+                        <option key={s.code} value={s.code}>{s.name || sizeName(s.code)}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="terminal-receiving-capture-actions flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={busy || rowBlockedByCompletion}
+                    onClick={async () => {
+                      setCreatedSingleUse(null);
+                      setSingleUseCapacityKg(25);
+                      setSingleUseOpen(true);
+                      const items = await api.masterData('singleUseTypes').catch(() => []);
+                      const names = items.filter((x: any) => x.status === 'ACTIVE' && x.name !== 'ظرف یک‌بارمصرف' && x.name !== 'ظرف یکبار مصرف').map((x: any) => x.name);
+                      if (names.length) {
+                        setSingleUseTypeOptions(names);
+                        setSingleUseType((prev) => (names.includes(prev) ? prev : names[0]));
+                      }
+                    }}
+                    className="h-12 min-h-[48px] rounded-xl border border-[#176b50] bg-white px-4 text-[14px] font-bold text-[#176b50] hover:bg-[#eff8f5] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    ظرف یک‌بارمصرف
+                  </button>
+                  <div className="terminal-receiving-submit min-w-[180px] flex-1">
+                    {!editingBasketId ? (
+                      <ActionButton
+                        type="button"
+                        disabled={busy || deliveryBaskets.length === 0}
+                        fullWidth
+                        className="min-h-[48px]"
+                        onClick={() => setStage('dispatch')}
+                      >
+                        ثبت
+                      </ActionButton>
+                    ) : (
+                      <ActionButton type="submit" disabled={busy} fullWidth className="min-h-[48px]">
+                        {busy ? 'در حال ارسال به سرور...' : 'ذخیره'}
+                      </ActionButton>
+                    )}
+                  </div>
+                </div>
+              </form>
+            </Card>
+
+            <Card className="flex min-h-0 flex-1 flex-col p-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h3 className="text-[16px] font-extrabold text-[#17342d]">
+                  سبدهای ثبت‌شده ({faKg(newestFirstBaskets.length)})
+                </h3>
+                <span className="text-[12px] font-bold text-[#5c726b]">
+                  آخرین ثبت در بالای لیست
+                </span>
+              </div>
+              {newestFirstBaskets.length === 0 ? (
+                <EmptyState>هنوز سبدی برای این تحویل ثبت نشده است.</EmptyState>
+              ) : (
+                <div className="max-h-[280px] flex-1 space-y-2 overflow-y-auto pl-1">
+                  {newestFirstBaskets.map((b, idx) => {
+                    const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || '—';
+                    const productLabel = products.find((p) => p.code === b.product)?.name || b.product;
+                    const gradeLabel = gradeName(b.grade);
+                    const sizeLabel = sizeName(b.size);
+                    const canModify = b.status === 'RECEIVED';
+                    const lockedTitle = 'این سبد وارد مراحل بعدی شده و از دریافت قابل تغییر نیست';
+                    const isEditingThis = editingBasketId === b.id;
+                    return (
+                      <div
+                        key={b.id}
+                        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 ${
+                          isEditingThis
+                            ? 'border-[#176b50] bg-[#eff8f5]'
+                            : idx === 0
+                              ? 'border-[#9fd5bc] bg-[#f6fcf9]'
+                              : 'border-[#dce6e1] bg-[#fbfdfc]'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-md bg-[#edf2ef] px-2 py-0.5 text-[12px] font-extrabold tabular-nums text-[#17342d]">
+                              {newestFirstBaskets.length - idx}
+                            </span>
+                            <b className="font-mono text-[16px] font-extrabold text-[#17342d]" dir="ltr">
+                              {containerCode}
+                            </b>
+                            {!canModify && <StatusBadge text={statusLabel(b.status)} tone="warn" />}
+                            {b.exceptionalOverrides?.length ? (
+                              <span
+                                title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'}
+                                className="rounded-full bg-[#fff3d6] px-2 py-0.5 text-[12px] font-bold text-[#8a4b08]"
+                              >
+                                استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || 'مقصد ثبت‌شده'}
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="text-[13px] font-medium text-[#4e6059]">
+                            {productLabel} ·{' '}
+                            {isTerminalOnlyBasket(b)
+                              ? <span className="font-bold text-[#8a4b08]">ثبت خاک (ارسال به مدیر)</span>
+                              : <><span className="font-bold text-[#0e6242]">گرید {gradeLabel}</span>{sizeLabel ? <> · <span className="font-bold text-[#8a4b08]">اندازه {sizeLabel}</span></> : ''}</>}
+                            {' '}· <span className="font-mono text-[12px]" dir="ltr">{dtTehran(b.createdAt)}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <b className="font-mono text-[18px] font-extrabold tabular-nums text-[#176b50]" dir="ltr">
+                            {faKg(b.weightKg)} kg
+                          </b>
+                          <div className="flex items-center gap-1.5">
+                            {!completedDelivery ? (
+                              <button
+                                type="button"
+                                disabled={!canModify}
+                                title={!canModify ? lockedTitle : 'ویرایش'}
+                                aria-label="ویرایش"
+                                onClick={() => {
+                                  setEditingBasketId(b.id);
+                                  setProduct(b.product || product);
+                                  setGrade(b.grade || grade);
+                                  setSize(b.size || size);
+                                }}
+                                className="flex h-12 w-12 min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-[#cbd8d2] bg-white text-[#174237] hover:bg-[#eff8f5] disabled:cursor-not-allowed disabled:opacity-45"
+                              >
+                                {renderEditIcon()}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={!canModify}
+                                title={!canModify ? lockedTitle : 'اصلاح'}
+                                aria-label="اصلاح"
+                                onClick={() => {
+                                  setPostConfirmBasket(b);
+                                  setProduct(b.product || product);
+                                  setGrade(b.grade || grade);
+                                  setSize(b.size || size);
+                                  setPostConfirmManualKg(String(b.weightKg || ''));
+                                }}
+                                className="flex h-12 w-12 min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-[#cbd8d2] bg-white text-[#176b50] hover:bg-[#eff8f5] disabled:cursor-not-allowed disabled:opacity-45"
+                              >
+                                {renderEditIcon()}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={!canModify}
+                              title={!canModify ? lockedTitle : 'استثنا'}
+                              aria-label="استثنا"
+                              onClick={() => {
+                                setExceptionReturnToList(false);
+                                setExceptionReason('');
+                                setExceptionScope('single');
+                                setOverrideBasket(b);
+                              }}
+                              className="flex h-12 w-12 min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-[#e6d1a5] bg-[#fffaf0] text-[#8a5d0c] hover:bg-[#fff3d6] disabled:cursor-not-allowed disabled:opacity-45"
+                            >
+                              {renderExceptionIcon()}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!canModify}
+                              title={!canModify ? lockedTitle : 'لغو'}
+                              aria-label="لغو"
+                              onClick={() => setPendingCancelBasketId(b.id)}
+                              className="flex h-12 w-12 min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-[#efc4c4] bg-white text-[#a62b2b] hover:bg-[#fff1f1] disabled:cursor-not-allowed disabled:opacity-45"
+                            >
+                              {renderCancelIcon()}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </Card>
+          </div>
+
+          {/* Left column in RTL: Full-height scan card with HUGE overall total & square declared rows */}
+          <Card className="terminal-receiving-scan-card flex h-full flex-col justify-between gap-4 p-4">
+            <div className="space-y-4">
+              <div className="relative flex min-h-[44px] items-center justify-center px-12 sm:px-0">
+                <span className="rounded-xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] px-5 py-2 text-[15px] font-extrabold text-[#18302a]">
+                  سبد را اسکن کنید
+                </span>
+                <span className="absolute left-0 rounded-full bg-[#dff3e9] px-3 py-1 text-[13px] font-extrabold tabular-nums text-[#0e6242]">
+                  {faKg(deliveryBaskets.length + 1)}{expectedContainerCount > 0 ? ` / ${faKg(expectedContainerCount)}` : ''}
+                </span>
+              </div>
+
+              <div className="rounded-2xl border-2 border-[#b7dcd0] bg-[#f4faf7] px-4 py-4 text-center">
+                <div className="text-[13px] font-bold text-[#425b52]">حجم دریافتی نسبت به کل اعلام‌شده</div>
+                <div className="mt-1 font-mono text-[34px] font-extrabold leading-tight tabular-nums text-[#176b50]" dir="ltr">
+                  {faKg(totalReceivedDeliveryKg)}{effectiveExpectedTotalKg > 0 ? ` / ${faKg(effectiveExpectedTotalKg)}` : ''} kg
+                </div>
+              </div>
+
+              {declaredPairProgress.length > 0 && (
+                <div className="space-y-2.5">
+                  <div className="text-[13px] font-bold text-[#5c726b]">وضعیت ردیف‌های اعلام‌شده:</div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {declaredPairProgress.map((pair, pairIdx) => {
+                      const gLabel = gradeName(pair.grade);
+                      const sLabel = pair.size ? sizeName(pair.size) : '';
+                      const isActive = isDeclaredProductSelected && grade === pair.grade && (!pair.size || size === pair.size);
+                      return (
+                        <div
+                          key={`${pair.grade}-${pair.size}-${pairIdx}`}
+                          className={`flex aspect-square max-h-[168px] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 p-3 text-center ${
+                            isActive
+                              ? pair.completed
+                                ? 'border-[#146e48] bg-[#146e48] text-white'
+                                : 'border-[#176b50] bg-[#176b50] text-white'
+                              : pair.completed
+                                ? 'border-[#9fd5bc] bg-[#e5f6ee] text-[#146e48]'
+                                : 'border-[#c8dad3] bg-[#f4faf7] text-[#174237]'
+                          }`}
+                        >
+                          <span className="text-[18px] font-extrabold leading-snug">
+                            {pair.completed ? '✓ ' : ''}گرید {gLabel}
+                            {sLabel ? <><br />اندازه {sLabel}</> : null}
+                          </span>
+                          <span className="font-mono text-[20px] font-extrabold leading-none tabular-nums" dir="ltr">
+                            {faKg(pair.receivedKg)} / {faKg(pair.weightKg)} kg
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {currentDeclaredPair?.completed && !editingBasketId && (
+              <div className="space-y-2.5 rounded-2xl border-2 border-[#ebd39c] bg-[#fff8e7] p-3 text-[14px] font-bold text-[#8a5d0c]">
+                <div>
+                  وزن اعلام‌شده این ردیف تکمیل شده است ({faKg(currentDeclaredPair.receivedKg)} از {faKg(currentDeclaredPair.weightKg)} kg).
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {nextIncompletePair && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGrade(nextIncompletePair.grade);
+                        if (nextIncompletePair.size) setSize(nextIncompletePair.size);
+                      }}
+                      className="min-h-[48px] flex-1 rounded-xl bg-[#176b50] px-4 text-[14px] font-bold text-white"
+                    >
+                      رفتن به ردیف بعدی ←
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setAllowOverExpected((v) => !v)}
+                    className={`min-h-[48px] flex-1 rounded-xl border-2 px-4 text-[14px] font-bold ${
+                      allowOverExpected
+                        ? 'border-[#176b50] bg-[#e5f6ee] text-[#146e48]'
+                        : 'border-[#d6b772] bg-white text-[#8a5d0c]'
+                    }`}
+                  >
+                    {allowOverExpected ? '✓ ثبت مازاد فعال است' : 'ثبت مازاد وزن'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </Card>
+        </div>
       ) : (
-        <div className={terminalMode ? 'terminal-receiving-capture space-y-4' : 'grid gap-4 lg:grid-cols-[1.05fr_1fr]'}>
-          <Card className={terminalMode ? 'terminal-receiving-capture-shell' : 'p-5'}>
-            <form onSubmit={handleReceiveOrUpdateBasket} className={terminalMode ? "space-y-4" : "mt-4 space-y-3"}>
-              <div className={terminalMode ? "terminal-receiving-scan-card" : "space-y-3"}>
+        <div className="grid gap-4 lg:grid-cols-[1.05fr_1fr]">
+          <Card className="p-5">
+            <form onSubmit={handleReceiveOrUpdateBasket} className="mt-4 space-y-3">
+              <div className="space-y-3">
               <div className="relative flex min-h-[42px] items-center justify-center px-12 sm:px-0">
                 <span className="rounded-xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] px-5 py-2 text-[15px] font-extrabold text-[#18302a]">
                   سبد را اسکن کنید
@@ -1670,11 +2041,11 @@ export function ReceivingStation({
                                 : 'border-[#c8dad3] bg-[#f4faf7] text-[#174237]'
                           }`}
                         >
-                          <span className="font-mono text-[26px] font-extrabold leading-none tabular-nums" dir="ltr">
-                            {faKg(pair.receivedKg)} / {faKg(pair.weightKg)} kg
-                          </span>
-                          <span className="text-[15px] font-extrabold">
+                          <span className="text-[16px] font-extrabold">
                             {pair.completed ? '✓ ' : ''}گرید {gLabel}{sLabel ? ` · اندازه ${sLabel}` : ''}
+                          </span>
+                          <span className="font-mono text-[22px] font-extrabold leading-none tabular-nums" dir="ltr">
+                            {faKg(pair.receivedKg)} / {faKg(pair.weightKg)} kg
                           </span>
                         </div>
                       );
@@ -1715,7 +2086,7 @@ export function ReceivingStation({
                 </div>
               )}
 
-              <div className={terminalMode ? "terminal-receiving-dimensions grid grid-cols-3 gap-2" : "grid grid-cols-1 gap-2 sm:grid-cols-3"}>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <label htmlFor="rcv-product" className="text-[13px] font-bold text-[#425b52]">
                   محصول
                   <select
@@ -1732,12 +2103,12 @@ export function ReceivingStation({
                 </label>
                 <label htmlFor="rcv-grade" className="text-[13px] font-bold text-[#425b52]">
                   <span className="inline-flex items-center gap-1.5">
-                    <span>{terminalMode ? 'گرید اولیه' : 'گرید'}</span>
+                    <span>گرید</span>
                     <span className="rounded bg-[#dff3e9] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0e6242]">کیفیت</span>
                   </span>
                   <select
                     id="rcv-grade"
-                    aria-label={terminalMode ? 'گرید اولیه' : 'گرید'}
+                    aria-label="گرید"
                     value={grade}
                     onChange={(e) => setGrade(e.target.value)}
                     className="mt-1 h-12 w-full rounded-xl border border-[#b7dcd0] bg-[#fbfdfc] px-2.5 text-[14px]"
@@ -1749,12 +2120,12 @@ export function ReceivingStation({
                 </label>
                 <label htmlFor="rcv-size" className="text-[13px] font-bold text-[#425b52]">
                   <span className="inline-flex items-center gap-1.5">
-                    <span>{terminalMode ? 'اندازه اولیه' : 'اندازه'}</span>
+                    <span>اندازه</span>
                     <span className="rounded bg-[#fff1cf] px-1.5 py-0.5 text-[10px] font-extrabold text-[#8a4b08]">ابعاد</span>
                   </span>
                   <select
                     id="rcv-size"
-                    aria-label={terminalMode ? 'اندازه اولیه' : 'اندازه'}
+                    aria-label="اندازه"
                     value={size}
                     onChange={(e) => setSize(e.target.value)}
                     className="mt-1 h-12 w-full rounded-xl border border-[#e4d5ad] bg-[#fffcf8] px-2.5 text-[14px]"
@@ -1797,38 +2168,14 @@ export function ReceivingStation({
                 >
                   بازگشت
                 </button>
-                {terminalMode && !editingBasketId && (
-                  <button
-                    type="button"
-                    disabled={deliveryBaskets.length === 0}
-                    onClick={() => {
-                      setBasketPage(0);
-                      setShowBasketList(true);
-                    }}
-                    className="h-12 rounded-xl border border-[#176b50] bg-white px-4 text-[14px] font-bold text-[#176b50] disabled:opacity-40"
-                  >
-                    مشاهده لیست و اصلاح ({faKg(deliveryBaskets.length)})
-                  </button>
-                )}
-                <div className={terminalMode ? "terminal-receiving-submit" : "min-w-[180px] flex-1"}>
-                  {terminalMode && !editingBasketId ? (
-                    <ActionButton
-                      type="button"
-                      disabled={busy || deliveryBaskets.length === 0}
-                      fullWidth
-                      onClick={() => setStage('dispatch')}
-                    >
-                      ثبت
-                    </ActionButton>
-                  ) : (
-                    <ActionButton type="submit" disabled={busy} fullWidth>
-                      {busy
-                        ? 'در حال ارسال به سرور...'
-                        : editingBasketId
-                          ? 'ذخیره'
-                          : `ثبت سبد با وزن باسکول (${faKg(weightKg)} kg) ←`}
-                    </ActionButton>
-                  )}
+                <div className="min-w-[180px] flex-1">
+                  <ActionButton type="submit" disabled={busy} fullWidth>
+                    {busy
+                      ? 'در حال ارسال به سرور...'
+                      : editingBasketId
+                        ? 'ذخیره'
+                        : `ثبت سبد با وزن باسکول (${faKg(weightKg)} kg) ←`}
+                  </ActionButton>
                 </div>
               </div>
             </form>
@@ -2068,16 +2415,16 @@ export function ReceivingStation({
       <PagedModal
         open={showBasketList}
         title="سبدهای ثبت‌شده · مشاهده و اصلاح"
-        subtitle={`${faKg(deliveryBaskets.length)} سبد`}
+        subtitle={`${faKg(newestFirstBaskets.length)} سبد`}
         page={basketPage}
         pageSize={4}
-        totalCount={deliveryBaskets.length}
+        totalCount={newestFirstBaskets.length}
         onPageChange={setBasketPage}
         onClose={() => setShowBasketList(false)}
         headerCols={['#', 'کد سبد', 'محصول / گرید', 'وزن خالص', 'عملیات']}
-        gridTemplate=".35fr 1.1fr 1.2fr .8fr 1.55fr"
+        gridTemplate=".35fr 1.1fr 1.25fr .85fr 1.45fr"
       >
-        {deliveryBaskets.slice(basketPage * 4, (basketPage + 1) * 4).map((b, idx) => {
+        {newestFirstBaskets.slice(basketPage * 4, (basketPage + 1) * 4).map((b, idx) => {
           const containerCode = containers.find((c) => c.id === b.containerId)?.code || b.containerCode || '—';
           const productLabel = products.find((p) => p.code === b.product)?.name || b.product;
           const gradeLabel = gradeName(b.grade);
@@ -2089,11 +2436,11 @@ export function ReceivingStation({
               <div className="space-y-2 border-t border-[#edf2ef] p-3 text-[13px] sm:hidden">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-[#edf2ef] px-2 py-0.5 text-[12px] font-bold tabular-nums">{basketPage * 4 + idx + 1}</span>
-                    <b className="font-mono break-all" dir="ltr">{containerCode}</b>
+                    <span className="rounded-md bg-[#edf2ef] px-2 py-0.5 text-[12px] font-extrabold tabular-nums">{newestFirstBaskets.length - (basketPage * 4 + idx)}</span>
+                    <b className="font-mono text-[16px] font-extrabold break-all text-[#17342d]" dir="ltr">{containerCode}</b>
                     {!canModify && <StatusBadge text={statusLabel(b.status)} tone="warn" />}
                   </div>
-                  <b className="font-mono tabular-nums text-[#176b50]" dir="ltr">{faKg(b.weightKg)} kg</b>
+                  <b className="font-mono text-[17px] font-extrabold tabular-nums text-[#176b50]" dir="ltr">{faKg(b.weightKg)} kg</b>
                 </div>
                 <div className="text-[12px] text-[#425b52] break-words">
                   {productLabel} · {isTerminalOnlyBasket(b)
@@ -2105,12 +2452,13 @@ export function ReceivingStation({
                     </span>
                   ) : null}
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex items-center gap-2">
                   {!completedDelivery ? (
                     <button
                       type="button"
                       disabled={!canModify}
-                      title={!canModify ? lockedTitle : undefined}
+                      title={!canModify ? lockedTitle : 'ویرایش'}
+                      aria-label="ویرایش"
                       onClick={() => {
                         setEditingBasketId(b.id);
                         setProduct(b.product || product);
@@ -2118,15 +2466,16 @@ export function ReceivingStation({
                         setSize(b.size || size);
                         setShowBasketList(false);
                       }}
-                      className="min-h-[40px] flex-1 rounded-lg border border-[#cbd8d2] bg-white px-3 py-1 text-[12px] font-bold text-[#174237] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="flex h-12 min-h-[48px] flex-1 items-center justify-center rounded-xl border border-[#cbd8d2] bg-white text-[#174237] disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      ویرایش
+                      {renderEditIcon()}
                     </button>
                   ) : (
                     <button
                       type="button"
                       disabled={!canModify}
-                      title={!canModify ? lockedTitle : undefined}
+                      title={!canModify ? lockedTitle : 'اصلاح'}
+                      aria-label="اصلاح"
                       onClick={() => {
                         setPostConfirmBasket(b);
                         setProduct(b.product || product);
@@ -2135,15 +2484,16 @@ export function ReceivingStation({
                         setPostConfirmManualKg(String(b.weightKg || ''));
                         setShowBasketList(false);
                       }}
-                      className="min-h-[40px] flex-1 rounded-lg border border-[#cbd8d2] bg-white px-3 py-1 text-[12px] font-bold text-[#176b50] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="flex h-12 min-h-[48px] flex-1 items-center justify-center rounded-xl border border-[#cbd8d2] bg-white text-[#176b50] disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      اصلاح
+                      {renderEditIcon()}
                     </button>
                   )}
                   <button
                     type="button"
                     disabled={!canModify}
-                    title={!canModify ? lockedTitle : undefined}
+                    title={!canModify ? lockedTitle : 'استثنا'}
+                    aria-label="استثنا"
                     onClick={() => {
                       setExceptionReturnToList(true);
                       setExceptionReason('');
@@ -2151,38 +2501,40 @@ export function ReceivingStation({
                       setOverrideBasket(b);
                       setShowBasketList(false);
                     }}
-                    className="min-h-[40px] flex-1 rounded-lg border border-[#e6d1a5] bg-[#fffaf0] px-3 py-1 text-[12px] font-bold text-[#8a5d0c] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="flex h-12 min-h-[48px] flex-1 items-center justify-center rounded-xl border border-[#e6d1a5] bg-[#fffaf0] text-[#8a5d0c] disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    استثناء
+                    {renderExceptionIcon()}
                   </button>
                   <button
                     type="button"
                     disabled={!canModify}
-                    title={!canModify ? lockedTitle : undefined}
+                    title={!canModify ? lockedTitle : 'لغو'}
+                    aria-label="لغو"
                     onClick={() => setPendingCancelBasketId(b.id)}
-                    className="min-h-[40px] rounded-lg border border-[#efc4c4] bg-white px-3 py-1 text-[12px] font-bold text-[#a62b2b] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="flex h-12 min-h-[48px] flex-1 items-center justify-center rounded-xl border border-[#efc4c4] bg-white text-[#a62b2b] disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    لغو
+                    {renderCancelIcon()}
                   </button>
                 </div>
               </div>
               <div
-                className="hidden items-center border-t border-[#edf2ef] px-4 py-2 text-[13px] sm:grid"
-                style={{ gridTemplateColumns: '.35fr 1.1fr 1.2fr .8fr 1.55fr' }}
+                className="hidden items-center border-t border-[#edf2ef] px-4 py-2.5 text-[13px] sm:grid"
+                style={{ gridTemplateColumns: '.35fr 1.1fr 1.25fr .85fr 1.45fr' }}
               >
-                <span className="tabular-nums">{basketPage * 4 + idx + 1}</span>
-                <b className="text-right font-mono break-all" dir="ltr">{containerCode}{b.exceptionalOverrides?.length ? <span aria-label="استثنا" title="استثنا" className="mr-1 inline-block h-2 w-2 rounded-full bg-[#b45309]" /> : null}</b>
+                <span className="font-bold tabular-nums">{newestFirstBaskets.length - (basketPage * 4 + idx)}</span>
+                <b className="text-right font-mono text-[15px] font-extrabold break-all text-[#17342d]" dir="ltr">{containerCode}{b.exceptionalOverrides?.length ? <span aria-label="استثنا" title="استثنا" className="mr-1 inline-block h-2 w-2 rounded-full bg-[#b45309]" /> : null}</b>
                 <span className="break-words">{productLabel} · {isTerminalOnlyBasket(b)
                   ? <span className="font-bold text-[#8a4b08]">ثبت خاک (ارسال به مدیر)</span>
                   : <><span className="font-bold text-[#0e6242]">گرید {gradeLabel}</span>{sizeLabel ? <> · <span className="font-bold text-[#8a4b08]">اندازه {sizeLabel}</span></> : ''}</>}
                   {!canModify ? <span className="mr-1 inline-block"><StatusBadge text={statusLabel(b.status)} tone="warn" /></span> : null}{b.exceptionalOverrides?.length ? <span title={b.exceptionalOverrides.at(-1)?.reason || 'استثنا'} className="mr-1 inline-block rounded-full bg-[#fff3d6] px-1.5 py-0.5 text-[12px] font-bold text-[#8a4b08]">استثنا · {exceptionDestinations.find(([code]) => code === b.exceptionalOverrides.at(-1)?.after?.zone)?.[1] || b.exceptionalOverrides.at(-1)?.after?.zone || "مقصد ثبت‌شده"}</span> : null}</span>
-                <b className="text-right font-mono tabular-nums text-[#176b50]" dir="ltr">{faKg(b.weightKg)} kg</b>
-                <div className="flex flex-wrap gap-1">
+                <b className="text-right font-mono text-[16px] font-extrabold tabular-nums text-[#176b50]" dir="ltr">{faKg(b.weightKg)} kg</b>
+                <div className="flex items-center gap-1.5">
                   {!completedDelivery && (
                   <button
                     type="button"
                     disabled={!canModify}
-                    title={!canModify ? lockedTitle : undefined}
+                    title={!canModify ? lockedTitle : 'ویرایش'}
+                    aria-label="ویرایش"
                     onClick={() => {
                       setEditingBasketId(b.id);
                       setProduct(b.product || product);
@@ -2190,16 +2542,17 @@ export function ReceivingStation({
                       setSize(b.size || size);
                       setShowBasketList(false);
                     }}
-                    className="min-h-[34px] rounded border border-[#cbd8d2] bg-white px-2.5 py-1 text-[12px] font-bold text-[#174237] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="flex h-12 w-12 min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-[#cbd8d2] bg-white text-[#174237] hover:bg-[#eff8f5] disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    ویرایش
+                    {renderEditIcon()}
                   </button>
                   )}
                   {completedDelivery && (
                     <button
                       type="button"
                       disabled={!canModify}
-                      title={!canModify ? lockedTitle : undefined}
+                      title={!canModify ? lockedTitle : 'اصلاح'}
+                      aria-label="اصلاح"
                       onClick={() => {
                         setPostConfirmBasket(b);
                         setProduct(b.product || product);
@@ -2208,33 +2561,35 @@ export function ReceivingStation({
                         setPostConfirmManualKg(String(b.weightKg || ''));
                         setShowBasketList(false);
                       }}
-                      className="min-h-[34px] rounded border border-[#cbd8d2] bg-white px-2.5 py-1 text-[12px] font-bold text-[#176b50] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="flex h-12 w-12 min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-[#cbd8d2] bg-white text-[#176b50] hover:bg-[#eff8f5] disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      اصلاح
+                      {renderEditIcon()}
                     </button>
                   )}
                   <button
                     type="button"
                     disabled={!canModify}
-                    title={!canModify ? lockedTitle : undefined}
+                    title={!canModify ? lockedTitle : 'استثنا'}
+                    aria-label="استثنا"
                     onClick={() => {
                       setExceptionReturnToList(true);
                       setExceptionReason('');
                       setExceptionScope('single'); setOverrideBasket(b);
                       setShowBasketList(false);
                     }}
-                    className="min-h-[34px] rounded border border-[#e6d1a5] bg-[#fffaf0] px-2.5 py-1 text-[12px] font-bold text-[#8a5d0c] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="flex h-12 w-12 min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-[#e6d1a5] bg-[#fffaf0] text-[#8a5d0c] hover:bg-[#fff3d6] disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    استثناء
+                    {renderExceptionIcon()}
                   </button>
                   <button
                     type="button"
                     disabled={!canModify}
-                    title={!canModify ? lockedTitle : undefined}
+                    title={!canModify ? lockedTitle : 'لغو'}
+                    aria-label="لغو"
                     onClick={() => setPendingCancelBasketId(b.id)}
-                    className="min-h-[34px] rounded border border-[#efc4c4] bg-white px-2.5 py-1 text-[12px] font-bold text-[#a62b2b] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="flex h-12 w-12 min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-[#efc4c4] bg-white text-[#a62b2b] hover:bg-[#fff1f1] disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    لغو
+                    {renderCancelIcon()}
                   </button>
                 </div>
               </div>
