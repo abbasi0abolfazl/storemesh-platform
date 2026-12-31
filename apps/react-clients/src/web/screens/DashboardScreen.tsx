@@ -2,9 +2,15 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../core/auth';
 import { faKg, translateOperationalError } from '../../core/format';
 import { Card, EmptyState, NoticeBanner, StatCard, StatusBadge, TaskRowCard } from '../../shared/UIPrimitives';
-import type { WebScreen } from '../webNav';
+import type { WebScreen, WebTerminalStationId } from '../webNav';
 
-export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen) => void }) {
+export function DashboardScreen({
+  onNavigate,
+  onOpenTerminalStation,
+}: {
+  onNavigate: (screen: WebScreen) => void;
+  onOpenTerminalStation?: (station?: WebTerminalStationId) => void;
+}) {
   const { api } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -48,8 +54,11 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
   }, [load]);
 
   const totalReceivedKg = deliveries.reduce((s, d) => s + Number(d.receivedTotalKg || 0), 0);
-  const openQcCount = inventory.filter((b) => b.qualityCheckRequired || b.status === 'QUARANTINED').length;
-  const readyShipments = shipments.filter((s) => ['READY', 'CREATED', 'LOADING'].includes(s.status)).length;
+  const activeBatches = inventory.filter((b) => !['CANCELLED', 'CONSUMED', 'SCRAPPED', 'SHIPPED'].includes(b.status));
+  const inSortingCount = activeBatches.filter(
+    (b) => b.status !== 'SORTED' && (String(b.zone || '').toUpperCase() === 'SORTING' || b.status === 'IN_SORTING'),
+  ).length;
+  const sortedCount = activeBatches.filter((b) => b.status === 'SORTED').length;
   const criticalShortages = exceptions.filter(
     (x) => x.type === 'CRITICAL_WEIGHT_SHORTAGE' && ['OPEN', 'ASSIGNED', 'IN_PROGRESS'].includes(x.status),
   );
@@ -140,15 +149,23 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
         </NoticeBanner>
       )}
 
-      {/* Exact 3 Figma StatCards */}
+      {/* Active KPI StatCards up to Sorting Exit */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
-          label="دریافت امروز"
+          label="دریافت ثبت‌شده"
           value={`${faKg(totalReceivedKg)} kg`}
           onClick={() => onNavigate('receiving')}
         />
-        <StatCard label="QC باز" value={faKg(openQcCount)} onClick={() => onNavigate('quality')} />
-        <StatCard label="ارسال آماده" value={faKg(readyShipments)} onClick={() => onNavigate('shipments')} />
+        <StatCard
+          label="در حال سورتینگ"
+          value={faKg(inSortingCount)}
+          onClick={() => onNavigate('production')}
+        />
+        <StatCard
+          label="خروجی سورت‌شده"
+          value={faKg(sortedCount)}
+          onClick={() => onNavigate('inventory')}
+        />
       </div>
 
       {/* Exact 2-Column Distribution + Priority Tasks */}
@@ -195,13 +212,13 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
         </Card>
       </div>
 
-      {/* Exact 4 Quick Links */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* Quick Links up to Sorting Exit + Terminal Mode shortcut */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {[
           { label: 'دریافت', screen: 'receiving' as WebScreen },
+          { label: 'تولید و سورتینگ', screen: 'production' as WebScreen },
           { label: 'موجودی', screen: 'inventory' as WebScreen },
-          { label: 'کیفیت', screen: 'quality' as WebScreen },
-          { label: 'ارسال', screen: 'shipments' as WebScreen },
+          { label: 'رهگیری', screen: 'trace' as WebScreen },
         ].map(({ label, screen }) => (
           <button
             key={screen}
@@ -212,6 +229,15 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
             <span className="text-[15px] font-bold text-[#18302a]">{label}</span>
           </button>
         ))}
+        {onOpenTerminalStation && (
+          <button
+            type="button"
+            onClick={() => onOpenTerminalStation()}
+            className="rounded-xl border border-[#176b50] bg-[#176b50] p-3 text-center text-white transition-colors hover:bg-[#14573f]"
+          >
+            <span className="text-[15px] font-bold">ورود به حالت ترمینال</span>
+          </button>
+        )}
       </div>
 
       {/* New Backend Analytics Reports */}
@@ -233,16 +259,30 @@ export function DashboardScreen({ onNavigate }: { onNavigate: (screen: WebScreen
               </div>
             </Card>
           )}
-          {sortingLoss && (
-            <Card className="p-4">
-              <h4 className="mb-2 text-[15px] font-bold text-[#18302a]">خلاصه افت سورتینگ</h4>
-              <div className="rounded-lg bg-[#f8faf9] p-3 text-[14px]">
-                ورودی: <b className="font-mono">{faKg(sortingLoss.totalInputKg ?? 0)} kg</b> · خروجی:{' '}
-                <b className="font-mono">{faKg(sortingLoss.totalOutputKg ?? 0)} kg</b> · افت:{' '}
-                <b className="font-mono text-[#bc6c16]">{faKg(sortingLoss.totalLossKg ?? 0)} kg</b>
-              </div>
-            </Card>
-          )}
+          {sortingLoss && (() => {
+            const lossItems: any[] = Array.isArray(sortingLoss?.items) ? sortingLoss.items : [];
+            const totalLossKg =
+              sortingLoss.totalLossKg ??
+              lossItems.reduce((sum, item) => sum + Number(item.totalLossKg || 0), 0);
+            const eventCount =
+              sortingLoss.eventCount ??
+              lossItems.reduce((sum, item) => sum + Number(item.eventCount || 0), 0);
+            return (
+              <Card className="p-4">
+                <h4 className="mb-2 text-[15px] font-bold text-[#18302a]">خلاصه افت سورتینگ</h4>
+                <div className="rounded-lg bg-[#f8faf9] p-3 text-[14px]">
+                  {sortingLoss.totalInputKg != null && (
+                    <>ورودی: <b className="font-mono">{faKg(sortingLoss.totalInputKg)} kg</b> · </>
+                  )}
+                  {sortingLoss.totalOutputKg != null && (
+                    <>خروجی: <b className="font-mono">{faKg(sortingLoss.totalOutputKg)} kg</b> · </>
+                  )}
+                  مجموع افت: <b className="font-mono text-[#bc6c16]">{faKg(totalLossKg)} kg</b>
+                  {eventCount > 0 && <> · تعداد رویداد: <b className="font-mono">{faKg(eventCount)}</b></>}
+                </div>
+              </Card>
+            );
+          })()}
         </div>
       )}
     </div>

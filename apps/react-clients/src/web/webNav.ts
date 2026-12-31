@@ -82,9 +82,66 @@ export function getActiveSidebarSection(screen: WebScreen): SidebarSection | und
   return SIDEBAR_SECTIONS.find((s) => s.screens.includes(screen));
 }
 
-// Test lock like the prototype: only receiving and settings are open.
+export type WebMode = 'management' | 'terminal';
+
+export type WebTerminalStationId =
+  | 'receiving'
+  | 'sorting-entry'
+  | 'sorting-exit'
+  | 'wash-entry'
+  | 'wash-exit'
+  | 'slice'
+  | 'freeze-output'
+  | 'dryer-output'
+  | 'freeze-dry-entry'
+  | 'freeze-dry-output'
+  | 'packaging'
+  | 'fresh-export'
+  | 'shipping';
+
+export interface WebTerminalStationDef {
+  id: WebTerminalStationId;
+  group: 'دریافت' | 'تولید' | 'بسته‌بندی و ارسال';
+  label: string;
+  scalePurpose: string;
+}
+
+export const WEB_TERMINAL_STATIONS: WebTerminalStationDef[] = [
+  { id: 'receiving', group: 'دریافت', label: 'دریافت', scalePurpose: 'RECEIVING' },
+  { id: 'sorting-entry', group: 'تولید', label: 'ورود به سورتینگ', scalePurpose: 'SORTING' },
+  { id: 'sorting-exit', group: 'تولید', label: 'خروج از سورتینگ', scalePurpose: 'SORTING' },
+  { id: 'wash-entry', group: 'تولید', label: 'ورود به شست‌وشو', scalePurpose: 'WASHING' },
+  { id: 'wash-exit', group: 'تولید', label: 'خروج از شست‌وشو', scalePurpose: 'WASHING' },
+  { id: 'slice', group: 'تولید', label: 'ورود به اسلایس', scalePurpose: 'SLICING' },
+  { id: 'freeze-output', group: 'تولید', label: 'خروج از فریز و بسته‌بندی', scalePurpose: 'FREEZING' },
+  { id: 'dryer-output', group: 'تولید', label: 'خروج از خشک‌کن و بسته‌بندی', scalePurpose: 'DRYING' },
+  { id: 'freeze-dry-entry', group: 'تولید', label: 'ورود به فریزدرای', scalePurpose: 'FREEZE_DRYING' },
+  { id: 'freeze-dry-output', group: 'تولید', label: 'خروج از فریزدرای و بسته‌بندی', scalePurpose: 'FREEZE_DRYING' },
+  { id: 'packaging', group: 'بسته‌بندی و ارسال', label: 'بسته‌بندی', scalePurpose: 'PACKAGING' },
+  { id: 'fresh-export', group: 'بسته‌بندی و ارسال', label: 'صادرات تازه', scalePurpose: 'FRESH_EXPORT' },
+  { id: 'shipping', group: 'بسته‌بندی و ارسال', label: 'ارسال', scalePurpose: 'SHIPPING' },
+];
+
+export const WEB_TERMINAL_ALLOWED_STATIONS: WebTerminalStationId[] = [
+  'receiving',
+  'sorting-entry',
+  'sorting-exit',
+];
+
+export function isWebTerminalStationAllowed(station: WebTerminalStationId): boolean {
+  return WEB_TERMINAL_ALLOWED_STATIONS.includes(station);
+}
+
+// Active scope synchronized with Terminal up to Sorting Exit.
 // Set to null to open every section.
-export const TEST_ONLY_SECTIONS: string[] | null = ['receiving', 'config'];
+export const TEST_ONLY_SECTIONS: string[] | null = [
+  'dashboard',
+  'receiving',
+  'inventory',
+  'production',
+  'trace',
+  'config',
+];
 
 export function isSectionAllowed(item: string): boolean {
   return TEST_ONLY_SECTIONS === null || TEST_ONLY_SECTIONS.includes(item);
@@ -93,9 +150,24 @@ export function isSectionAllowed(item: string): boolean {
 // Inside settings only these screens are active; the rest are disabled.
 export const SETTINGS_ALLOWED_SCREENS: WebScreen[] = ['master-data', 'containers', 'users', 'system'];
 
+// Screens outside the current Receiving-to-Sorting-Exit scope remain locked.
+export const LOCKED_SUB_SCREENS: WebScreen[] = ['inventory-movement', 'tasks'];
+
 export function isScreenAllowed(screen: WebScreen): boolean {
   const section = getActiveSidebarSection(screen);
   if (section?.item === 'config') return SETTINGS_ALLOWED_SCREENS.includes(screen);
+  if (LOCKED_SUB_SCREENS.includes(screen)) return false;
   if (TEST_ONLY_SECTIONS === null) return true;
   return Boolean(section && TEST_ONLY_SECTIONS.includes(section.item));
+}
+
+export function resolveInitialWebMode(search = '', stored = ''): WebMode {
+  try {
+    const queryMode = new URLSearchParams(search).get('mode')?.trim().toLowerCase();
+    if (queryMode === 'terminal' || queryMode === 'management') return queryMode;
+  } catch {
+    // ignore invalid query string
+  }
+  if (stored === 'terminal' || stored === 'management') return stored;
+  return 'management';
 }

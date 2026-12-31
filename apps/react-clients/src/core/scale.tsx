@@ -1,6 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './auth';
 import { resolveApiBase } from './api';
+import { buildScaleDeviceUrl, normalizeScaleHost } from './scaleHost';
+
+export { buildScaleDeviceUrl, normalizeScaleHost };
 
 export interface DeviceRecord {
   id: string;
@@ -37,6 +40,9 @@ export interface ScaleContextValue {
   selectedScale: DeviceRecord | null;
   scaleId: string;
   setScaleId: (id: string) => void;
+  scaleHost: string;
+  setScaleHost: (host: string) => void;
+  connectedScaleUrl: string;
   station: string;
   setStation: (station: string) => void;
   weightKg: number;
@@ -76,6 +82,14 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
       return '';
     }
   });
+  const [scaleHost, setScaleHostState] = useState<string>(() => {
+    try {
+      return normalizeScaleHost(localStorage.getItem('scaleHost') || '');
+    } catch {
+      return '';
+    }
+  });
+  const [connectedScaleUrl, setConnectedScaleUrl] = useState<string>('');
   const [weightKg, setWeightKg] = useState<number>(0);
   const [rawReading, setRawReading] = useState<number | null>(null);
   const [scaleCalibrated, setScaleCalibrated] = useState<boolean>(false);
@@ -83,6 +97,21 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
   const [activeCode, setActiveCode] = useState<string>('');
   const [stable, setStable] = useState<boolean>(true);
   const [hardwareConnected, setHardwareConnected] = useState<boolean>(false);
+
+  const setScaleHost = useCallback((next: string) => {
+    const clean = normalizeScaleHost(next);
+    setScaleHostState(clean);
+    setConnectedScaleUrl('');
+    if (!(globalThis as any).storemeshScaleController) {
+      setHardwareConnected(false);
+    }
+    try {
+      if (clean) localStorage.setItem('scaleHost', clean);
+      else localStorage.removeItem('scaleHost');
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const refreshDevices = useCallback(async () => {
     if (!token) return [];
@@ -99,16 +128,16 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     let workingUrl = '';
     const poll = async () => {
-      const scaleHost = (() => { try { return (localStorage.getItem('scaleHost') || '').trim(); } catch { return ''; } })();
+      const configuredHost = normalizeScaleHost(scaleHost);
       // The terminal browser runs on the Pi itself, so the scale server is on
       // loopback there and needs no manual scaleHost (the Pi has no keyboard).
       // A configured scaleHost (web on another machine) still wins, and the
       // site-server endpoint remains the fallback when it runs on the Pi.
       const candidates = [
-        ...(scaleHost ? [`http://${scaleHost}:8765/weight`] : []),
+        ...(configuredHost ? [buildScaleDeviceUrl(configuredHost, '/weight')] : []),
         'http://127.' + '0.0.1:8765/weight',
         `${resolveApiBase()}/api/scale/weight`,
-      ].filter((url, index, list) => list.indexOf(url) === index);
+      ].filter((url, index, list) => Boolean(url) && list.indexOf(url) === index);
       if (workingUrl && candidates.includes(workingUrl)) {
         candidates.splice(candidates.indexOf(workingUrl), 1);
         candidates.unshift(workingUrl);
@@ -121,6 +150,7 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
             workingUrl = url;
             if (!cancelled) {
               setHardwareConnected(true);
+              setConnectedScaleUrl(url);
               if (typeof data.raw === 'number') setRawReading(data.raw);
               setScaleCalibrated(Boolean(data.calibrated));
               if (typeof data.weight_kg === 'number') setWeightKg(Math.max(0, Number(data.weight_kg) || 0));
@@ -132,6 +162,11 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
           // try the next candidate; scale server may not run on this device
         }
       }
+      if (!cancelled && !(globalThis as any).storemeshScaleController) {
+        workingUrl = '';
+        setHardwareConnected(false);
+        setConnectedScaleUrl('');
+      }
     };
     poll();
     const timer = setInterval(poll, 500);
@@ -139,7 +174,7 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       clearInterval(timer);
     };
-  }, []);
+  }, [scaleHost]);
 
   useEffect(() => {
     const ctrl = (globalThis as any).storemeshScaleController;
@@ -172,18 +207,18 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
 
   const deviceHosts = useCallback(() => {
     const hosts: string[] = [];
-    try {
-      const saved = (localStorage.getItem('scaleHost') || '').trim();
-      if (saved) hosts.push(saved);
-    } catch { /* ignore */ }
+    const saved = normalizeScaleHost(scaleHost);
+    if (saved) hosts.push(saved);
     hosts.push('127.' + '0.0.1');
     return [...new Set(hosts)];
-  }, []);
+  }, [scaleHost]);
 
   const devicePost = useCallback(async (path: string, payload: unknown) => {
     for (const host of deviceHosts()) {
       try {
-        const res = await fetch(`http://${host}:8765${path}`, {
+        const url = buildScaleDeviceUrl(host, path);
+        if (!url) continue;
+        const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -258,6 +293,9 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
     selectedScale,
     scaleId: selectedScale?.id || scaleId,
     setScaleId,
+    scaleHost,
+    setScaleHost,
+    connectedScaleUrl,
     station,
     setStation,
     weightKg,
@@ -275,7 +313,7 @@ export function ScaleProvider({ children }: { children: React.ReactNode }) {
     calibrate,
     tare,
     captureMeasurement,
-  }), [devices, stationScales, selectedScale, scaleId, setScaleId, station, weightKg, rawReading, scaleCalibrated, tareKg, activeCode, stable, hardwareConnected, refreshDevices, zero, calibrate, tare, captureMeasurement]);
+  }), [devices, stationScales, selectedScale, scaleId, setScaleId, scaleHost, setScaleHost, connectedScaleUrl, station, weightKg, rawReading, scaleCalibrated, tareKg, activeCode, stable, hardwareConnected, refreshDevices, zero, calibrate, tare, captureMeasurement]);
 
   return <ScaleContext.Provider value={value}>{children}</ScaleContext.Provider>;
 }

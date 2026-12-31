@@ -1,6 +1,6 @@
 # UI / Backend Change Control
 
-Last updated: 2026-12-28
+Last updated: 2026-12-31
 
 ## Current UI parity gate
 
@@ -28,22 +28,22 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "bef99cfafffa69e909cfa4c3e814662f1a31d0c5a8e208810a6afc715a61045a",
-  "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-approved uiux LTR alignment, clean grade/size labels & CI branch rules (2026-12-28)",
-  "approval_evidence": "Owner requested fixing misaligned dir='ltr' values in RTL cards/tables (Sender receipt, RecentDeliveriesPanel, ReceivingStation PagedModal, ProductionSubflows, GovernanceAndSystemScreens), removing displayed auto-generated grade/size code suffixes via shared cleanMasterLabel() across all clients, adding uiux to GitHub Actions triggers, and refreshing LF operational_sha256 for ubuntu-latest CI. Verified: React typecheck (0 errors), build:all (all 4 targets), npm test (51/51, 0 skipped). Backend PG 17 suite was not re-run in this turn.",
+  "operational_sha256": "60b5b63a3236067c112d5c1d3194117ee65ed518253765b18f89c669e8e0ab9a",
+  "scope": "UI-REPLACE-01 extended Web two-mode sync up to Sorting Exit (Web Management Mode: Dashboard/Receiving/Inventory/Production[overview,sorting-entry,sorting-exit,results]/Trace/Settings; Web Terminal Mode: RecentDeliveries/Receiving/SortingEntry/SortingExit + network scaleHost alongside direct scale and sample inputs; Sender configured-product filter; Receiving lazy reopen, product-dimension sync, cold-room filter, and over-expected UI block; locked post-sorting routes unchanged)",
+  "reviewed_by": "Owner-reviewed local Web/Sender verification on feat/web-sync-sorting-exit (2026-12-31)",
+  "approval_evidence": "Owner reviewed local Web Management + Terminal modes and Sender against isolated live site-server with seeded Receiving-to-Sorting-Exit data, reported 8 items in Bug_report.md, and approved fixes + technical-debt tracking (TD-MERGE-01, TD-RCV-01, TD-SCALE-01, TD-LOCAL-01) and local agent credential convention (admin/demo). Verified: React typecheck (0 errors), build:all (all 4 targets), pnpm test (58/58 pass, 0 fail, 0 skip including module-boundaries.test.js and web-two-mode-sorting.test.js). Backend PG 17 suite was not re-run (zero backend/contract edits).",
   "surfaces": {
     "web": {
       "status": "PASS",
-      "evidence": "WebLogin and unlocked sections (receiving, master-data, containers, users, system) verified at 320px-1920px; post-00294e3 verified MasterData Products distinct emerald Grade vs amber Size cards (1280x800, 0 console errors) and Users Create ModalDialog retaining focus during sequential typing ('علی رضایی', inputFocused=1, closeFocused=0, Escape closes)."
+      "evidence": "Web Management Mode (Dashboard, Receiving, Inventory with SORTED filter, Production locked to overview/sorting-entry/sorting-exit/results, Trace, Settings) and Web Terminal Mode (RecentDeliveries, Receiving, SortingEntry, SortingExit, network scaleHost config + preserved sample weights) verified locally with seeded live API data; zero Hub/preview runtime."
     },
     "terminal": {
       "status": "PASS",
-      "evidence": "TerminalLogin, StationSelector, RecentDeliveriesPanel, and unlocked stations verified at 800x480 & 1280x720; post-00294e3 verified Receiving capture centered scan prompt, clean grade/size labels without raw code suffixes (A-1798296917456 -> A), and distinct Grade vs Size badges with 0 console errors and no horizontal overflow."
+      "evidence": "TerminalLogin, StationSelector, RecentDeliveriesPanel, ReceivingStation (lazy reopen on edit, product-dimension auto-sync, cold-room zone filter, over-expected volume block) and Sorting stations built and covered by 58/58 React tests; direct local scale and networked scaleHost both preserved."
     },
     "pda": {
       "status": "PASS",
-      "evidence": "PDALogin (zoom restored), Role Selector, and all 7 SVG-icon tabs verified at 320x568, 375x812, and 1280x720; Sender Portal distinct Grade/Size summary badges and shared ModalDialog focus fix built and covered by 34/34 React tests."
+      "evidence": "PDA unchanged; Sender Portal additionally filters out products missing configured grades/sizes and passed build:all and 58/58 React tests."
     }
   },
   "single_product": {
@@ -62,6 +62,12 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
 }
 ```
 <!-- UI-PARITY-RECORD-END -->
+
+
+## 2026-12-31 — Web two-mode sync up to Sorting Exit, network scale config, and Receiving/Sender bug fixes (`feat/web-sync-sorting-exit`)
+
+- Summary: Added selectable Management and Terminal modes inside `WebApp.tsx` (no Hub/preview), created `WebTerminalMode.tsx` and `WebTerminalStationHost` (preserving exact 4 `module-boundaries.test.js` exceptions), unlocked Management screens up to Sorting Exit (`dashboard`, `receiving`, `inventory` with `SORTED` filter, `production` locked to `overview`/`sorting-entry`/`sorting-exit`/`results`, `trace`, and allowed `config` screens), added `scaleHost.ts` + network scale host configuration in `ScaleConsole.tsx` while preserving both direct local scale and sample-weight inputs, hid unconfigured products lacking grades/sizes in `SenderApp.tsx`, and fixed `ReceivingStation.tsx` (lazy `reopenDelivery` on actual mutation, product-dimension auto-sync, cold-room zone filtering, and removing the over-expected volume increase bypass). Documented local dev agent convention (`admin` / `demo`) in `AGENTS.md` and `docs/local-development.md`, and tracked `TD-MERGE-01`, `TD-RCV-01`, `TD-SCALE-01`, `TD-LOCAL-01` in `docs/status.md`.
+- Verification: `apps/react-clients` (`pnpm run typecheck` 0 errors, `pnpm run build:all` all 4 targets, `pnpm test` **58/58 pass**, 0 fail, 0 skip) and `python3 scripts/check-ui-parity.py` (**PASS**). No backend/contract changes were made; PostgreSQL 17 backend suite was not re-run.
 
 
 ## 2026-12-28 — RTL/LTR value alignment, clean grade/size labels, and `uiux` CI triggers (`uiux` branch)

@@ -188,18 +188,38 @@ export function SenderApp() {
       null,
     )
       .then((data) => {
+        const nextGrades = data.grades ?? [];
+        const nextSizes = data.sizes ?? [];
+        // Hide products that lack essential configured dimensions (grade + size).
+        const configuredProducts = (data.products ?? []).filter(
+          (p) => forProduct(nextGrades, p.code).length > 0 && forProduct(nextSizes, p.code).length > 0,
+        );
         setSuppliers(data.suppliers ?? []);
-        setProducts(data.products ?? []);
-        setGrades(data.grades ?? []);
-        setSizes(data.sizes ?? []);
-        const firstProduct = data.products?.[0]?.code || '';
-        setProductCode((prev) => prev || firstProduct);
-        
-        setSizeCode((prev) => prev || forProduct(data.sizes ?? [], firstProduct)[0]?.code || '');
-        const firstGrade = forProduct(data.grades ?? [], firstProduct)[0]?.code;
-        if (firstGrade) {
-          setRows((prev) => prev.map((r, i) => (i === 0 ? { ...r, grade: r.grade || firstGrade, size: r.size || forProduct(data.sizes ?? [], firstProduct)[0]?.code || '' } : r)));
-        }
+        setProducts(configuredProducts);
+        setGrades(nextGrades);
+        setSizes(nextSizes);
+        const firstProduct = configuredProducts[0]?.code || '';
+        setProductCode((prev) =>
+          prev && configuredProducts.some((p) => p.code === prev) ? prev : firstProduct,
+        );
+        const effectiveProduct =
+          productCode && configuredProducts.some((p) => p.code === productCode)
+            ? productCode
+            : firstProduct;
+        const validSizes = forProduct(nextSizes, effectiveProduct);
+        const validGrades = forProduct(nextGrades, effectiveProduct);
+        setSizeCode((prev) =>
+          prev && validSizes.some((s) => s.code === prev) ? prev : validSizes[0]?.code || '',
+        );
+        const firstGrade = validGrades[0]?.code || '';
+        const firstSize = validSizes[0]?.code || '';
+        setRows((prev) =>
+          prev.map((r, i) => ({
+            ...r,
+            grade: validGrades.some((g) => g.code === r.grade) ? r.grade : (i === 0 ? firstGrade : ''),
+            size: validSizes.some((s) => s.code === r.size) ? r.size : firstSize,
+          })),
+        );
       })
       .catch(() => setError('دریافت فهرست تأمین‌کننده و محصول ممکن نشد؛ اتصال را بررسی و صفحه را تازه کنید.'));
   }, [loggedIn]);

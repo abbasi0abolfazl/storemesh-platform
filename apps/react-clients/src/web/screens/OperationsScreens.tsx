@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../core/auth';
 import { cleanMasterLabel, dtTehran, faKg, statusLabel, translateOperationalError } from '../../core/format';
+import { useLiveScale } from '../../core/scale';
 import { TerminalSharedScaleBar } from '../../shared/ScaleConsole';
 import { InventoryBatchRow } from '../../shared/InventoryComponents';
 import { ActionButton, Card, EmptyState, ModalDialog, NoticeBanner, RefreshIcon, StatCard, StatusBadge, TableHeader, TableRow } from '../../shared/UIPrimitives';
+import type { WebTerminalStationId } from '../webNav';
 import { FreshExportStation, PackagingStation, ShippingStation } from '../../terminal/stations/PackagingShippingStations';
 import {
   DryerOutputStation,
@@ -18,14 +20,22 @@ import {
 } from '../../terminal/stations/ProductionStations';
 import { ReceivingStation } from '../../terminal/stations/ReceivingStation';
 
-export function WebReceivingScreen() {
-  const { api } = useAuth();
+export function WebReceivingScreen({
+  onOpenTerminalStation,
+}: {
+  onOpenTerminalStation?: (station: WebTerminalStationId, editDeliveryId?: string) => void;
+} = {}) {
+  const { api, setActiveStation } = useAuth();
+  const { setStation: setScaleStation, captureMeasurement, selectedScale, weightKg } = useLiveScale();
   const [deliveries, setDeliveries] = useState<any[]>([]);
   const [filter, setFilter] = useState<'ALL' | 'OPEN' | 'COMPLETED' | 'CANCELLED'>('ALL');
-  const [showStation, setShowStation] = useState(true);
+  const [showStation, setShowStation] = useState(() => !onOpenTerminalStation);
   const [scorecard, setScorecard] = useState<any>(null);
   const [notice, setNotice] = useState('');
+  const [captureBanner, setCaptureBanner] = useState('');
+  const [capturing, setCapturing] = useState(false);
   const [editDeliveryId, setEditDeliveryId] = useState('');
+  const [receivingKey, setReceivingKey] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -38,6 +48,30 @@ export function WebReceivingScreen() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    const stationCode = showStation ? 'RECEIVING' : '';
+    setActiveStation(stationCode);
+    setScaleStation(stationCode);
+    return () => {
+      setActiveStation('');
+      setScaleStation('');
+    };
+  }, [showStation, setActiveStation, setScaleStation]);
+
+  const handleQuickCapture = async () => {
+    if (!selectedScale || !(weightKg > 0)) return;
+    setCapturing(true);
+    setCaptureBanner('');
+    try {
+      const m = await captureMeasurement({ purpose: 'RECEIVING', rawReadingKg: weightKg });
+      setCaptureBanner(`وزن ${m.weightKg.toFixed(3)} kg با شناسه ${m.id} در سرور ثبت شد.`);
+    } catch (err) {
+      setCaptureBanner(translateOperationalError(err));
+    } finally {
+      setCapturing(false);
+    }
+  };
 
   const filtered = useMemo(
     () => (filter === 'ALL' ? deliveries : deliveries.filter((d) => d.status === filter)).slice(0, 7),
@@ -54,18 +88,41 @@ export function WebReceivingScreen() {
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge text="سایت ایران" tone="good" />
           <ActionButton secondary onClick={load}><RefreshIcon size={15} className="ml-1.5" />بروزرسانی</ActionButton>
-          <ActionButton onClick={() => setShowStation((v) => !v)}>
-            {showStation ? 'مخفی کردن ایستگاه دریافت' : '＋ عملیات دریافت و توزین'}
+          {onOpenTerminalStation && (
+            <ActionButton onClick={() => onOpenTerminalStation('receiving')}>
+              ورود به حالت ترمینال دریافت
+            </ActionButton>
+          )}
+          <ActionButton
+            secondary={Boolean(onOpenTerminalStation)}
+            onClick={() => {
+              setEditDeliveryId('');
+              setReceivingKey((k) => k + 1);
+              setShowStation((v) => !v);
+            }}
+          >
+            {showStation ? 'مخفی کردن ایستگاه دریافت' : '＋ عملیات دریافت در همین صفحه'}
           </ActionButton>
         </div>
       </div>
 
       {notice && <NoticeBanner tone="error">{notice}</NoticeBanner>}
+      {captureBanner && <NoticeBanner tone="info" onClose={() => setCaptureBanner('')}>{captureBanner}</NoticeBanner>}
 
       {showStation && (
-        <Card className="overflow-hidden">
-          <TerminalSharedScaleBar stationLabel="دریافت (وب)" />
-          <ReceivingStation key={editDeliveryId || 'receiving'} initialDeliveryId={editDeliveryId} embedded />
+        <Card className="web-terminal-workspace overflow-hidden">
+          <TerminalSharedScaleBar
+            stationLabel="دریافت (وب)"
+            onCapture={handleQuickCapture}
+            capturing={capturing}
+            showNetworkHostConfig
+          />
+          <ReceivingStation
+            key={receivingKey}
+            initialDeliveryId={editDeliveryId}
+            embedded
+            onEditDeliveryHandled={() => setEditDeliveryId('')}
+          />
         </Card>
       )}
 
@@ -129,7 +186,16 @@ export function WebReceivingScreen() {
                   {d.status !== 'CANCELLED' && (
                     <button
                       type="button"
-                      onClick={() => { setEditDeliveryId(d.id); setShowStation(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                      onClick={() => {
+                        if (onOpenTerminalStation) {
+                          onOpenTerminalStation('receiving', d.id);
+                          return;
+                        }
+                        setEditDeliveryId(d.id);
+                        setReceivingKey((k) => k + 1);
+                        setShowStation(true);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
                       className="rounded-lg bg-[#176b50] px-2.5 py-1.5 text-[13px] font-bold text-white hover:bg-[#14573f]"
                     >
                       اصلاح محموله
@@ -172,7 +238,7 @@ export function WebInventoryScreen() {
   const [zones, setZones] = useState<any[]>([]);
   const [zoneFilter, setZoneFilter] = useState('');
   const [viewMode, setViewMode] = useState<'batches' | 'containers'>('batches');
-  const [quickFilter, setQuickFilter] = useState<'ALL' | 'COLD' | 'SORTING' | 'QUARANTINED'>('ALL');
+  const [quickFilter, setQuickFilter] = useState<'ALL' | 'COLD' | 'SORTING' | 'SORTED' | 'QUARANTINED'>('ALL');
   const [search, setSearch] = useState('');
   const [adjBatchId, setAdjBatchId] = useState('');
   const [adjType, setAdjType] = useState('COUNT_CORRECTION');
@@ -207,7 +273,8 @@ export function WebInventoryScreen() {
     return inventory.filter((b) => {
       if (zoneFilter && b.zone !== zoneFilter) return false;
       if (quickFilter === 'COLD' && !String(b.zone || '').toUpperCase().includes('COLD')) return false;
-      if (quickFilter === 'SORTING' && !String(b.zone || '').toUpperCase().includes('SORT')) return false;
+      if (quickFilter === 'SORTING' && (b.status === 'SORTED' || (!String(b.zone || '').toUpperCase().includes('SORT') && b.status !== 'IN_SORTING'))) return false;
+      if (quickFilter === 'SORTED' && b.status !== 'SORTED') return false;
       if (quickFilter === 'QUARANTINED' && b.status !== 'QUARANTINED') return false;
       if (!q) return true;
       return [b.code, b.rootBatchCode, b.product, b.grade, b.zone, b.supplier].some((v) =>
@@ -329,7 +396,8 @@ export function WebInventoryScreen() {
             {([
               ['ALL', 'همه'],
               ['COLD', 'سردخانه'],
-              ['SORTING', 'سورتینگ'],
+              ['SORTING', 'در سورتینگ'],
+              ['SORTED', 'سورت‌شده'],
               ['QUARANTINED', 'قرنطینه'],
             ] as const).map(([key, label]) => (
               <button
@@ -580,18 +648,77 @@ type ProductionTabId =
   | 'FREEZE_DRY_EXIT'
   | 'results';
 
-export function WebProductionScreen() {
-  const { api } = useAuth();
+export const WEB_PRODUCTION_ALLOWED_TABS: ProductionTabId[] = [
+  'overview',
+  'sorting-entry',
+  'sorting-exit',
+  'results',
+];
+
+export function isWebProductionTabAllowed(tab: ProductionTabId): boolean {
+  return WEB_PRODUCTION_ALLOWED_TABS.includes(tab);
+}
+
+export function WebProductionScreen({
+  onOpenTerminalStation,
+}: {
+  onOpenTerminalStation?: (station: WebTerminalStationId) => void;
+} = {}) {
+  const { api, setActiveStation } = useAuth();
+  const { setStation: setScaleStation, captureMeasurement, selectedScale, weightKg } = useLiveScale();
   const [tab, setTab] = useState<ProductionTabId>('overview');
   const [inventory, setInventory] = useState<any[]>([]);
   const [cycles, setCycles] = useState<any[]>([]);
+  const [sortingLoss, setSortingLoss] = useState<any>(null);
+  const [resultsFilter, setResultsFilter] = useState<'ALL' | 'RECEIVED' | 'SORTING' | 'SORTED'>('ALL');
+  const [capturing, setCapturing] = useState(false);
+  const [captureBanner, setCaptureBanner] = useState('');
+
+  const loadOverview = useCallback(async () => {
+    const [inv, cy, loss] = await Promise.all([
+      api.inventory().catch(() => []),
+      api.cycles().catch(() => []),
+      api.sortingLossReport().catch(() => null),
+    ]);
+    setInventory(inv);
+    setCycles(cy);
+    setSortingLoss(loss);
+  }, [api]);
 
   useEffect(() => {
-    Promise.all([api.inventory().catch(() => []), api.cycles().catch(() => [])]).then(([inv, cy]) => {
-      setInventory(inv);
-      setCycles(cy);
-    });
-  }, [api, tab]);
+    loadOverview();
+  }, [loadOverview, tab]);
+
+  useEffect(() => {
+    const stationCode = tab === 'sorting-entry' || tab === 'sorting-exit' ? 'SORTING' : '';
+    setActiveStation(stationCode);
+    setScaleStation(stationCode);
+    return () => {
+      setActiveStation('');
+      setScaleStation('');
+    };
+  }, [tab, setActiveStation, setScaleStation]);
+
+  const switchTab = (next: ProductionTabId) => {
+    if (!isWebProductionTabAllowed(next)) return;
+    setCaptureBanner('');
+    setTab(next);
+  };
+
+  const handleQuickCapture = async () => {
+    if (!selectedScale || !(weightKg > 0)) return;
+    setCapturing(true);
+    setCaptureBanner('');
+    try {
+      const purpose = tab === 'sorting-entry' ? 'SORTING_ENTRY' : 'SORTING_OUTPUT';
+      const m = await captureMeasurement({ purpose, rawReadingKg: weightKg });
+      setCaptureBanner(`وزن ${m.weightKg.toFixed(3)} kg با شناسه ${m.id} در سرور ثبت شد.`);
+    } catch (err) {
+      setCaptureBanner(translateOperationalError(err));
+    } finally {
+      setCapturing(false);
+    }
+  };
 
   const tabs: Array<[ProductionTabId, string]> = [
     ['overview', 'صف کار و مسیر'],
@@ -608,42 +735,113 @@ export function WebProductionScreen() {
   ];
 
   const liveBatches = inventory.filter((b) => !['CANCELLED', 'CONSUMED', 'SCRAPPED', 'SHIPPED'].includes(b.status));
+  const waitingForSorting = liveBatches.filter(
+    (b) => b.status === 'RECEIVED' && ['COLD_ROOM_DIRTY', 'COLD_ROOM_CLEAN', 'COLD_ROOM'].includes(String(b.zone || '').toUpperCase()),
+  );
+  const inSortingBatches = liveBatches.filter(
+    (b) => b.status !== 'SORTED' && (String(b.zone || '').toUpperCase() === 'SORTING' || b.status === 'IN_SORTING'),
+  );
+  const sortedBatches = liveBatches.filter((b) => b.status === 'SORTED');
   const activeCycles = cycles.filter((c) => ['CREATED', 'RUNNING', 'IN_PROGRESS', 'PAUSED', 'COMPLETING'].includes(c.status));
+  const filteredResults = useMemo(() => {
+    if (resultsFilter === 'RECEIVED') return waitingForSorting;
+    if (resultsFilter === 'SORTING') return inSortingBatches;
+    if (resultsFilter === 'SORTED') return sortedBatches;
+    return liveBatches;
+  }, [liveBatches, waitingForSorting, inSortingBatches, sortedBatches, resultsFilter]);
 
   return (
     <div className="space-y-4" dir="rtl">
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-[24px] font-bold text-[#18302a]">تولید</h2>
-          <p className="text-[15px] text-[#718079]">عملیات خط تولید، شست‌وشو، اسلایس و چرخه‌های دستگاه</p>
+          <h2 className="text-[24px] font-bold text-[#18302a]">تولید و سورتینگ</h2>
+          <p className="text-[15px] text-[#718079]">نظارت بر صف کار، ورود به سورتینگ، خروج از سورتینگ و نتایج (بخش‌های بعدی در این فاز غیرفعال‌اند)</p>
         </div>
-        <StatusBadge text="سایت ایران" tone="good" />
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenTerminalStation && (
+            <>
+              <ActionButton secondary onClick={() => onOpenTerminalStation('sorting-entry')}>
+                ورود سورتینگ (حالت ترمینال)
+              </ActionButton>
+              <ActionButton onClick={() => onOpenTerminalStation('sorting-exit')}>
+                خروج سورتینگ (حالت ترمینال)
+              </ActionButton>
+            </>
+          )}
+          <StatusBadge text="سایت ایران" tone="good" />
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        {tabs.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setTab(id)}
-            className={`rounded-full px-3.5 py-1.5 text-[14px] font-bold transition-colors ${
-              tab === id ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#718079] hover:bg-[#d0e0da]'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+        {tabs.map(([id, label]) => {
+          const allowed = isWebProductionTabAllowed(id);
+          return (
+            <button
+              key={id}
+              type="button"
+              disabled={!allowed}
+              title={!allowed ? 'در این فاز تا خروج از سورتینگ فعال است' : undefined}
+              onClick={() => switchTab(id)}
+              className={`rounded-full px-3.5 py-1.5 text-[14px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                tab === id ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#718079] hover:bg-[#d0e0da]'
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
+
+      {captureBanner && <NoticeBanner tone="info" onClose={() => setCaptureBanner('')}>{captureBanner}</NoticeBanner>}
 
       {tab === 'overview' && (
         <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard label="منتظر سورتینگ (سردخانه)" value={faKg(waitingForSorting.length)} />
+            <StatCard label="در حال سورتینگ" value={faKg(inSortingBatches.length)} />
+            <StatCard label="خروجی سورت‌شده" value={faKg(sortedBatches.length)} />
+            <StatCard
+              label="کل وزن جاری"
+              value={`${faKg(liveBatches.reduce((s, b) => s + Number(b.weightKg || 0), 0))} kg`}
+            />
+          </div>
+
+          {sortingLoss && (() => {
+            const lossItems: any[] = Array.isArray(sortingLoss?.items) ? sortingLoss.items : [];
+            const totalLossKg =
+              sortingLoss.totalLossKg ??
+              lossItems.reduce((sum, item) => sum + Number(item.totalLossKg || 0), 0);
+            const eventCount =
+              sortingLoss.eventCount ??
+              lossItems.reduce((sum, item) => sum + Number(item.eventCount || 0), 0);
+            return (
+              <Card className="p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
+                  <b className="text-[#18302a]">خلاصه تراز و افت سورتینگ</b>
+                  <div className="flex flex-wrap gap-4">
+                    {sortingLoss.totalInputKg != null && (
+                      <span>ورودی: <b className="font-mono">{faKg(sortingLoss.totalInputKg)} kg</b></span>
+                    )}
+                    {sortingLoss.totalOutputKg != null && (
+                      <span>خروجی: <b className="font-mono text-[#176b50]">{faKg(sortingLoss.totalOutputKg)} kg</b></span>
+                    )}
+                    <span>مجموع افت: <b className="font-mono text-[#bc6c16]">{faKg(totalLossKg)} kg</b></span>
+                    {eventCount > 0 && (
+                      <span>تعداد عملیات: <b className="font-mono">{faKg(eventCount)}</b></span>
+                    )}
+                  </div>
+                </div>
+              </Card>
+            );
+          })()}
+
           {[
             { title: 'عملیات نظارتی', hint: 'نظارت بر صف و نتیجه فرایندها', items: [['overview', 'صف کار و مسیر', '↯'], ['results', 'نتایج و رویدادها', '▣']] },
             { title: 'عملیات سورتینگ', hint: 'ورودی و خروجی در دو ایستگاه مستقل', items: [['sorting-entry', 'ورود به سورتینگ', '⇥'], ['sorting-exit', 'خروج از سورتینگ', '⇤']] },
-            { title: 'عملیات شست‌وشو', hint: 'ورودی و خروجی در دو ایستگاه مستقل', items: [['wash-entry', 'ورود به شست‌وشو', '⇥'], ['wash-exit', 'خروج از شست‌وشو', '⇤']] },
-            { title: 'عملیات فریزینگ', hint: 'ثبت خروج، وزن و بسته‌بندی', items: [['FREEZE', 'ثبت خروج از فریز و بسته‌بندی', '❄']] },
-            { title: 'عملیات اسلایس و خشک‌کن', hint: 'تأیید اسلایس و ثبت محصول خشک‌شده', items: [['slice', 'ثبت ورود به اسلایس', '▦'], ['DRY', 'ثبت خروج از خشک‌کن و بسته‌بندی', '♨']] },
-            { title: 'عملیات فریزدرای', hint: 'ورود سینی از فریزر و خروج محصول نهایی', items: [['FREEZE_DRY_ENTRY', 'ثبت ورود به فریزدرای', '✣'], ['FREEZE_DRY_EXIT', 'ثبت خروج از فریزدرای و بسته‌بندی', '⇥']] },
+            { title: 'عملیات شست‌وشو', hint: 'خارج از محدوده این فاز', items: [['wash-entry', 'ورود به شست‌وشو', '⇥'], ['wash-exit', 'خروج از شست‌وشو', '⇤']] },
+            { title: 'عملیات فریزینگ', hint: 'خارج از محدوده این فاز', items: [['FREEZE', 'ثبت خروج از فریز و بسته‌بندی', '❄']] },
+            { title: 'عملیات اسلایس و خشک‌کن', hint: 'خارج از محدوده این فاز', items: [['slice', 'ثبت ورود به اسلایس', '▦'], ['DRY', 'ثبت خروج از خشک‌کن و بسته‌بندی', '♨']] },
+            { title: 'عملیات فریزدرای', hint: 'خارج از محدوده این فاز', items: [['FREEZE_DRY_ENTRY', 'ثبت ورود به فریزدرای', '✣'], ['FREEZE_DRY_EXIT', 'ثبت خروج از فریزدرای و بسته‌بندی', '⇥']] },
           ].map((group) => (
             <section key={group.title}>
               <div className="mb-2.5 flex items-center gap-3">
@@ -652,22 +850,30 @@ export function WebProductionScreen() {
                 <small className="text-[13px] text-[#718079]">{group.hint}</small>
               </div>
               <div className={`grid gap-4 ${group.items.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
-                {group.items.map(([id, label, icon]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setTab(id as ProductionTabId)}
-                    className="cursor-pointer rounded-2xl border border-[#d8e4df] bg-white p-4 shadow-sm transition hover:border-[#176b50]"
-                  >
-                    <span
-                      className={`block rounded-xl px-4 py-3 text-[16px] font-extrabold text-white ${
-                        id === 'overview' ? 'bg-[#17332d]' : 'bg-[#115d49]'
+                {group.items.map(([id, label, icon]) => {
+                  const tabId = id as ProductionTabId;
+                  const locked = !isWebProductionTabAllowed(tabId);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      disabled={locked}
+                      title={locked ? 'در این فاز تا خروج از سورتینگ فعال است' : undefined}
+                      onClick={() => switchTab(tabId)}
+                      className={`rounded-2xl border border-[#d8e4df] bg-white p-4 shadow-sm transition ${
+                        locked ? 'cursor-not-allowed opacity-40' : 'cursor-pointer hover:border-[#176b50]'
                       }`}
                     >
-                      {icon}　{label}
-                    </span>
-                  </button>
-                ))}
+                      <span
+                        className={`block rounded-xl px-4 py-3 text-[16px] font-extrabold text-white ${
+                          id === 'overview' ? 'bg-[#17332d]' : 'bg-[#115d49]'
+                        }`}
+                      >
+                        {icon}　{label}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </section>
           ))}
@@ -682,23 +888,43 @@ export function WebProductionScreen() {
 
       {tab === 'results' && (
         <Card className="overflow-hidden">
-          <div className="border-b border-[#edf2ef] p-4">
-            <h3 className="text-[17px] font-bold text-[#18302a]">وضعیت زنده بچ‌های خط تولید ({faKg(liveBatches.length)})</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#edf2ef] p-4">
+            <h3 className="text-[17px] font-bold text-[#18302a]">وضعیت زنده بچ‌های خط تولید ({faKg(filteredResults.length)})</h3>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {([
+                ['ALL', 'همه'],
+                ['RECEIVED', 'منتظر سورتینگ'],
+                ['SORTING', 'در حال سورتینگ'],
+                ['SORTED', 'سورت‌شده'],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setResultsFilter(key)}
+                  className={`rounded-full px-3 py-1 text-[13px] font-bold ${
+                    resultsFilter === key ? 'bg-[#176b50] text-white' : 'bg-[#e8efec] text-[#425b52]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+              <ActionButton secondary onClick={loadOverview}><RefreshIcon size={14} /></ActionButton>
+            </div>
           </div>
-          {liveBatches.length === 0 ? (
-            <div className="p-6 text-center text-[14px] text-[#718079]">بچی در خط تولید ثبت نشده است.</div>
+          {filteredResults.length === 0 ? (
+            <div className="p-6 text-center text-[14px] text-[#718079]">بچی با این فیلتر یافت نشد.</div>
           ) : (
             <div>
-              <TableHeader cols={['وضعیت', 'زون', 'وزن', 'محصول / گرید', 'کد بچ']} />
-              {liveBatches.slice(0, 20).map((b) => (
+              <TableHeader cols={['وضعیت', 'زون', 'وزن', 'محصول / گرید / سایز', 'کد بچ']} />
+              {filteredResults.slice(0, 30).map((b) => (
                 <TableRow
                   key={b.id}
                   cells={[
                     statusLabel(b.status),
                     b.zone || '—',
                     `${faKg(b.weightKg)} kg`,
-                    `${cleanMasterLabel(b.product)} / ${cleanMasterLabel(b.grade)}`,
-                    <b key="c" className="font-mono">{b.code}</b>,
+                    `${cleanMasterLabel(b.product)} / ${cleanMasterLabel(b.grade)}${b.size ? ` / ${cleanMasterLabel(b.size)}` : ''}`,
+                    <b key="c" className="font-mono" dir="ltr">{b.code}</b>,
                   ]}
                   badge={{ text: statusLabel(b.status), color: '#176b50', bg: '#e1f2eb' }}
                 />
@@ -709,8 +935,13 @@ export function WebProductionScreen() {
       )}
 
       {tab !== 'overview' && tab !== 'results' && (
-        <Card className="overflow-hidden">
-          <TerminalSharedScaleBar stationLabel="خط تولید (وب)" />
+        <Card className="web-terminal-workspace overflow-hidden">
+          <TerminalSharedScaleBar
+            stationLabel={tab === 'sorting-entry' ? 'ورود به سورتینگ (وب)' : 'خروج از سورتینگ (وب)'}
+            onCapture={handleQuickCapture}
+            capturing={capturing}
+            showNetworkHostConfig
+          />
           {tab === 'sorting-entry' && <SortingEntryStation />}
           {tab === 'sorting-exit' && <SortingExitStation />}
           {tab === 'wash-entry' && <WashEntryStation />}
@@ -826,6 +1057,47 @@ export function WebShipmentsScreen() {
           </form>
         </Card>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Mounts operational stations for Web Terminal Mode using this file's existing
+ * station imports without introducing new cross-app module edges.
+ */
+export function WebTerminalStationHost({
+  station,
+  receivingKey,
+  initialDeliveryId,
+  onRegisterStepBack,
+  onEditDeliveryHandled,
+}: {
+  station: WebTerminalStationId;
+  receivingKey: number;
+  initialDeliveryId?: string;
+  onRegisterStepBack?: (handler: (() => boolean) | null) => void;
+  onEditDeliveryHandled?: () => void;
+}) {
+  if (station === 'receiving') {
+    return (
+      <ReceivingStation
+        key={receivingKey}
+        initialDeliveryId={initialDeliveryId}
+        terminalMode
+        onRegisterStepBack={onRegisterStepBack}
+        onEditDeliveryHandled={onEditDeliveryHandled}
+      />
+    );
+  }
+  if (station === 'sorting-entry') {
+    return <SortingEntryStation onRegisterStepBack={onRegisterStepBack} />;
+  }
+  if (station === 'sorting-exit') {
+    return <SortingExitStation onRegisterStepBack={onRegisterStepBack} />;
+  }
+  return (
+    <div className="p-6" dir="rtl">
+      <EmptyState>این ایستگاه در فاز فعلی (تا خروج از سورتینگ) فعال نیست.</EmptyState>
     </div>
   );
 }

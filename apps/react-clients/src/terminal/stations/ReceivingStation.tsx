@@ -68,6 +68,7 @@ export function ReceivingStation({
   const [supplierCode, setSupplierCode] = useState('');
   const [expectedRows, setExpectedRows] = useState<ExpectedRow[]>([{ id: 1, grade: '', expectedKg: '' }]);
   const [activeDeliveryId, setActiveDeliveryId] = useState<string>('');
+  const [pendingEditDeliveryId, setPendingEditDeliveryId] = useState<string>('');
   const [completedDeliveryId, setCompletedDeliveryId] = useState<string>('');
   const [fulfillment, setFulfillment] = useState<any>(null);
   const [coldDestination, setColdDestination] = useState('COLD_ROOM_DIRTY');
@@ -153,29 +154,35 @@ export function ReceivingStation({
         );
       }
       if (zn.length) {
+        const coldOnly = zn.filter((z: any) => String(z.code || '').toUpperCase().startsWith('COLD_ROOM'));
+        const allowedCold = coldOnly.length ? coldOnly : zn.filter((z: any) => z.code !== 'RECEIVING');
         setColdDestination((prev) => {
-          if (prev && zn.some((z: any) => z.code === prev)) return prev;
+          if (prev && allowedCold.some((z: any) => z.code === prev)) return prev;
           return (
-            zn.find((z: any) => z.code === 'COLD_ROOM_DIRTY')?.code ||
-            zn.find((z: any) => z.code !== 'RECEIVING')?.code ||
+            allowedCold.find((z: any) => z.code === 'COLD_ROOM_DIRTY')?.code ||
+            allowedCold[0]?.code ||
             'COLD_ROOM_DIRTY'
           );
         });
       }
 
-      // «اصلاح محموله» from recent deliveries: reopen that delivery (if
-      // completed) and land on capture so more baskets can be added.
+      // «اصلاح محموله» from recent deliveries: open in capture view WITHOUT
+      // prematurely calling reopenDelivery on the server. Reopening happens
+      // lazily only when the operator actually performs a mutation.
       if (initialDeliveryId && !initialDeliveryHandledRef.current) {
         initialDeliveryHandledRef.current = true;
         onEditDeliveryHandled?.();
         const target = deliv.find((d: any) => d.id === initialDeliveryId);
         if (target && target.status !== 'CANCELLED') {
           if (target.status === 'COMPLETED') {
-            await api.reopenDelivery(target.id, { sessionId: currentSessionId });
-            setDeliveries(await api.deliveries());
+            setPendingEditDeliveryId(target.id);
+            setActiveDeliveryId('');
+            setCompletedDeliveryId(target.id);
+          } else {
+            setPendingEditDeliveryId('');
+            setActiveDeliveryId(target.id);
+            setCompletedDeliveryId('');
           }
-          setActiveDeliveryId(target.id);
-          setCompletedDeliveryId('');
           setViewingDeliveryStep(false);
           setStage('capture');
           await refreshDevices();
@@ -191,9 +198,9 @@ export function ReceivingStation({
         }
         return myOpen?.id || '';
       });
-      if (myOpen) {
+      if (myOpen && (myOpen.baskets?.length ?? 0) > 0) {
         setStage((prev) => (prev === 'setup' ? 'capture' : prev));
-      } else if (!initialDeliveryId) {
+      } else if (!myOpen && !initialDeliveryId && !pendingEditDeliveryId) {
         setStage((prev) => (prev === 'done' || prev === 'dispatch' ? prev : 'setup'));
       }
       await refreshDevices();
@@ -249,9 +256,35 @@ export function ReceivingStation({
     [deliveries],
   );
 
+  const pendingEditDelivery = useMemo(
+    () => (pendingEditDeliveryId ? deliveries.find((d) => d.id === pendingEditDeliveryId && d.status !== 'CANCELLED') || null : null),
+    [deliveries, pendingEditDeliveryId],
+  );
+
   const activeDelivery = useMemo(
-    () => deliveries.find((d) => d.id === activeDeliveryId && d.status === 'OPEN') || myOpenDelivery || null,
-    [deliveries, activeDeliveryId, myOpenDelivery],
+    () =>
+      deliveries.find((d) => d.id === activeDeliveryId && d.status === 'OPEN') ||
+      pendingEditDelivery ||
+      myOpenDelivery ||
+      null,
+    [deliveries, activeDeliveryId, pendingEditDelivery, myOpenDelivery],
+  );
+
+  const ensureMutableDeliveryId = useCallback(
+    async (sid: string) => {
+      if (pendingEditDeliveryId) {
+        const target = deliveries.find((d) => d.id === pendingEditDeliveryId);
+        if (target && target.status === 'COMPLETED') {
+          await api.reopenDelivery(target.id, { sessionId: sid });
+        }
+        setPendingEditDeliveryId('');
+        setCompletedDeliveryId('');
+        setActiveDeliveryId(pendingEditDeliveryId);
+        return pendingEditDeliveryId;
+      }
+      return activeDelivery?.id || '';
+    },
+    [pendingEditDeliveryId, deliveries, api, activeDelivery?.id],
   );
 
   // Returning to the setup form must show the open delivery's own supplier
@@ -331,6 +364,11 @@ export function ReceivingStation({
       if (editingBasketId) {
         setEditingBasketId('');
         return true;
+      }
+      if (pendingEditDeliveryId) {
+        setPendingEditDeliveryId('');
+        setCompletedDeliveryId('');
+        return false;
       }
       if (completedDelivery) {
         resetReceivingFlow();
@@ -482,7 +520,7 @@ export function ReceivingStation({
     () => declaredPairProgress.find((p) => !p.completed && !(p.grade === grade && (!p.size || p.size === size))) || null,
     [declaredPairProgress, grade, size],
   );
-  const rowBlockedByCompletion = Boolean(!editingBasketId && currentDeclaredPair?.completed && !allowOverExpected);
+  const rowBlockedByCompletion = Boolean(!editingBasketId && currentDeclaredPair?.completed);
 
   const openExpectedTotalKg = useMemo(
     () => openExpectedRows.reduce((acc, row) => acc + (Number(row.expectedKg) > 0 ? Number(row.expectedKg) : 0), 0),
@@ -504,23 +542,52 @@ export function ReceivingStation({
     [allSizes, sizes],
   );
 
-  const gradeSelectOptions = useMemo(() => {
-    const active = grades.filter((g: any) => g.productCodes?.includes(product) || g.code === grade);
-    if (grade && !active.some((g: any) => g.code === grade)) {
-      const inactiveMatch = allGrades.find((g: any) => g.code === grade);
-      return [...active, inactiveMatch || { code: grade, name: gradeName(grade) }];
+  const coldRoomZones = useMemo(() => {
+    const cold = zones.filter((z: any) => String(z.code || '').toUpperCase().startsWith('COLD_ROOM'));
+    return cold.length ? cold : zones.filter((z: any) => z.code !== 'RECEIVING');
+  }, [zones]);
+
+  const productGradesForSelection = useMemo(() => {
+    const scoped = grades.filter((g: any) => Array.isArray(g.productCodes) && g.productCodes.includes(product));
+    if (scoped.length > 0) return scoped;
+    return grades.filter((g: any) => !Array.isArray(g.productCodes) || g.productCodes.length === 0);
+  }, [grades, product]);
+
+  const productSizesForSelection = useMemo(() => {
+    const scoped = sizes.filter((s: any) => Array.isArray(s.productCodes) && s.productCodes.includes(product));
+    if (scoped.length > 0) return scoped;
+    return sizes.filter((s: any) => !Array.isArray(s.productCodes) || s.productCodes.length === 0);
+  }, [sizes, product]);
+
+  useEffect(() => {
+    if (!product || editingBasketId) return;
+    if (productGradesForSelection.length > 0 && !productGradesForSelection.some((g: any) => g.code === grade)) {
+      setGrade(productGradesForSelection[0].code);
+    } else if (productGradesForSelection.length === 0 && grade) {
+      setGrade('');
     }
-    return active;
-  }, [grades, allGrades, product, grade, gradeName]);
+    if (productSizesForSelection.length > 0 && !productSizesForSelection.some((s: any) => s.code === size)) {
+      setSize(productSizesForSelection[0].code);
+    } else if (productSizesForSelection.length === 0 && size) {
+      setSize('');
+    }
+  }, [product, editingBasketId, productGradesForSelection, productSizesForSelection, grade, size]);
+
+  const gradeSelectOptions = useMemo(() => {
+    if (editingBasketId && grade && !productGradesForSelection.some((g: any) => g.code === grade)) {
+      const inactiveMatch = allGrades.find((g: any) => g.code === grade);
+      return [...productGradesForSelection, inactiveMatch || { code: grade, name: gradeName(grade) }];
+    }
+    return productGradesForSelection;
+  }, [productGradesForSelection, allGrades, editingBasketId, grade, gradeName]);
 
   const sizeSelectOptions = useMemo(() => {
-    const active = sizes.filter((s: any) => s.productCodes?.includes(product) || s.code === size);
-    if (size && !active.some((s: any) => s.code === size)) {
+    if (editingBasketId && size && !productSizesForSelection.some((s: any) => s.code === size)) {
       const inactiveMatch = allSizes.find((s: any) => s.code === size);
-      return [...active, inactiveMatch || { code: size, name: sizeName(size) }];
+      return [...productSizesForSelection, inactiveMatch || { code: size, name: sizeName(size) }];
     }
-    return active;
-  }, [sizes, allSizes, product, size, sizeName]);
+    return productSizesForSelection;
+  }, [productSizesForSelection, allSizes, editingBasketId, size, sizeName]);
 
   const receivingPolicy = useMemo(() => {
     const cfg = configs.find((c) => c.scope === 'RECEIVING' && c.status === 'ACTIVE')?.values || {};
@@ -555,10 +622,11 @@ export function ReceivingStation({
     setNotice(null);
     try {
       const sid = await ensureSession(undefined, 'RECEIVING');
+      const targetDeliveryId = await ensureMutableDeliveryId(sid);
       const validExpected = openExpectedRows
         .filter((r) => r.grade && Number(r.expectedKg) > 0)
         .map((r) => ({ grade: r.grade, weightKg: Number(r.expectedKg), ...(r.size ? { size: r.size } : {}) }));
-      await api.updateDeliveryExpected(activeDelivery.id, {
+      await api.updateDeliveryExpected(targetDeliveryId || activeDelivery.id, {
         sessionId: sid,
         expectedGradeWeights: validExpected,
       });
@@ -682,6 +750,7 @@ export function ReceivingStation({
     setNotice(null);
     try {
       const sid = await ensureSession(undefined, 'RECEIVING');
+      const mutableDeliveryId = await ensureMutableDeliveryId(sid);
       if (editingBasketId) {
         let measurementId: string | undefined;
         let containerId: string | undefined;
@@ -721,10 +790,10 @@ export function ReceivingStation({
             const nextG = gradeName(nextIncompletePair.grade);
             const nextS = nextIncompletePair.size ? sizeName(nextIncompletePair.size) : '';
             throw new Error(
-              `وزن اعلام‌شده این ردیف کامل شده است؛ به ردیف بعدی (${nextG}${nextS ? ` · ${nextS}` : ''}) بروید یا «ثبت مازاد وزن» را بزنید.`,
+              `وزن اعلام‌شده این ردیف کامل شده است و امکان افزایش حجم وجود ندارد؛ به ردیف بعدی (${nextG}${nextS ? ` · ${nextS}` : ''}) بروید.`,
             );
           }
-          throw new Error('وزن اعلام‌شده همه ردیف‌ها کامل شده است؛ دکمه «ثبت» را بزنید یا «ثبت مازاد وزن» را فعال کنید.');
+          throw new Error('وزن اعلام‌شده این محموله کامل شده است و امکان افزایش حجم در دریافت وجود ندارد؛ محموله را تکمیل کنید.');
         }
         if (!scannedCode && (!scanner.scanVerified || !scanner.value.trim())) {
           throw new Error('اسکن سخت‌افزاری QR سبد الزامی است');
@@ -746,7 +815,7 @@ export function ReceivingStation({
           requireContainer: true,
         });
         const receivedBatch = await api.receiveBasket({
-          deliveryId: activeDelivery.id,
+          deliveryId: mutableDeliveryId || activeDelivery.id,
           supplier: activeDelivery.supplierCode,
           containerId: container.id,
           measurementId: measurement.id,
@@ -829,24 +898,31 @@ export function ReceivingStation({
   }, [terminalMode, activeDelivery, editingBasketId, busy, singleUseOpen, showBasketList, stage, viewingDeliveryStep, scanner]);
 
   const handleCompleteAndMoveToCold = async () => {
-    const target = activeDelivery?.status === 'OPEN' ? activeDelivery : (completedDelivery || activeDelivery);
-    if (!target || !coldDestination || !coldRoomOn) return;
+    const target =
+      (activeDelivery?.status === 'OPEN' ? activeDelivery : null) ||
+      completedDelivery ||
+      activeDelivery ||
+      deliveries.find((d) => d.id === (activeDeliveryId || completedDeliveryId || pendingEditDeliveryId)) ||
+      null;
+    const effectiveColdZone = coldDestination || coldRoomZones[0]?.code || 'COLD_ROOM_DIRTY';
+    if (!target || !effectiveColdZone || !coldRoomOn) return;
     setBusy(true);
     setNotice(null);
     try {
       const sid = await ensureSession(undefined, 'RECEIVING');
-      let targetId = target.id;
+      const targetId = target.id;
       if (target.status === 'OPEN') {
         await api.completeDelivery(targetId, { sessionId: sid });
       }
       await api.moveDeliveryToColdStorage(targetId, {
         sessionId: sid,
-        destination: coldDestination,
-        zone: coldDestination,
+        destination: effectiveColdZone,
+        zone: effectiveColdZone,
       });
       const score = await api.deliveryFulfillment(targetId).catch(() => null);
       setFulfillment(score);
       setEditingExpected(false);
+      setPendingEditDeliveryId('');
       setActiveDeliveryId('');
       setCompletedDeliveryId(targetId);
       setColdRoomOn(false);
@@ -860,6 +936,7 @@ export function ReceivingStation({
   };
 
   const resetReceivingFlow = () => {
+    setPendingEditDeliveryId('');
     setCompletedDeliveryId('');
     setActiveDeliveryId('');
     setFulfillment(null);
@@ -887,11 +964,17 @@ export function ReceivingStation({
     try {
       const sid = await ensureSession(undefined, 'RECEIVING');
       const targetId = activeDelivery.id;
-      const targetCode = activeDelivery.code;
-      await api.completeDelivery(targetId, { sessionId: sid });
-      const score = await api.deliveryFulfillment(targetId).catch(() => null);
+      if (activeDelivery.status === 'OPEN') {
+        await api.completeDelivery(targetId, { sessionId: sid });
+      }
+      const [freshDeliveries, score] = await Promise.all([
+        api.deliveries().catch(() => null),
+        api.deliveryFulfillment(targetId).catch(() => null),
+      ]);
+      if (freshDeliveries) setDeliveries(freshDeliveries);
       setFulfillment(score);
       setEditingExpected(false);
+      setPendingEditDeliveryId('');
       setActiveDeliveryId('');
       setCompletedDeliveryId(targetId);
       setStage('dispatch');
@@ -934,6 +1017,7 @@ export function ReceivingStation({
     setNotice(null);
     try {
       const sid = await ensureSession(undefined, 'RECEIVING');
+      await ensureMutableDeliveryId(sid);
       await api.cancelReceivingBasket(batchId, { sessionId: sid, reason: 'لغو در ایستگاه دریافت' });
       if (editingBasketId === batchId) setEditingBasketId('');
       setNotice({ tone: 'info', text: 'سبد لغو شد و از لیست حذف گردید.' });
@@ -1193,10 +1277,10 @@ export function ReceivingStation({
               onChange={(e) => setColdDestination(e.target.value)}
               className="mt-1.5 h-12 w-full rounded-xl border border-[#d9e3de] bg-white px-3 text-[14px] text-[#18302a] outline-none focus:border-[#176b50]"
             >
-              {zones.filter((z) => z.code !== 'RECEIVING').map((z) => (
+              {coldRoomZones.map((z) => (
                 <option key={z.code} value={z.code}>{z.name || z.code}</option>
               ))}
-              {!zones.length && <option value="COLD_ROOM_DIRTY">سردخانه مثبت کثیف</option>}
+              {!coldRoomZones.length && <option value="COLD_ROOM_DIRTY">سردخانه مثبت کثیف</option>}
             </select>
           </label>
 
@@ -1502,7 +1586,7 @@ export function ReceivingStation({
                   {currentDeclaredPair?.completed && !editingBasketId && (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ebd39c] bg-[#fff8e7] px-2.5 py-1.5 text-[12px] font-bold text-[#8a5d0c]">
                       <span>
-                        وزن اعلام‌شده این ردیف تکمیل شده است ({faKg(currentDeclaredPair.receivedKg)} از {faKg(currentDeclaredPair.weightKg)} kg).
+                        وزن اعلام‌شده این ردیف تکمیل شده است ({faKg(currentDeclaredPair.receivedKg)} از {faKg(currentDeclaredPair.weightKg)} kg) و امکان افزایش حجم وجود ندارد.
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {nextIncompletePair && (
@@ -1517,17 +1601,6 @@ export function ReceivingStation({
                             رفتن به ردیف بعدی ←
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => setAllowOverExpected((v) => !v)}
-                          className={`!min-h-[28px] rounded-lg border px-2.5 py-0.5 text-[11px] font-bold ${
-                            allowOverExpected
-                              ? 'border-[#176b50] bg-[#e5f6ee] text-[#146e48]'
-                              : 'border-[#d6b772] bg-white text-[#8a5d0c]'
-                          }`}
-                        >
-                          {allowOverExpected ? '✓ ثبت مازاد فعال است' : 'ثبت مازاد وزن'}
-                        </button>
                       </div>
                     </div>
                   )}

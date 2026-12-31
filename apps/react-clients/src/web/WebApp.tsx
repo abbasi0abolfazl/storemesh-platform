@@ -31,7 +31,18 @@ import {
   WebQualityScreen,
   WebTasksScreen,
 } from './screens/QualityAndResourcesScreens';
-import { getActiveSidebarSection, isScreenAllowed, isSectionAllowed, SIDEBAR_SECTIONS, WEB_SCREEN_LABELS, type WebScreen } from './webNav';
+import {
+  getActiveSidebarSection,
+  isScreenAllowed,
+  isSectionAllowed,
+  resolveInitialWebMode,
+  SIDEBAR_SECTIONS,
+  WEB_SCREEN_LABELS,
+  type WebMode,
+  type WebScreen,
+  type WebTerminalStationId,
+} from './webNav';
+import { WebTerminalWorkspace } from './WebTerminalMode';
 
 function WebLogin() {
   const { login } = useAuth();
@@ -103,9 +114,26 @@ function WebLogin() {
   );
 }
 
+const WEB_MODE_STORAGE_KEY = 'storemesh_web_mode';
+
+function readInitialWebMode(): WebMode {
+  try {
+    const search = typeof window !== 'undefined' ? window.location.search : '';
+    const stored = typeof window !== 'undefined' ? sessionStorage.getItem(WEB_MODE_STORAGE_KEY) || '' : '';
+    return resolveInitialWebMode(search, stored);
+  } catch {
+    return 'management';
+  }
+}
+
 export function WebApp() {
-  const { token, claims, changePassword, logout } = useAuth();
-  const [screen, setScreen] = useState<WebScreen>('receiving');
+  const { token, claims, changePassword, logout, setActiveStation } = useAuth();
+  const [webMode, setWebModeState] = useState<WebMode>(() => readInitialWebMode());
+  const [terminalLaunch, setTerminalLaunch] = useState<{
+    station: WebTerminalStationId | null;
+    editDeliveryId?: string;
+  }>({ station: null });
+  const [screen, setScreen] = useState<WebScreen>('dashboard');
   const [history, setHistory] = useState<WebScreen[]>([]);
   const [productionHomeKey, setProductionHomeKey] = useState(0);
   const [showPwdModal, setShowPwdModal] = useState(false);
@@ -117,6 +145,24 @@ export function WebApp() {
   if (!token) {
     return <WebLogin />;
   }
+
+  const switchMode = (nextMode: WebMode) => {
+    setMenuOpen(false);
+    if (nextMode === 'management') {
+      setActiveStation('');
+    }
+    setWebModeState(nextMode);
+    try {
+      sessionStorage.setItem(WEB_MODE_STORAGE_KEY, nextMode);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const openTerminalMode = (station?: WebTerminalStationId, editDeliveryId = '') => {
+    setTerminalLaunch({ station: station ?? null, editDeliveryId });
+    switchMode('terminal');
+  };
 
   const navigate = (next: WebScreen) => {
     if (!isScreenAllowed(next)) return;
@@ -135,17 +181,16 @@ export function WebApp() {
   };
 
   const activeSection = getActiveSidebarSection(screen);
-  const title = WEB_SCREEN_LABELS[screen];
-  const subtitle = `Web / ${screen}`;
+  const title = webMode === 'terminal' ? 'حالت ترمینال وب' : WEB_SCREEN_LABELS[screen];
 
   function renderScreen() {
     switch (screen) {
-      case 'dashboard': return <DashboardScreen onNavigate={navigate} />;
-      case 'receiving': return <WebReceivingScreen />;
+      case 'dashboard': return <DashboardScreen onNavigate={navigate} onOpenTerminalStation={openTerminalMode} />;
+      case 'receiving': return <WebReceivingScreen onOpenTerminalStation={openTerminalMode} />;
       case 'containers': return <WebContainersScreen />;
       case 'inventory': return <WebInventoryScreen />;
       case 'inventory-movement': return <WebInventoryMovementScreen />;
-      case 'production': return <WebProductionScreen key={productionHomeKey} />;
+      case 'production': return <WebProductionScreen key={productionHomeKey} onOpenTerminalStation={openTerminalMode} />;
       case 'fresh-export': return <WebFreshExportScreen />;
       case 'quality': return <WebQualityScreen />;
       case 'packaging': return <WebPackagingScreen />;
@@ -161,7 +206,7 @@ export function WebApp() {
       case 'audit': return <WebAuditScreen />;
       case 'cloud': return <WebCloudScreen />;
       case 'system': return <WebSystemScreen />;
-      default: return <DashboardScreen onNavigate={navigate} />;
+      default: return <DashboardScreen onNavigate={navigate} onOpenTerminalStation={openTerminalMode} />;
     }
   }
 
@@ -170,15 +215,17 @@ export function WebApp() {
       {/* Exact Figma Full-Width Dark Green TopBar */}
       <header className="flex min-h-[56px] shrink-0 items-center justify-between gap-2 bg-[#0f382f] px-3 text-white sm:h-[60px] sm:px-5" dir="rtl">
         <div className="flex min-w-0 items-center gap-2">
-          <button
-            type="button"
-            className="web-menu-btn shrink-0"
-            aria-label="باز کردن منو"
-            onClick={() => setMenuOpen(true)}
-          >
-            <MenuIcon size={20} />
-          </button>
-          {history.length > 0 && (
+          {webMode === 'management' && (
+            <button
+              type="button"
+              className="web-menu-btn shrink-0"
+              aria-label="باز کردن منو"
+              onClick={() => setMenuOpen(true)}
+            >
+              <MenuIcon size={20} />
+            </button>
+          )}
+          {webMode === 'management' && history.length > 0 && (
             <button
               type="button"
               onClick={goBack}
@@ -192,13 +239,43 @@ export function WebApp() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden rounded-lg bg-white/10 px-2.5 py-1 text-[13px] text-[#d8ebe4] sm:inline-block">
+          <div
+            role="group"
+            aria-label="انتخاب حالت وب"
+            className="inline-flex items-center rounded-xl border border-white/20 bg-white/10 p-0.5"
+          >
+            <button
+              type="button"
+              aria-pressed={webMode === 'management'}
+              onClick={() => switchMode('management')}
+              className={`min-h-[32px] whitespace-nowrap rounded-lg px-2.5 py-1 text-[12px] font-bold transition-colors sm:px-3 sm:text-[13px] ${
+                webMode === 'management'
+                  ? 'bg-white text-[#0f382f] shadow-sm'
+                  : 'text-[#d8ebe4] hover:bg-white/10'
+              }`}
+            >
+              پنل مدیریتی
+            </button>
+            <button
+              type="button"
+              aria-pressed={webMode === 'terminal'}
+              onClick={() => switchMode('terminal')}
+              className={`min-h-[32px] whitespace-nowrap rounded-lg px-2.5 py-1 text-[12px] font-bold transition-colors sm:px-3 sm:text-[13px] ${
+                webMode === 'terminal'
+                  ? 'bg-[#c6a45c] text-[#17342d] shadow-sm'
+                  : 'text-[#d8ebe4] hover:bg-white/10'
+              }`}
+            >
+              حالت ترمینال
+            </button>
+          </div>
+          <span className="hidden rounded-lg bg-white/10 px-2.5 py-1 text-[13px] text-[#d8ebe4] md:inline-block">
             {claims.name || claims.username || 'اپراتور'}
           </span>
           <button
             type="button"
             onClick={() => setShowPwdModal(true)}
-            className="hidden min-h-[36px] whitespace-nowrap rounded-lg border border-white/20 px-2.5 py-1 text-[13px] font-bold text-white hover:bg-white/10 sm:inline-flex sm:items-center"
+            className="hidden min-h-[36px] whitespace-nowrap rounded-lg border border-white/20 px-2.5 py-1 text-[13px] font-bold text-white hover:bg-white/10 lg:inline-flex lg:items-center"
           >
             تغییر رمز
           </button>
@@ -212,131 +289,141 @@ export function WebApp() {
         </div>
       </header>
 
-      {/* Main Figma Grid: Content Left, Sidebar Right */}
-      <div className="web-layout grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_220px] overflow-hidden" dir="ltr">
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#f4f7f5]">
-          {activeSection && activeSection.screens.length > 1 && (
-            <div className="web-subnav shrink-0 border-b border-[#d8e4df] bg-[#f4f7f5]">
-              <div className="flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-2 pt-3" dir="rtl">
-                {activeSection.screens.map((s) => (
+      {webMode === 'terminal' ? (
+        <WebTerminalWorkspace
+          initialStation={terminalLaunch.station}
+          initialEditDeliveryId={terminalLaunch.editDeliveryId}
+          onConsumedLaunchRequest={() => setTerminalLaunch({ station: null, editDeliveryId: '' })}
+        />
+      ) : (
+        <>
+          {/* Main Figma Grid: Content Left, Sidebar Right */}
+          <div className="web-layout grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_220px] overflow-hidden" dir="ltr">
+            <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#f4f7f5]">
+              {activeSection && activeSection.screens.length > 1 && (
+                <div className="web-subnav shrink-0 border-b border-[#d8e4df] bg-[#f4f7f5]">
+                  <div className="flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-2 pt-3" dir="rtl">
+                    {activeSection.screens.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        disabled={!isScreenAllowed(s)}
+                        aria-current={s === screen ? 'page' : undefined}
+                        onClick={() => navigate(s)}
+                        className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[14px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                          s === screen
+                            ? 'bg-[#176b50] text-white'
+                            : 'bg-[#e8efec] text-[#4d5f58] hover:bg-[#d0e0da]'
+                        }`}
+                      >
+                        {WEB_SCREEN_LABELS[s] || s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="min-h-0 flex-1 overflow-auto p-5" dir="rtl">
+                <div className="mx-auto w-full max-w-[1360px]">
+                  {renderScreen()}
+                </div>
+              </div>
+            </main>
+
+            {menuOpen && (
+              <button
+                type="button"
+                className="web-backdrop"
+                aria-label="بستن منو"
+                onClick={() => setMenuOpen(false)}
+              />
+            )}
+            <aside className={`web-sidebar flex min-h-full w-[220px] shrink-0 flex-col bg-[#133a31] px-3 py-4 ${menuOpen ? 'open' : ''}`} dir="rtl">
+              <button
+                type="button"
+                className="web-sidebar-close"
+                onClick={() => setMenuOpen(false)}
+              >
+                بستن منو ×
+              </button>
+              <div className="mb-5 h-11 w-10 self-start">
+                <TsMark className="h-full w-full" />
+              </div>
+              {SIDEBAR_SECTIONS.map((sec) => {
+                const isActive = activeSection?.item === sec.item;
+                return (
                   <button
-                    key={s}
+                    key={sec.item}
                     type="button"
-                    disabled={!isScreenAllowed(s)}
-                    aria-current={s === screen ? 'page' : undefined}
-                    onClick={() => navigate(s)}
-                    className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[14px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                      s === screen
-                        ? 'bg-[#176b50] text-white'
-                        : 'bg-[#e8efec] text-[#4d5f58] hover:bg-[#d0e0da]'
+                    disabled={!isSectionAllowed(sec.item)}
+                    onClick={() => navigate(sec.item === 'config' ? 'master-data' : sec.screens[0])}
+                    className={`mb-0.5 w-full rounded-lg px-3 py-2 text-right text-[15px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                      isActive
+                        ? 'border-r-2 border-[#c6a45c] bg-[rgba(255,255,255,0.08)] text-white'
+                        : 'text-[#b7cec5] hover:bg-[rgba(255,255,255,0.05)] hover:text-white'
                     }`}
                   >
-                    {WEB_SCREEN_LABELS[s] || s}
+                    {sec.label}
                   </button>
-                ))}
-              </div>
-            </div>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setShowPwdModal(true);
+                }}
+                className="mt-auto rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-right text-[14px] font-bold text-[#d8ebe4] hover:bg-white/10 sm:hidden"
+              >
+                تغییر رمز عبور
+              </button>
+            </aside>
+          </div>
+
+          {!menuOpen && (
+            <nav
+              className="web-bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#d8e4df] bg-white/95 px-1 py-1 backdrop-blur-sm"
+              dir="rtl"
+              aria-label="ناوبری سریع موبایل"
+            >
+              {(
+                [
+                  { id: 'dashboard', label: 'داشبورد', icon: '⌂' },
+                  { id: 'receiving', label: 'دریافت', icon: '↓' },
+                  { id: 'production', label: 'سورتینگ', icon: '⇥' },
+                  { id: 'inventory', label: 'موجودی', icon: '◫' },
+                ] as Array<{ id: WebScreen; label: string; icon: string }>
+              ).map((item) => {
+                const active = screen === item.id;
+                const allowed = isScreenAllowed(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={!allowed}
+                    aria-disabled={!allowed || undefined}
+                    title={!allowed ? 'در این نسخه غیرفعال است' : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => navigate(item.id)}
+                    className={`flex min-h-[46px] flex-col items-center justify-center rounded-lg text-[11px] font-bold transition-colors disabled:opacity-35 ${
+                      active ? 'bg-[#e8f4ee] text-[#176b50]' : 'text-[#4d5f58]'
+                    }`}
+                  >
+                    <span aria-hidden="true" className="mb-0.5 text-[15px] leading-none">{item.icon}</span>
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setMenuOpen(true)}
+                className="flex min-h-[46px] flex-col items-center justify-center rounded-lg text-[11px] font-bold text-[#4d5f58]"
+              >
+                <span className="mb-0.5 leading-none"><MenuIcon size={16} /></span>
+                <span>منو</span>
+              </button>
+            </nav>
           )}
-          <div className="min-h-0 flex-1 overflow-auto p-5" dir="rtl">
-            <div className="mx-auto w-full max-w-[1360px]">
-              {renderScreen()}
-            </div>
-          </div>
-        </main>
-
-        {menuOpen && (
-          <button
-            type="button"
-            className="web-backdrop"
-            aria-label="بستن منو"
-            onClick={() => setMenuOpen(false)}
-          />
-        )}
-        <aside className={`web-sidebar flex min-h-full w-[220px] shrink-0 flex-col bg-[#133a31] px-3 py-4 ${menuOpen ? 'open' : ''}`} dir="rtl">
-          <button
-            type="button"
-            className="web-sidebar-close"
-            onClick={() => setMenuOpen(false)}
-          >
-            بستن منو ×
-          </button>
-          <div className="mb-5 h-11 w-10 self-start">
-            <TsMark className="h-full w-full" />
-          </div>
-          {SIDEBAR_SECTIONS.map((sec) => {
-            const isActive = activeSection?.item === sec.item;
-            return (
-              <button
-                key={sec.item}
-                type="button"
-                disabled={!isSectionAllowed(sec.item)}
-                onClick={() => navigate(sec.item === 'config' ? 'master-data' : sec.screens[0])}
-                className={`mb-0.5 w-full rounded-lg px-3 py-2 text-right text-[15px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                  isActive
-                    ? 'border-r-2 border-[#c6a45c] bg-[rgba(255,255,255,0.08)] text-white'
-                    : 'text-[#b7cec5] hover:bg-[rgba(255,255,255,0.05)] hover:text-white'
-                }`}
-              >
-                {sec.label}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => {
-              setMenuOpen(false);
-              setShowPwdModal(true);
-            }}
-            className="mt-auto rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-right text-[14px] font-bold text-[#d8ebe4] hover:bg-white/10 sm:hidden"
-          >
-            تغییر رمز عبور
-          </button>
-        </aside>
-      </div>
-
-      {!menuOpen && (
-        <nav
-          className="web-bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#d8e4df] bg-white/95 px-1 py-1 backdrop-blur-sm"
-          dir="rtl"
-          aria-label="ناوبری سریع موبایل"
-        >
-          {(
-            [
-              { id: 'dashboard', label: 'داشبورد', icon: '⌂' },
-              { id: 'receiving', label: 'دریافت', icon: '↓' },
-              { id: 'inventory', label: 'موجودی', icon: '◫' },
-              { id: 'shipments', label: 'ارسال', icon: '↗' },
-            ] as Array<{ id: WebScreen; label: string; icon: string }>
-          ).map((item) => {
-            const active = screen === item.id;
-            const allowed = isScreenAllowed(item.id);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                disabled={!allowed}
-                aria-disabled={!allowed || undefined}
-                title={!allowed ? 'در این نسخه غیرفعال است' : undefined}
-                aria-current={active ? 'page' : undefined}
-                onClick={() => navigate(item.id)}
-                className={`flex min-h-[46px] flex-col items-center justify-center rounded-lg text-[11px] font-bold transition-colors disabled:opacity-35 ${
-                  active ? 'bg-[#e8f4ee] text-[#176b50]' : 'text-[#4d5f58]'
-                }`}
-              >
-                <span aria-hidden="true" className="text-[15px] leading-none mb-0.5">{item.icon}</span>
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            className="flex min-h-[46px] flex-col items-center justify-center rounded-lg text-[11px] font-bold text-[#4d5f58]"
-          >
-            <span className="mb-0.5 leading-none"><MenuIcon size={16} /></span>
-            <span>منو</span>
-          </button>
-        </nav>
+        </>
       )}
 
       <ModalDialog open={showPwdModal} title="تغییر رمز عبور" onClose={() => setShowPwdModal(false)} maxWidthClass="max-w-[420px]">

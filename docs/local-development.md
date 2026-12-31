@@ -12,7 +12,7 @@ node scripts/dev.mjs seed
 
 `start` is the primary startup command after initial setup. Setup creates `infrastructure/local/.env.local` with unique generated development secrets, file mode 600. It never replaces an existing configuration; retain a secure copy with the database volume. The generated administrator username and password are in this ignored file. They bootstrap a new database; editing them later does not reset an existing user. Never commit or share the file. `STOREMESH_API_PORT` and `STOREMESH_SITE_CODE` can be set before first startup. Do not reuse production credentials.
 
-The API is at `http://127.0.0.1:3000` by default. To launch the three independently structured operational React services (Web, Terminal, PDA), each with its own same-origin `/api/` proxy to the shared Site API:
+The API is at `http://127.0.0.1:3000` by default. For quick isolated local agent/review runs (strictly non-production, using a temporary `DATA_FILE` outside the repository so the Compose volume is untouched), agents follow the local convention `BOOTSTRAP_ADMIN_USER=admin` and `BOOTSTRAP_ADMIN_PASSWORD=demo` (never permitted in staging or production). To launch the three independently structured operational React services (Web, Terminal, PDA), each with its own same-origin `/api/` proxy to the shared Site API:
 
 ```bash
 node launcher.mjs

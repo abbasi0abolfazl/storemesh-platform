@@ -271,6 +271,65 @@ body {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+/* Web Terminal Mode workspace styling for shared Receiving and Sorting stations */
+.web-terminal-workspace .proto-paged-list button,
+.web-terminal-workspace .proto-modal-close {
+  min-height: 0;
+}
+.web-terminal-workspace .proto-paged-list button {
+  height: 36px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.web-terminal-workspace .proto-paged-list.proto-paged-list-dense button {
+  height: 26px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.web-terminal-workspace .proto-paged-list.proto-paged-list-v5 button {
+  height: 30px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.web-terminal-workspace .proto-paged-list.proto-paged-list-v5-batch button {
+  height: 34px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.web-terminal-workspace .terminal-sorting-exit-v5 button {
+  min-height: 0;
+}
+.web-terminal-workspace .terminal-receiving-capture-shell {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.web-terminal-workspace .terminal-receiving-scan-card,
+.web-terminal-workspace .terminal-receiving-capture-actions {
+  border: 1px solid #d5e2dc;
+  border-radius: 14px;
+  padding: 16px;
+  background: #fff;
+  box-shadow: 0 2px 4px #18302a10;
+}
+.web-terminal-workspace .terminal-receiving-dimensions {
+  border-top: 1px solid #e6eeea;
+  margin-top: 16px;
+  padding: 20px 4% 8px;
+  column-gap: 6%;
+}
+.web-terminal-workspace .terminal-receiving-capture-actions {
+  flex-wrap: wrap;
+}
+.web-terminal-workspace .terminal-receiving-capture-actions > button:first-child {
+  margin-left: auto;
+}
+.web-terminal-workspace .terminal-receiving-submit {
+  min-width: 108px;
+  flex: none;
+}
+
 .font-mono {
   font-variant-numeric: tabular-nums;
 }

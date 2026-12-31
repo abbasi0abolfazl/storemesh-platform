@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLiveScale } from '../core/scale';
 
 const fmt3 = (v: number) => (Number.isFinite(v) ? v.toFixed(3) : '0.000');
@@ -7,15 +7,20 @@ export function TerminalSharedScaleBar({
   stationLabel,
   onCapture,
   capturing = false,
+  showNetworkHostConfig = false,
 }: {
   stationLabel?: string;
   onCapture?: () => void;
   capturing?: boolean;
+  showNetworkHostConfig?: boolean;
 }) {
   const {
     stationScales,
     selectedScale,
     setScaleId,
+    scaleHost,
+    setScaleHost,
+    connectedScaleUrl,
     weightKg,
     rawReading,
     scaleCalibrated,
@@ -28,6 +33,11 @@ export function TerminalSharedScaleBar({
     calibrate,
     tare,
   } = useLiveScale();
+
+  const [hostDraft, setHostDraft] = useState(scaleHost);
+  useEffect(() => {
+    setHostDraft(scaleHost);
+  }, [scaleHost]);
 
   const allowLocalTestInput = !hardwareConnected;
 
@@ -168,6 +178,56 @@ export function TerminalSharedScaleBar({
           )}
         </div>
       </div>
+      {showNetworkHostConfig && (
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#255b49] bg-[#0b3025] px-2.5 py-1.5 text-[12px]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={hardwareConnected ? 'font-bold text-[#62e5ad]' : 'font-bold text-[#f6cf7f]'}>
+              {hardwareConnected ? '● متصل به باسکول شبکه‌ای' : '○ باسکول شبکه‌ای متصل نیست (ورود وزن نمونه فعال است)'}
+            </span>
+            {hardwareConnected && connectedScaleUrl && (
+              <span className="font-mono text-[11px] text-[#a6ccc0]" dir="ltr">{connectedScaleUrl}</span>
+            )}
+          </div>
+          <form
+            className="flex flex-wrap items-center gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setScaleHost(hostDraft);
+            }}
+          >
+            <label htmlFor="web-scale-host-input" className="text-[11px] text-[#a6ccc0]">
+              آدرس شبکه باسکول:
+            </label>
+            <input
+              id="web-scale-host-input"
+              type="text"
+              value={hostDraft}
+              onChange={(e) => setHostDraft(e.target.value)}
+              placeholder="مثلاً 192.168.1.50"
+              dir="ltr"
+              className="h-7 w-40 rounded border border-[#2f6b56] bg-[#041711] px-2 font-mono text-[12px] text-white placeholder:text-[#6d9486] focus-visible:ring-2 focus-visible:ring-[#62e5ad]"
+            />
+            <button
+              type="submit"
+              className="inline-flex h-7 items-center justify-center rounded border border-[#36775f] bg-[#176b50] px-2.5 text-[12px] font-bold text-white hover:bg-[#1f8362]"
+            >
+              اتصال شبکه
+            </button>
+            {scaleHost && (
+              <button
+                type="button"
+                onClick={() => {
+                  setHostDraft('');
+                  setScaleHost('');
+                }}
+                className="inline-flex h-7 items-center justify-center rounded border border-[#2f6b56] bg-[#041711] px-2 text-[12px] font-bold text-[#c9f7e4] hover:bg-[#103c2f]"
+              >
+                حذف آدرس
+              </button>
+            )}
+          </form>
+        </div>
+      )}
     </section>
   );
 }
