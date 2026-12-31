@@ -809,6 +809,40 @@ export function WebMasterDataScreen({ onCreateBasket }: { onCreateBasket?: () =>
   );
 }
 
+const SENDER_ORIGINS = [
+  { code: 'TH', name: 'تهران' },
+  { code: 'AL', name: 'البرز' },
+  { code: 'MZ', name: 'مازندران' },
+  { code: 'GL', name: 'گیلان' },
+  { code: 'GS', name: 'گلستان' },
+  { code: 'SM', name: 'سمنان' },
+  { code: 'KR', name: 'خراسان رضوی' },
+  { code: 'KN', name: 'خراسان شمالی' },
+  { code: 'KJ', name: 'خراسان جنوبی' },
+  { code: 'QM', name: 'قم' },
+  { code: 'QZ', name: 'قزوین' },
+  { code: 'MK', name: 'مرکزی' },
+  { code: 'ES', name: 'اصفهان' },
+  { code: 'YZ', name: 'یزد' },
+  { code: 'KM', name: 'کرمان' },
+  { code: 'FR', name: 'فارس' },
+  { code: 'BS', name: 'بوشهر' },
+  { code: 'HR', name: 'هرمزگان' },
+  { code: 'SB', name: 'سیستان و بلوچستان' },
+  { code: 'KH', name: 'خوزستان' },
+  { code: 'LR', name: 'لرستان' },
+  { code: 'IL', name: 'ایلام' },
+  { code: 'KS', name: 'کرمانشاه' },
+  { code: 'KD', name: 'کردستان' },
+  { code: 'HM', name: 'همدان' },
+  { code: 'ZN', name: 'زنجان' },
+  { code: 'AR', name: 'اردبیل' },
+  { code: 'AS', name: 'آذربایجان شرقی' },
+  { code: 'AG', name: 'آذربایجان غربی' },
+  { code: 'CH', name: 'چهارمحال و بختیاری' },
+  { code: 'KB', name: 'کهگیلویه و بویراحمد' },
+];
+
 export function WebUsersScreen() {
   const { api } = useAuth();
   const [users, setUsers] = useState<any[]>([]);
@@ -832,6 +866,8 @@ export function WebUsersScreen() {
   const [newRoles, setNewRoles] = useState<string[]>([]);
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [newSupplier, setNewSupplier] = useState('');
+  const [newOrigin, setNewOrigin] = useState('');
+  const [editOrigin, setEditOrigin] = useState('');
   const [usersTab, setUsersTab] = useState<'users' | 'suppliers'>('users');
   const [loading, setLoading] = useState(true);
 
@@ -871,6 +907,7 @@ export function WebUsersScreen() {
         password: newPassword,
         roles: newRoles,
         supplierCode: newSupplier || undefined,
+        originCode: usersTab === 'suppliers' ? (newOrigin || undefined) : undefined,
         displayName: newDisplayName.trim() || undefined,
       });
       setCreateOpen(false);
@@ -992,6 +1029,7 @@ export function WebUsersScreen() {
                       setEditingUser(u);
                       setEditDisplayName(u.displayName || u.name || '');
                       setEditSupplier(u.supplierCode || '');
+                      setEditOrigin(suppliers.find((x: any) => x.code === u.supplierCode || x.name === u.supplierCode)?.region || '');
                       setEditStatus(u.status === 'DISABLED' ? 'DISABLED' : 'ACTIVE');
                       setResetPwd('');
                     }}
@@ -1060,6 +1098,13 @@ export function WebUsersScreen() {
             تأمین‌کننده
 <input value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} placeholder="نام تأمین‌کننده" className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 outline-none focus:border-[#176b50]" />
           </label>)}
+          {usersTab === 'suppliers' && (<label className="block font-bold text-[#425b52]">
+            محل ارسال
+            <select value={newOrigin} onChange={(e) => setNewOrigin(e.target.value)} required className="mt-1 h-12 w-full rounded-xl border border-[#cbd9d3] bg-white px-3 outline-none focus:border-[#176b50]" aria-label="محل ارسال">
+              <option value="">انتخاب استان محل ارسال</option>
+              {SENDER_ORIGINS.map((o) => (<option key={o.code} value={o.code}>{o.name}</option>))}
+            </select>
+          </label>)}
           {usersTab === 'users' && (<div className="font-bold text-[#425b52]">
             دسترسی بخش‌ها (چندتایی)
             <div className="mt-1 flex flex-wrap gap-2">
@@ -1104,6 +1149,7 @@ export function WebUsersScreen() {
                     await api.updateUser(editingUser.id, {
                       displayName: editDisplayName.trim(),
                       supplierCode: editSupplier.trim(),
+                      originCode: editOrigin || undefined,
                       status: editStatus,
                     });
                     setNotice({ tone: 'success', text: `اطلاعات تأمین‌کننده ${editingUser.username} ذخیره شد.` });
@@ -1135,6 +1181,13 @@ export function WebUsersScreen() {
                       placeholder="نام یا کد تأمین‌کننده"
                       className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[14px] outline-none focus:border-[#176b50]"
                     />
+                  </label>
+                  <label className="block font-bold text-[#425b52]">
+                    محل ارسال
+                    <select value={editOrigin} onChange={(e) => setEditOrigin(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-[#cbd9d3] bg-white px-3 text-[14px] outline-none focus:border-[#176b50]" aria-label="محل ارسال">
+                      <option value="">انتخاب استان محل ارسال</option>
+                      {SENDER_ORIGINS.map((o) => (<option key={o.code} value={o.code}>{o.name}</option>))}
+                    </select>
                   </label>
                   <label className="block font-bold text-[#425b52]">
                     وضعیت

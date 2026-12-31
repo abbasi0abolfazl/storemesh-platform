@@ -389,8 +389,8 @@ export function createSiteApi(
     assignUserSkill: (userId: string, skillId: string) =>
       post<any>(`/api/users/${encodeURIComponent(userId)}/skills`, { skillId }),
     issueBadge: (userId: string) => post<any>(`/api/users/${encodeURIComponent(userId)}/badge`, {}),
-    createUser: (payload: { username: string; password: string; roles: string[]; displayName?: string; supplierCode?: string }) => post<any>('/api/users', payload),
-    updateUser: (userId: string, payload: { displayName?: string; supplierCode?: string | null; status?: 'ACTIVE' | 'DISABLED' }) =>
+    createUser: (payload: { username: string; password: string; roles: string[]; displayName?: string; supplierCode?: string; originCode?: string }) => post<any>('/api/users', payload),
+    updateUser: (userId: string, payload: { displayName?: string; supplierCode?: string | null; originCode?: string; status?: 'ACTIVE' | 'DISABLED' }) =>
       patch<any>(`/api/users/${encodeURIComponent(userId)}`, payload),
     issuePin: (userId: string) => post<any>(`/api/users/${encodeURIComponent(userId)}/pin`, {}),
     resetUserPassword: (userId: string, newPassword: string) =>

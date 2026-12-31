@@ -10,39 +10,6 @@ interface OptionItem { code: string; name: string; productCodes?: string[] }
 // Only items registered for the selected product are shown.
 const forProduct = (items: OptionItem[], productCode: string) =>
   items.filter((x) => x.productCodes?.includes(productCode));
-const SENDER_ORIGINS = [
-  { code: 'TH', name: 'تهران' },
-  { code: 'AL', name: 'البرز' },
-  { code: 'MZ', name: 'مازندران' },
-  { code: 'GL', name: 'گیلان' },
-  { code: 'GS', name: 'گلستان' },
-  { code: 'SM', name: 'سمنان' },
-  { code: 'KR', name: 'خراسان رضوی' },
-  { code: 'KN', name: 'خراسان شمالی' },
-  { code: 'KJ', name: 'خراسان جنوبی' },
-  { code: 'QM', name: 'قم' },
-  { code: 'QZ', name: 'قزوین' },
-  { code: 'MK', name: 'مرکزی' },
-  { code: 'ES', name: 'اصفهان' },
-  { code: 'YZ', name: 'یزد' },
-  { code: 'KM', name: 'کرمان' },
-  { code: 'FR', name: 'فارس' },
-  { code: 'BS', name: 'بوشهر' },
-  { code: 'HR', name: 'هرمزگان' },
-  { code: 'SB', name: 'سیستان و بلوچستان' },
-  { code: 'KH', name: 'خوزستان' },
-  { code: 'LR', name: 'لرستان' },
-  { code: 'IL', name: 'ایلام' },
-  { code: 'KS', name: 'کرمانشاه' },
-  { code: 'KD', name: 'کردستان' },
-  { code: 'HM', name: 'همدان' },
-  { code: 'ZN', name: 'زنجان' },
-  { code: 'AR', name: 'اردبیل' },
-  { code: 'AS', name: 'آذربایجان شرقی' },
-  { code: 'AG', name: 'آذربایجان غربی' },
-  { code: 'CH', name: 'چهارمحال و بختیاری' },
-  { code: 'KB', name: 'کهگیلویه و بویراحمد' },
-];
 interface Row { id: number; grade: string; weightKg: string; size: string }
 interface SenderDeclarationItem {
   id: string;
@@ -129,7 +96,6 @@ export function SenderApp() {
   const [productCode, setProductCode] = useState(() => initialDraft?.productCode || '');
   const [senderName, setSenderName] = useState(() => initialDraft?.senderName || '');
   const [phone, setPhone] = useState(() => initialDraft?.phone || '');
-  const [originCode, setOriginCode] = useState('');
   const [note, setNote] = useState(() => initialDraft?.note || '');
   const [rows, setRows] = useState<Row[]>(() =>
     Array.isArray(initialDraft?.rows) && initialDraft.rows.length
@@ -298,7 +264,7 @@ export function SenderApp() {
     }
     return false;
   }, [rows]);
-  const canSubmit = Boolean(supplierCode && productCode && originCode) && allRowsComplete && !hasDuplicatePair;
+  const canSubmit = Boolean(supplierCode && productCode) && allRowsComplete && !hasDuplicatePair;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -339,7 +305,6 @@ export function SenderApp() {
         sizeCode: sizeCode || undefined,
         senderName: senderName.trim() || undefined,
         phone: phone.trim() || undefined,
-        originCode: originCode || undefined,
         note: note.trim() || undefined,
         expectedGradeWeights: valid.map((r) => ({ grade: r.grade, weightKg: Number(r.weightKg), size: r.size || undefined })),
       };
@@ -859,16 +824,6 @@ export function SenderApp() {
               <select value={productCode} onChange={(e) => changeProduct(e.target.value)} required className={inputClass}>
                 {products.map((p) => (
                   <option key={p.code} value={p.code}>{p.name}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className={`${labelClass} block`}>
-              محل ارسال *
-              <select value={originCode} onChange={(e) => setOriginCode(e.target.value)} required className={inputClass} aria-label="محل ارسال">
-                <option value="">انتخاب استان محل ارسال</option>
-                {SENDER_ORIGINS.map((o) => (
-                  <option key={o.code} value={o.code}>{o.name}</option>
                 ))}
               </select>
             </label>
