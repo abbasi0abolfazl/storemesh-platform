@@ -24,7 +24,8 @@ test('SortingEntryStation removes manual input box and inline banner, uses globa
   assert.match(entrySlice, /window\.addEventListener\('keydown'/);
   assert.equal(/در انتظار اسکن سخت‌افزاری/.test(entrySlice), false, 'Redundant waiting-for-hardware-scan pill should be removed from SortingEntryStation');
   assert.match(entrySlice, /سبد ورودی را اسکن کنید/);
-  assert.match(entrySlice, /افزودن بچ/);
+  assert.equal(/افزودن بچ/.test(entrySlice), false, 'Add-batch button should be removed in favor of direct batch list');
+  assert.match(entrySlice, /بچ‌های آماده ورود/);
   const mainToolbarSlice = entrySlice.slice(0, entrySlice.indexOf('<InlinePagedBasketList'));
   assert.equal(/محصول:/.test(mainToolbarSlice), false, 'Product summary pill should be moved out of SortingEntryStation main toolbar into final confirm modal');
   assert.equal(/entryGradeSummary\.map\(/.test(mainToolbarSlice), false, 'Grade summary pills should be moved out of SortingEntryStation main toolbar into final confirm modal');

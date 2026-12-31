@@ -103,6 +103,7 @@ export function SortingEntryStation({
   const [allowMixedGrades, setAllowMixedGrades] = useState(() => initialDraft.allowMixedGrades);
   const [batchModalOpen, setBatchModalOpen] = useState(false);
   const [batchModalInitialKey, setBatchModalInitialKey] = useState('');
+  const [batchListPage, setBatchListPage] = useState(0);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<EntryConfirmation | null>(null);
   const [lastScannedCode, setLastScannedCode] = useState(() => initialDraft.lastScannedCode);
@@ -603,34 +604,45 @@ export function SortingEntryStation({
     () => pickOldestPendingBatchGroup(entryBatchGroups, stagedIds),
     [entryBatchGroups, stagedIds],
   );
-  const stagedListGrid = '34px 108px 1.45fr 142px 92px 48px';
-  const confirmListGrid = '44px .95fr 1.55fr 1.05fr .9fr';
+  const batchListPageSize = 3;
+  const batchListTotalPages = Math.max(1, Math.ceil(entryBatchGroups.length / batchListPageSize));
+  const safeBatchListPage = Math.min(Math.max(0, batchListPage), batchListTotalPages - 1);
+  const pagedEntryBatches = entryBatchGroups.slice(
+    safeBatchListPage * batchListPageSize,
+    (safeBatchListPage + 1) * batchListPageSize,
+  );
+  const stagedListGrid = '38px 116px 1.35fr 148px 118px 50px';
+  const confirmListGrid = '48px 1fr 1.55fr 1.1fr 1.05fr';
 
   return (
-    <div className="mx-auto max-w-[1180px] space-y-1.5 p-1.5 sm:p-2" dir="rtl">
+    <div className="mx-auto max-w-[1280px] space-y-2.5 p-2 sm:p-3" dir="rtl">
       {notice && <NoticeBanner key={notice.id} tone={notice.tone} onClose={clearNotice}>{notice.text}</NoticeBanner>}
 
       {confirmation && (
-        <div className="rounded-xl border border-[#72d9ad] bg-[#ebfff6] px-3.5 py-2.5 text-[#0e6242] shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-2xl border-2 border-[#72d9ad] bg-[#ebfff6] px-4 py-3.5 text-[#0e6242] shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <b className="text-[15px]">✓ ورود سبدها به سورتینگ با موفقیت ثبت شد</b>
-              <p className="mt-0.5 text-[13px] text-[#176b50]">
+              <b className="text-[18px]">✓ ورود سبدها به سورتینگ با موفقیت ثبت شد</b>
+              <p className="mt-1 text-[15px] font-bold text-[#176b50]">
                 {faNumber(confirmation.count)} سبد · محصول {productLabel(confirmation.product)} · گرید{' '}
                 {confirmation.grades.map((g) => gradeLabel(g)).join('، ')} · ساعت {confirmation.at}
               </p>
             </div>
-            <div className="rounded-lg bg-white px-3 py-1 font-mono text-[16px] font-extrabold text-[#176b50] tabular-nums" dir="ltr">
+            <div className="rounded-xl bg-white px-4 py-2 font-mono text-[22px] font-extrabold text-[#176b50] tabular-nums" dir="ltr">
               {confirmation.totalWeightKg.toFixed(3)} kg
             </div>
           </div>
         </div>
       )}
 
-      <Card className="space-y-1.5 p-2 sm:p-2.5">
-        <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
-          <div className="flex min-w-0 items-center justify-start gap-2">
-            <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#cbd9d3] bg-[#f8fbf9] px-2.5 py-1 text-[12px] font-bold text-[#174237]">
+      <div className="grid min-h-[calc(100dvh-165px)] grid-cols-1 gap-3 lg:grid-cols-[minmax(310px,0.9fr)_minmax(0,1.6fr)] lg:items-stretch">
+        {/* Right column in RTL: Direct selectable batch cards (no Add Batch button) */}
+        <Card className="flex min-h-0 flex-col gap-3 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e6eeea] pb-2.5">
+            <h3 className="text-[17px] font-extrabold text-[#17342d]">
+              بچ‌های آماده ورود ({faNumber(entryBatchGroups.length)})
+            </h3>
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#cbd9d3] bg-[#f8fbf9] px-3 py-1.5 text-[13px] font-bold text-[#174237]">
               <input
                 type="checkbox"
                 checked={allowMixedGrades || autoMixedActive}
@@ -641,183 +653,219 @@ export function SortingEntryStation({
               <span>ورودی درهم / میکس گرید</span>
             </label>
           </div>
-          <span className="justify-self-center whitespace-nowrap rounded-xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] px-4 py-1 text-center text-[13px] font-extrabold text-[#18302a]">
-            سبد ورودی را اسکن کنید
-          </span>
-          <div className="flex min-w-0 items-center justify-end gap-1.5">
+
+          {entryBatchGroups.length === 0 ? (
+            <EmptyState>بچ واجد شرایطی در سردخانه موجود نیست.</EmptyState>
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col justify-between gap-2.5">
+              <div className="space-y-2.5">
+                {pagedEntryBatches.map((group) => {
+                const isSuggested = suggestedBatch?.group.groupKey === group.groupKey;
+                const remainingCount = group.baskets.filter((b) => !stagedIds.includes(b.id)).length;
+                const allStaged = remainingCount === 0;
+                return (
+                  <button
+                    key={group.groupKey}
+                    type="button"
+                    onClick={() => {
+                      setBatchModalInitialKey(group.groupKey);
+                      setBatchModalOpen(true);
+                    }}
+                    className={`flex w-full flex-col gap-2 rounded-2xl border-2 p-3.5 text-right transition ${
+                      isSuggested
+                        ? 'border-[#176b50] bg-[#eff8f5] shadow-sm hover:bg-[#e5f5ee]'
+                        : allStaged
+                          ? 'border-[#cfe1d9] bg-[#f4f7f5] opacity-75 hover:opacity-100'
+                          : 'border-[#dce6e1] bg-white hover:border-[#78a99a] hover:bg-[#f7fcf9]'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {isSuggested && (
+                            <span className="rounded-md bg-[#176b50] px-2 py-0.5 text-[12px] font-extrabold text-white">
+                              بچ پیشنهادی
+                            </span>
+                          )}
+                          <b className="font-mono text-[16px] font-extrabold text-[#124536]" dir="ltr">
+                            {group.code}
+                          </b>
+                        </div>
+                        <div className="text-[14px] font-bold text-[#425b52]">
+                          {productLabel(group.product)} · {faNumber(group.baskets.length)} سبد
+                          {remainingCount !== group.baskets.length && (
+                            <span className="mr-1 text-[#0e6242]">({faNumber(remainingCount)} باقی‌مانده)</span>
+                          )}
+                        </div>
+                      </div>
+                      <b className="shrink-0 font-mono text-[26px] font-extrabold leading-none tabular-nums text-[#0e6242]" dir="ltr">
+                        {group.totalWeightKg.toFixed(3)} kg
+                      </b>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {group.grades.map((gCode) => (
+                        <span key={gCode} className="rounded-lg bg-[#dff3e9] px-2 py-0.5 text-[13px] font-bold text-[#0e6242]">
+                          گرید {gradeLabel(gCode)}
+                        </span>
+                      ))}
+                      {(group.sizes || []).map((sCode) => (
+                        <span key={sCode} className="rounded-lg bg-[#fff1cf] px-2 py-0.5 text-[13px] font-bold text-[#8a4b08]">
+                          سایز {sizeLabel(sCode)}
+                        </span>
+                      ))}
+                    </div>
+                  </button>
+                );
+              })}
+              </div>
+              {batchListTotalPages > 1 && (
+                <div className="flex items-center justify-between gap-2 border-t border-[#e6eeea] pt-2.5">
+                  <button
+                    type="button"
+                    disabled={safeBatchListPage === 0}
+                    onClick={() => setBatchListPage((p) => Math.max(0, p - 1))}
+                    className="min-h-[44px] rounded-xl border border-[#176b50] bg-white px-3.5 text-[14px] font-bold text-[#176b50] disabled:opacity-35"
+                  >
+                    → قبلی
+                  </button>
+                  <b className="text-[14px] tabular-nums text-[#17342d]">
+                    صفحه {faNumber(safeBatchListPage + 1)} از {faNumber(batchListTotalPages)}
+                  </b>
+                  <button
+                    type="button"
+                    disabled={safeBatchListPage >= batchListTotalPages - 1}
+                    onClick={() => setBatchListPage((p) => Math.min(batchListTotalPages - 1, p + 1))}
+                    className="min-h-[44px] rounded-xl border border-[#176b50] bg-white px-3.5 text-[14px] font-bold text-[#176b50] disabled:opacity-35"
+                  >
+                    بعدی ←
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
+
+        {/* Left column in RTL: Scan banner + larger staged basket list + submit */}
+        <Card className="flex min-h-0 flex-col justify-between gap-3 p-3.5">
+          <div className="relative flex min-h-[54px] items-center justify-center px-4">
+            <span className="whitespace-nowrap rounded-2xl border-2 border-dashed border-[#29a574] bg-[#f4faf7] px-7 py-2.5 text-center text-[18px] font-extrabold text-[#18302a]">
+              سبد ورودی را اسکن کنید
+            </span>
             {lastScannedCode && (
-              <span className="rounded-full bg-[#e2f5ec] px-2 py-0.5 font-mono text-[12px] font-extrabold text-[#0e6242]" dir="ltr">
+              <span className="absolute left-0 rounded-full bg-[#e2f5ec] px-3 py-1 font-mono text-[14px] font-extrabold text-[#0e6242]" dir="ltr">
                 ✓ {lastScannedCode}
               </span>
             )}
-            <button
-              type="button"
-              disabled={!entryBatchGroups.length}
-              onClick={() => {
-                setBatchModalInitialKey('');
-                setBatchModalOpen(true);
-              }}
-              className="h-8 whitespace-nowrap rounded-lg border border-[#176b50] bg-white px-3 text-[12px] font-bold text-[#176b50] hover:bg-[#eff8f5] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              ＋ افزودن بچ ({faNumber(entryBatchGroups.length)})
-            </button>
           </div>
-        </div>
 
-        {suggestedBatch && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#b7dcd0] bg-[#eff8f5] px-2.5 py-1 text-[12px]">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <span className="shrink-0 rounded bg-[#176b50] px-1.5 py-0.5 text-[11px] font-bold text-white">بچ پیشنهادی</span>
-              <b className="font-mono text-[#124536]" dir="ltr">{suggestedBatch.group.code}</b>
-              <span className="text-[#4e6059]">{productLabel(suggestedBatch.group.product)}</span>
-              {suggestedBatch.grades.slice(0, 3).map((gCode) => (
-                <span key={gCode} className="rounded bg-[#dff3e9] px-1.5 py-0.5 text-[11px] font-bold text-[#0e6242]">
-                  گرید {gradeLabel(gCode)}
-                </span>
-              ))}
-              {suggestedBatch.grades.length > 3 && (
-                <span className="rounded bg-[#dff3e9] px-1.5 py-0.5 text-[11px] font-bold text-[#0e6242]">
-                  +{faNumber(suggestedBatch.grades.length - 3)}
-                </span>
-              )}
-              {suggestedBatch.sizes.slice(0, 2).map((sCode) => (
-                <span key={sCode} className="rounded bg-[#fff1cf] px-1.5 py-0.5 text-[11px] font-bold text-[#8a4b08]">
-                  سایز {sizeLabel(sCode)}
-                </span>
-              ))}
-              {suggestedBatch.sizes.length > 2 && (
-                <span className="rounded bg-[#fff1cf] px-1.5 py-0.5 text-[11px] font-bold text-[#8a4b08]">
-                  +{faNumber(suggestedBatch.sizes.length - 2)}
-                </span>
-              )}
-              <span className="text-[#4e6059]">· {faNumber(suggestedBatch.remainingBaskets.length)} سبد</span>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <b className="font-mono tabular-nums text-[#0e6242]" dir="ltr">
-                {suggestedBatch.totalWeightKg.toFixed(3)} kg
-              </b>
-              <button
-                type="button"
-                onClick={() => {
-                  setBatchModalInitialKey(suggestedBatch.group.groupKey);
-                  setBatchModalOpen(true);
-                }}
-                className="h-7 whitespace-nowrap rounded-lg bg-[#176b50] px-2.5 text-[11px] font-bold text-white hover:bg-[#135a43]"
-              >
-                انتخاب
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div>
-          <InlinePagedBasketList
-            title="سبدهای ورودی سورتینگ"
-            subtitle={`(${faNumber(stagedItems.length)} سبد · ${totalInputKg.toFixed(3)} kg · آخرین 4 سبد در صفحه اول)`}
-            items={stagedItems}
-            pageSize={4}
-            newestFirst
-            density="dense"
-            headerCols={['#', 'کد سبد', 'محصول / گرید / سایز', 'بازتوزین (اختیاری)', 'وزن ثبتی', 'حذف']}
-            gridTemplate={stagedListGrid}
-            emptyText="هنوز سبدی برای ورود به سورتینگ اسکن نشده است."
-            renderRow={(b, absIdx) => {
-              const cCode = findContainerCode(b);
-              const captured = capturedWeights[b.id];
-              const wState: SortingEntryWeightState = captured ? 'CAPTURED' : weightStates[b.id] || 'PREVIOUS';
-              const badge = entryWeightBadge(wState);
-              const weightVal = Number(captured?.netWeightKg ?? b.weightKg ?? 0);
-              return (
-                <React.Fragment key={b.id}>
-                  <div className="space-y-1.5 border-t border-[#edf2ef] p-2.5 text-[13px] sm:hidden">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-md bg-[#edf2ef] px-2 py-0.5 text-[12px] font-bold tabular-nums">
-                          {faNumber(absIdx + 1)}
-                        </span>
-                        <b className="font-mono text-[#17342d]" dir="ltr">{cCode}</b>
+          <div className="min-h-0 flex-1">
+            <InlinePagedBasketList
+              title="سبدهای ورودی سورتینگ"
+              subtitle={`(${faNumber(stagedItems.length)} سبد · ${totalInputKg.toFixed(3)} kg · آخرین 4 سبد در صفحه اول)`}
+              items={stagedItems}
+              pageSize={4}
+              newestFirst
+              headerCols={['#', 'کد سبد', 'محصول / گرید / سایز', 'بازتوزین (اختیاری)', 'وزن ثبتی', 'حذف']}
+              gridTemplate={stagedListGrid}
+              emptyText="هنوز سبدی برای ورود به سورتینگ اسکن نشده است."
+              renderRow={(b, absIdx) => {
+                const cCode = findContainerCode(b);
+                const captured = capturedWeights[b.id];
+                const wState: SortingEntryWeightState = captured ? 'CAPTURED' : weightStates[b.id] || 'PREVIOUS';
+                const badge = entryWeightBadge(wState);
+                const weightVal = Number(captured?.netWeightKg ?? b.weightKg ?? 0);
+                return (
+                  <React.Fragment key={b.id}>
+                    <div className="space-y-2 border-t border-[#edf2ef] p-3 text-[14px] sm:hidden">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-md bg-[#edf2ef] px-2 py-0.5 text-[13px] font-bold tabular-nums">
+                            {faNumber(absIdx + 1)}
+                          </span>
+                          <b className="font-mono text-[16px] font-extrabold text-[#17342d]" dir="ltr">{cCode}</b>
+                        </div>
+                        <b className="font-mono text-[19px] font-extrabold tabular-nums text-[#176b50]" dir="ltr">{weightVal.toFixed(3)} kg</b>
                       </div>
-                      <b className="font-mono tabular-nums text-[#176b50]" dir="ltr">{weightVal.toFixed(3)} kg</b>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
+                        <span className="font-bold text-[#425b52]">{productLabel(b.product)}</span>
+                        <span className="rounded bg-[#dff3e9] px-2 py-0.5 text-[12px] font-bold text-[#0e6242]">گرید {gradeLabel(b.grade)}</span>
+                        {b.size && (
+                          <span className="rounded bg-[#fff1cf] px-2 py-0.5 text-[12px] font-bold text-[#8a4b08]">سایز {sizeLabel(b.size)}</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={Boolean(weighingBusyId)}
+                          onClick={() => void handleWeighToggle(b)}
+                          className={`min-h-[44px] flex-1 rounded-xl border px-3 text-[13px] font-bold ${badge.cls}`}
+                        >
+                          {badge.text}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`حذف سبد ${cCode}`}
+                          disabled={busy}
+                          onClick={() => removeStagedBasket(b.id)}
+                          className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-xl border border-[#efc4c4] bg-white text-[#a62b2b]"
+                        >
+                          <TrashIcon size={18} />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
-                      <span className="text-[#425b52]">{productLabel(b.product)}</span>
-                      <span className="rounded bg-[#dff3e9] px-1.5 py-0.5 text-[11px] font-bold text-[#0e6242]">گرید {gradeLabel(b.grade)}</span>
-                      {b.size && (
-                        <span className="rounded bg-[#fff1cf] px-1.5 py-0.5 text-[11px] font-bold text-[#8a4b08]">سایز {sizeLabel(b.size)}</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
+                    <div
+                      className="hidden min-h-[60px] items-center gap-x-2 border-t border-[#edf2ef] px-3 py-2 text-[14px] sm:grid"
+                      style={{ gridTemplateColumns: stagedListGrid }}
+                    >
+                      <span className="text-center text-[15px] tabular-nums font-bold text-[#4d5f58]">{faNumber(absIdx + 1)}</span>
+                      <b className="truncate text-center font-mono text-[15px] font-extrabold text-[#17342d]" dir="ltr">{cCode}</b>
+                      <span
+                        className="flex min-w-0 items-center justify-center gap-1.5 overflow-hidden text-[13px] font-bold"
+                        title={`${productLabel(b.product)} · گرید ${gradeLabel(b.grade)}${b.size ? ` · سایز ${sizeLabel(b.size)}` : ''}`}
+                      >
+                        <span className="truncate text-[#425b52]">{productLabel(b.product)}</span>
+                        <span className="shrink-0 rounded bg-[#dff3e9] px-2 py-0.5 text-[12px] font-bold text-[#0e6242]">گرید {gradeLabel(b.grade)}</span>
+                        {b.size && (
+                          <span className="shrink-0 rounded bg-[#fff1cf] px-2 py-0.5 text-[12px] font-bold text-[#8a4b08]">سایز {sizeLabel(b.size)}</span>
+                        )}
+                      </span>
                       <button
                         type="button"
                         disabled={Boolean(weighingBusyId)}
                         onClick={() => void handleWeighToggle(b)}
-                        className={`min-h-[36px] flex-1 rounded-lg border px-2.5 text-[12px] font-bold ${badge.cls}`}
+                        className={`min-h-[40px] w-full max-w-[146px] justify-self-center whitespace-nowrap rounded-xl border px-2 text-[12px] font-bold ${badge.cls}`}
                       >
                         {badge.text}
                       </button>
-                      <button
-                        type="button"
-                        aria-label={`حذف سبد ${cCode}`}
-                        disabled={busy}
-                        onClick={() => removeStagedBasket(b.id)}
-                        className="inline-flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-lg border border-[#efc4c4] bg-white text-[#a62b2b]"
-                      >
-                        <TrashIcon size={15} />
-                      </button>
+                      <b className="truncate text-center font-mono text-[18px] font-extrabold tabular-nums text-[#176b50]" dir="ltr">{weightVal.toFixed(3)} kg</b>
+                      <div className="flex justify-center">
+                        <button
+                          type="button"
+                          aria-label={`حذف سبد ${cCode}`}
+                          disabled={busy}
+                          onClick={() => removeStagedBasket(b.id)}
+                          className="inline-flex h-[40px] w-[42px] items-center justify-center rounded-xl border border-[#efc4c4] bg-white text-[#a62b2b] hover:bg-[#fbeaea]"
+                        >
+                          <TrashIcon size={17} />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                  <div
-                    className="hidden h-[40px] items-center gap-x-2 border-t border-[#edf2ef] px-2.5 text-[13px] sm:grid"
-                    style={{ gridTemplateColumns: stagedListGrid }}
-                  >
-                    <span className="text-center tabular-nums font-bold text-[#4d5f58]">{faNumber(absIdx + 1)}</span>
-                    <b className="truncate text-center font-mono text-[13px] font-extrabold text-[#17342d]" dir="ltr">{cCode}</b>
-                    <span
-                      className="flex min-w-0 items-center justify-center gap-1.5 overflow-hidden text-[12px] font-bold"
-                      title={`${productLabel(b.product)} · گرید ${gradeLabel(b.grade)}${b.size ? ` · سایز ${sizeLabel(b.size)}` : ''}`}
-                    >
-                      <span className="truncate text-[#425b52]">{productLabel(b.product)}</span>
-                      <span className="shrink-0 rounded bg-[#dff3e9] px-1.5 py-0.5 text-[11px] font-bold text-[#0e6242]">گرید {gradeLabel(b.grade)}</span>
-                      {b.size && (
-                        <span className="shrink-0 rounded bg-[#fff1cf] px-1.5 py-0.5 text-[11px] font-bold text-[#8a4b08]">سایز {sizeLabel(b.size)}</span>
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={Boolean(weighingBusyId)}
-                      onClick={() => void handleWeighToggle(b)}
-                      className={`h-[28px] w-full max-w-[140px] justify-self-center whitespace-nowrap rounded-lg border px-2 text-[11px] font-bold ${badge.cls}`}
-                    >
-                      {badge.text}
-                    </button>
-                    <b className="truncate text-center font-mono text-[13px] font-extrabold tabular-nums text-[#176b50]" dir="ltr">{weightVal.toFixed(3)} kg</b>
-                    <div className="flex justify-center">
-                      <button
-                        type="button"
-                        aria-label={`حذف سبد ${cCode}`}
-                        disabled={busy}
-                        onClick={() => removeStagedBasket(b.id)}
-                        className="inline-flex h-[28px] w-[30px] items-center justify-center rounded-lg border border-[#efc4c4] bg-white text-[#a62b2b] hover:bg-[#fbeaea]"
-                      >
-                        <TrashIcon size={14} />
-                      </button>
-                    </div>
-                  </div>
-                </React.Fragment>
-              );
-            }}
-          />
-        </div>
+                  </React.Fragment>
+                );
+              }}
+            />
+          </div>
 
-        <ActionButton
-          disabled={busy || Boolean(weighingBusyId) || !stagedItems.length}
-          fullWidth
-          className="h-10 py-1 text-[13px]"
-          onClick={() => setConfirmModalOpen(true)}
-        >
-          {busy ? 'در حال ثبت...' : `ثبت ورود سبدها به سورتینگ (${faNumber(stagedItems.length)})`}
-        </ActionButton>
-      </Card>
+          <ActionButton
+            disabled={busy || Boolean(weighingBusyId) || !stagedItems.length}
+            fullWidth
+            className="min-h-[54px] py-2 text-[16px] font-extrabold"
+            onClick={() => setConfirmModalOpen(true)}
+          >
+            {busy ? 'در حال ثبت...' : `ثبت ورود سبدها به سورتینگ (${faNumber(stagedItems.length)})`}
+          </ActionButton>
+        </Card>
+      </div>
 
       <StationBatchPickerModal
         open={batchModalOpen}
@@ -825,7 +873,7 @@ export function SortingEntryStation({
           setBatchModalOpen(false);
           setBatchModalInitialKey('');
         }}
-        title="افزودن بچ به ورود سورتینگ"
+        title="انتخاب سبدهای بچ"
         batchDetailTitlePrefix="انتخاب سبدهای بچ"
         batches={entryBatchGroups}
         mode="select-baskets"
@@ -843,6 +891,7 @@ export function SortingEntryStation({
       <StationFinalConfirmModal
         open={confirmModalOpen}
         onClose={() => setConfirmModalOpen(false)}
+        size="lg"
         title="تأیید نهایی ورود به سورتینگ"
         subtitle="لطفاً لیست سبدها و تفکیک گرید و سایز را بررسی و تأیید نهایی کنید."
         summaryMetrics={[
@@ -870,37 +919,37 @@ export function SortingEntryStation({
           const weightVal = Number(captured?.netWeightKg ?? b.weightKg ?? 0);
           return (
             <React.Fragment key={b.id}>
-              <div className="space-y-1 border-t border-[#edf2ef] p-3 text-[13px] sm:hidden">
+              <div className="space-y-1.5 border-t border-[#edf2ef] p-3.5 text-[14px] sm:hidden">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-[#edf2ef] px-2 py-0.5 text-[12px] font-bold tabular-nums">
+                    <span className="rounded-md bg-[#edf2ef] px-2.5 py-0.5 text-[13px] font-bold tabular-nums">
                       {faNumber(absIdx + 1)}
                     </span>
-                    <b className="font-mono text-[#17342d]" dir="ltr">{cCode}</b>
+                    <b className="font-mono text-[16px] font-extrabold text-[#17342d]" dir="ltr">{cCode}</b>
                   </div>
-                  <b className="font-mono tabular-nums text-[#176b50]" dir="ltr">{weightVal.toFixed(3)} kg</b>
+                  <b className="font-mono text-[19px] font-extrabold tabular-nums text-[#176b50]" dir="ltr">{weightVal.toFixed(3)} kg</b>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-1 text-[12px] text-[#425b52]">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[13px] text-[#425b52]">
                   <span>{productLabel(b.product)} · گرید {gradeLabel(b.grade)}{b.size ? ` · سایز ${sizeLabel(b.size)}` : ''}</span>
-                  <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${badge.cls}`}>{badge.text}</span>
+                  <span className={`rounded-full border px-2.5 py-0.5 text-[12px] font-bold ${badge.cls}`}>{badge.text}</span>
                 </div>
               </div>
               <div
-                className="hidden items-center gap-2 border-t border-[#edf2ef] px-4 py-1.5 text-[14px] sm:grid"
+                className="hidden items-center gap-2 border-t border-[#edf2ef] px-4 py-3 text-[15px] sm:grid"
                 style={{ gridTemplateColumns: confirmListGrid }}
               >
-                <span className="text-center tabular-nums font-bold text-[#4d5f58]">{faNumber(absIdx + 1)}</span>
-                <b className="justify-self-center text-center font-mono text-[14px] text-[#17342d]" dir="ltr">{cCode}</b>
+                <span className="text-center text-[15px] tabular-nums font-bold text-[#4d5f58]">{faNumber(absIdx + 1)}</span>
+                <b className="justify-self-center text-center font-mono text-[16px] font-extrabold text-[#17342d]" dir="ltr">{cCode}</b>
                 <span
-                  className="truncate text-center text-[13px] text-[#425b52]"
+                  className="truncate text-center text-[15px] font-bold text-[#425b52]"
                   title={`${productLabel(b.product)} · گرید ${gradeLabel(b.grade)}${b.size ? ` · سایز ${sizeLabel(b.size)}` : ''}`}
                 >
                   {productLabel(b.product)} · گرید {gradeLabel(b.grade)}{b.size ? ` · سایز ${sizeLabel(b.size)}` : ''}
                 </span>
-                <span className={`justify-self-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[12px] font-bold ${badge.cls}`}>
+                <span className={`justify-self-center whitespace-nowrap rounded-full border px-3 py-1 text-[13px] font-bold ${badge.cls}`}>
                   {badge.text}
                 </span>
-                <b className="justify-self-center text-center font-mono text-[14px] tabular-nums text-[#176b50]" dir="ltr">{weightVal.toFixed(3)} kg</b>
+                <b className="justify-self-center text-center font-mono text-[19px] font-extrabold tabular-nums text-[#176b50]" dir="ltr">{weightVal.toFixed(3)} kg</b>
               </div>
             </React.Fragment>
           );

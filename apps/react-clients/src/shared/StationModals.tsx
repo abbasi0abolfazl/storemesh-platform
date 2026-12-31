@@ -537,6 +537,7 @@ export function StationFinalConfirmModal<T>({
   confirmLabel,
   cancelLabel = 'بازگشت و اصلاح',
   busy = false,
+  size = 'default',
   onConfirm,
 }: {
   open: boolean;
@@ -554,8 +555,10 @@ export function StationFinalConfirmModal<T>({
   confirmLabel: string;
   cancelLabel?: string;
   busy?: boolean;
+  size?: 'default' | 'lg';
   onConfirm: () => void | Promise<void>;
 }) {
+  const isLarge = size === 'lg';
   const [page, setPage] = useState(0);
   const safeSize = Math.max(1, Math.floor(pageSize));
 
@@ -587,26 +590,30 @@ export function StationFinalConfirmModal<T>({
       headerCols={headerCols}
       gridTemplate={gridTemplate}
       emptyText="سبدی برای تأیید نهایی وجود ندارد."
-      maxWidthClass="max-w-[96vw] lg:max-w-[880px]"
+      maxWidthClass={isLarge ? 'max-w-[96vw] lg:max-w-[1040px]' : 'max-w-[96vw] lg:max-w-[880px]'}
       centerHeaders
       paginationPlacement="top"
-      compact
+      compact={!isLarge}
       topContent={
-        <div className="space-y-1.5" dir="rtl">
+        <div className={isLarge ? 'space-y-3' : 'space-y-1.5'} dir="rtl">
           {warningText && (
             <div className="flex justify-center">
-              <div className="inline-flex w-fit max-w-full items-center gap-1.5 rounded-full border border-[#e6c473] bg-[#fff5d9] px-4 py-0.5 text-[12px] font-extrabold text-[#7d4306]">
+              <div className={`inline-flex w-fit max-w-full items-center gap-1.5 rounded-full border border-[#e6c473] bg-[#fff5d9] font-extrabold text-[#7d4306] ${isLarge ? 'px-5 py-1.5 text-[14px]' : 'px-4 py-0.5 text-[12px]'}`}>
                 <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#d98a18]" aria-hidden="true" />
                 <span>{warningText}</span>
               </div>
             </div>
           )}
 
-          <div className={`grid gap-2 ${metricsColClass}`}>
+          <div className={`grid ${isLarge ? 'gap-3' : 'gap-2'} ${metricsColClass}`}>
             {summaryMetrics.map((m) => (
               <div
                 key={m.label}
-                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-1 ${
+                className={`rounded-2xl border ${
+                  isLarge
+                    ? 'flex min-h-[108px] flex-col items-center justify-center gap-2 px-5 py-4 text-center'
+                    : 'flex items-center justify-between gap-2 rounded-xl px-3 py-1'
+                } ${
                   m.tone === 'good'
                     ? 'border-[#b4dcc9] bg-[#e7f7ef]'
                     : m.tone === 'warn'
@@ -614,9 +621,11 @@ export function StationFinalConfirmModal<T>({
                       : 'border-[#d6e3de] bg-[#f4f8f6]'
                 }`}
               >
-                <span className="text-[12px] font-bold leading-tight text-[#4e6059]">{m.label}</span>
+                <span className={isLarge ? 'text-[15px] font-bold leading-tight text-[#4e6059]' : 'text-[12px] font-bold leading-tight text-[#4e6059]'}>{m.label}</span>
                 <b
-                  className={`text-[14px] leading-tight tabular-nums ${
+                  className={`leading-tight tabular-nums ${
+                    isLarge ? 'font-mono text-[30px] font-extrabold' : 'text-[14px]'
+                  } ${
                     m.tone === 'good'
                       ? 'text-[#0e6242]'
                       : m.tone === 'warn'
@@ -632,25 +641,25 @@ export function StationFinalConfirmModal<T>({
 
           {gradeSummary.length > 0 && (
             <div
-              className="rounded-xl border border-[#cfe1d9] bg-[#f4faf7] px-2.5 py-1.5"
+              className={`rounded-xl border border-[#cfe1d9] bg-[#f4faf7] ${isLarge ? 'px-3.5 py-2.5' : 'px-2.5 py-1.5'}`}
               aria-label="تفکیک گریدها"
             >
-              <div className={`grid gap-1.5 ${gradeSummary.length <= 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
+              <div className={`grid ${isLarge ? 'gap-2.5' : 'gap-1.5'} ${gradeSummary.length <= 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
                 {gradeSummary.map((g) => (
                   <div
                     key={g.gradeLabel}
-                    className="flex items-center justify-between gap-1.5 rounded-lg border border-[#b9d9cc] bg-white px-2.5 py-1"
+                    className={`flex items-center justify-between gap-2 rounded-xl border border-[#b9d9cc] bg-white ${isLarge ? 'px-3.5 py-2.5' : 'px-2.5 py-1'}`}
                   >
                     <div className="min-w-0">
-                      <b className="block truncate text-[13px] font-extrabold leading-tight text-[#17342d]">
+                      <b className={`block truncate font-extrabold leading-tight text-[#17342d] ${isLarge ? 'text-[15px]' : 'text-[13px]'}`}>
                         {g.gradeLabel}
                       </b>
-                      <span className="text-[12px] font-bold text-[#4e6059]">
+                      <span className={`font-bold text-[#4e6059] ${isLarge ? 'text-[13px]' : 'text-[12px]'}`}>
                         {faNumber(g.count)} سبد
                       </span>
                     </div>
                     <b
-                      className="shrink-0 rounded-md bg-[#0f382f] px-1.5 py-0.5 font-mono text-[12px] font-extrabold text-[#62e5ad] tabular-nums"
+                      className={`shrink-0 rounded-md bg-[#0f382f] font-mono font-extrabold text-[#62e5ad] tabular-nums ${isLarge ? 'px-2.5 py-1 text-[16px]' : 'px-1.5 py-0.5 text-[12px]'}`}
                       dir="ltr"
                     >
                       {g.totalWeightKg.toFixed(3)}
@@ -663,13 +672,18 @@ export function StationFinalConfirmModal<T>({
         </div>
       }
       topStart={
-        <span className="text-[13px] font-extrabold text-[#174237]">
+        <span className={isLarge ? 'text-[15px] font-extrabold text-[#174237]' : 'text-[13px] font-extrabold text-[#174237]'}>
           لیست سبدها ({faNumber(baskets.length)} سبد)
         </span>
       }
       footerContent={
-        <div className="flex flex-wrap gap-2" dir="rtl">
-          <ActionButton secondary disabled={busy} onClick={onClose} className="h-10 min-h-[40px] flex-1 py-1.5">
+        <div className={`flex flex-wrap ${isLarge ? 'gap-3' : 'gap-2'}`} dir="rtl">
+          <ActionButton
+            secondary
+            disabled={busy}
+            onClick={onClose}
+            className={isLarge ? 'min-h-[56px] flex-1 py-2 text-[16px] font-extrabold' : 'h-10 min-h-[40px] flex-1 py-1.5'}
+          >
             {cancelLabel}
           </ActionButton>
           <ActionButton
@@ -678,7 +692,7 @@ export function StationFinalConfirmModal<T>({
             onClick={() => {
               void onConfirm();
             }}
-            className="h-10 min-h-[40px] flex-[1.5] py-1.5"
+            className={isLarge ? 'min-h-[56px] flex-[1.5] py-2 text-[16px] font-extrabold' : 'h-10 min-h-[40px] flex-[1.5] py-1.5'}
           >
             {confirmLabel}
           </ActionButton>
