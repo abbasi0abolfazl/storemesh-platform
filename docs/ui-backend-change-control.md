@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "a0a9cd31c84dbfb10c8320e1e0662b71d5fcf207f9c0a8801172e13bdc7912fd",
+  "operational_sha256": "c0c9194823e0b6ffb2e7db6ebc39e5c8726cbb24feb616c7014239334f1549b5",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-directed uiux sender red notice move (2026-12-31)",
-  "approval_evidence": "Owner (Ilia) directed checklist item 3 on uiux: red notice moved above sticky submit bar, shortened to exact requested text, mid-page copy removed. Verified locally: react-clients typecheck (0 errors), build:sender succeeded.",
+  "reviewed_by": "Owner-directed uiux sender numeric keypad (2026-12-31)",
+  "approval_evidence": "Owner (Ilia) directed checklist item 4 on uiux: weight field opens mobile numeric keypad (text input with inputMode decimal and numeric pattern, Persian/Arabic digits normalized). Verified locally: react-clients typecheck (0 errors), build:sender succeeded.",
   "surfaces": {
     "web": {
       "status": "PASS",

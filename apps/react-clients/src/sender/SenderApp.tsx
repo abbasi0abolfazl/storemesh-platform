@@ -937,13 +937,19 @@ export function SenderApp() {
                           value={row.weightKg}
                           onChange={(e) => {
                             setError('');
-                            updateRow(row.id, 'weightKg', e.target.value);
+                            const normalized = e.target.value
+                              .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+                              .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+                              .replace(',', '.')
+                              .replace(/[^0-9.]/g, '')
+                              .replace(/(\..*)\./g, '$1');
+                            updateRow(row.id, 'weightKg', normalized);
                           }}
                           className={`${inputClass} text-center font-mono`}
                           inputMode="decimal"
-                          type="number"
-                          min="0.001"
-                          step="any"
+                          pattern="[0-9]*[.]?[0-9]*"
+                          type="text"
+                          autoComplete="off"
                           dir="ltr"
                           placeholder="0"
                         />
