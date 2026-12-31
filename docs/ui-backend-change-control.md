@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "78479eea4c7896e67be383af513f72b5a569bbbaa54f092a62fa64ee55b8c6e8",
+  "operational_sha256": "9b71ac846127f07fcf618fa9b163101cc030b8d21ac93e96a1f7643e7ba5584b",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-approved uiux sorting/receiving/soil/web-login updates (2026-12-29)",
-  "approval_evidence": "Owner requested committing and pushing all reviewed uiux changes (SortingEntry suggested batch & centered scan prompt, SortingExit Page 2 unified crisp card, Receiving unlocked 3 dimensions + strict Master Data filtering + declared-row/default-product sync + terminalOnly soil product hidden from sender and reported to manager, and WebLogin redesign matching Sender Portal) with refreshed LF operational_sha256 for ubuntu-latest CI, and verifying GitHub Actions pass. Verified locally: packages/contracts (81/81, parity 183/8), React typecheck (0 errors), build:all (all 4 targets), npm test (54/54, 0 skipped), site-server non-PG tests (488 pass, 0 fail, 104 PG17 tests skipped locally — verified by backend-ci PG17 on GitHub Actions).",
+  "reviewed_by": "Owner-directed uiux sender grade-row collapse (2026-12-31)",
+  "approval_evidence": "Owner (Ilia) directed implementing checklist item 1 on uiux and pushing with his account, checking GitHub Actions after push. Sender portal: adding a grade row collapses previous rows to a summary with edit button and focuses the new row. Verified locally: react-clients typecheck (0 errors), build:sender succeeded.",
   "surfaces": {
     "web": {
       "status": "PASS",
