@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "a1ab9f8e4b282b05766dfca793f8c968f7eb23fd5f68983b8df793c938f180e8",
+  "operational_sha256": "dd56518668be5eaf8cff4f4701b6688f59c2ba13cc7b3a032b728a427aafe91a",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-directed uiux terminal header heights item 7 (2026-12-31)",
-  "approval_evidence": "Checklist item 7 on uiux: scanner/scale/printer connection badges, operator name and header buttons all same height (h-11) and aligned. Verified locally: react-clients typecheck, build:terminal.",
+  "reviewed_by": "Owner-directed uiux item 8 restore unchanged delivery (2026-12-31)",
+  "approval_evidence": "Checklist item 8 on uiux: tapping edit alone does not keep a completed delivery open; reopen snapshots baskets (migration 098) and leaving receiving without basket changes restores COMPLETED with original completedAt. Verified locally: domain reopen/restore synthetic test, contracts parity 184/8, typecheck, build:terminal and build:web.",
   "surfaces": {
     "web": {
       "status": "PASS",

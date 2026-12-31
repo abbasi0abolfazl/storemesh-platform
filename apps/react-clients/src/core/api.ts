@@ -287,6 +287,8 @@ export function createSiteApi(
       post<any>(`/api/deliveries/${encodeURIComponent(deliveryId)}/complete`, payload),
     reopenDelivery: (deliveryId: string, payload: { sessionId: string }) =>
       post<any>(`/api/deliveries/${encodeURIComponent(deliveryId)}/reopen`, payload),
+    restoreDeliveryIfUnchanged: (deliveryId: string, payload: { sessionId: string }) =>
+      post<any>(`/api/deliveries/${encodeURIComponent(deliveryId)}/restore-if-unchanged`, payload),
     moveDeliveryToColdStorage: (deliveryId: string, payload: { sessionId: string; destination?: string; zone?: string }) =>
       post<any>(`/api/deliveries/${encodeURIComponent(deliveryId)}/move-to-cold-storage`, payload),
     deliveryFulfillment: (deliveryId: string) =>

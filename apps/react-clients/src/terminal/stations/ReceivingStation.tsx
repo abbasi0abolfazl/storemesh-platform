@@ -174,6 +174,7 @@ export function ReceivingStation({
         if (target && target.status !== 'CANCELLED') {
           if (target.status === 'COMPLETED') {
             await api.reopenDelivery(target.id, { sessionId: currentSessionId });
+            reopenedDeliveryRef.current = { id: target.id, sessionId: currentSessionId };
             setDeliveries(await api.deliveries());
           }
           setActiveDeliveryId(target.id);
@@ -388,6 +389,13 @@ export function ReceivingStation({
   // Ensure reaching the "done" summary screen never leaves the current delivery OPEN
   // unless the operator explicitly clicks "مشاهده / اصلاح محموله".
   const closingDoneRef = useRef<string>('');
+  // «اصلاح» alone must not reopen a completed delivery: if the operator
+  // leaves without changing any basket, restore it to COMPLETED.
+  const reopenedDeliveryRef = useRef<{ id: string; sessionId: string } | null>(null);
+  useEffect(() => () => {
+    const reopened = reopenedDeliveryRef.current;
+    if (reopened) void api.restoreDeliveryIfUnchanged(reopened.id, { sessionId: reopened.sessionId }).catch(() => {});
+  }, [api]);
   useEffect(() => {
     if (stage !== 'done') {
       closingDoneRef.current = '';
@@ -1272,6 +1280,7 @@ export function ReceivingStation({
                 try {
                   const sid = await ensureSession(undefined, 'RECEIVING');
                   await api.reopenDelivery(completedDelivery.id, { sessionId: sid });
+                  reopenedDeliveryRef.current = { id: completedDelivery.id, sessionId: sid };
                   setActiveDeliveryId(completedDelivery.id);
                   setCompletedDeliveryId('');
                   setStage('capture');
