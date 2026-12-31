@@ -184,12 +184,12 @@ function TerminalWorkspace() {
 
         <div className="flex shrink-0 items-center gap-2">
           {inWorkspace && (
-            <span className="hidden max-w-[110px] truncate rounded-lg bg-white/10 px-2 py-1 text-[12px] text-[#d8ebe4] md:inline-block">
+            <span className="hidden h-11 max-w-[110px] items-center truncate rounded-lg bg-white/10 px-3 text-[13px] text-[#d8ebe4] md:inline-flex">
               {operatorName}
             </span>
           )}
           {token && (
-            <span className="raspberry-device-badges inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[12px] text-[#9fc4b6] lg:gap-3 lg:px-3 lg:py-2 lg:text-[13px]">
+            <span className="raspberry-device-badges inline-flex h-11 items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 text-[13px] text-[#9fc4b6] lg:gap-3">
               <span className={hasScanner ? 'text-[#77dda9]' : 'text-[#fca5a5]'}>● اسکنر</span>
               <span className={hasScale ? 'text-[#77dda9]' : 'text-[#fca5a5]'}>● باسکول</span>
               <span className={hasPrinter ? 'text-[#77dda9]' : 'text-[#fca5a5]'}>● چاپگر</span>
@@ -201,7 +201,7 @@ function TerminalWorkspace() {
               <button
                 type="button"
                 onClick={handleStepBack}
-                className="whitespace-nowrap rounded-lg border border-[#c6a45c]/70 bg-white/10 px-3 py-2 text-[13px] font-bold text-white hover:bg-white/20"
+                className="inline-flex h-11 items-center whitespace-nowrap rounded-lg border border-[#c6a45c]/70 bg-white/10 px-3 text-[13px] font-bold text-white hover:bg-white/20"
               >
                 → بازگشت
               </button>
@@ -215,7 +215,7 @@ function TerminalWorkspace() {
                   setStation(null);
                   setRecentOpen(false);
                 }}
-                className="whitespace-nowrap rounded-lg border border-[#78a99a] px-3 py-2 text-[13px] font-bold text-white hover:bg-white/10"
+                className="inline-flex h-11 items-center whitespace-nowrap rounded-lg border border-[#78a99a] px-3 text-[13px] font-bold text-white hover:bg-white/10"
               >
                 انتخاب ایستگاه دیگر
               </button>
@@ -233,7 +233,7 @@ function TerminalWorkspace() {
                   setRecentOpen(false);
                   logout();
                 }}
-                className="whitespace-nowrap rounded-lg bg-[#c6a45c] px-3 py-2 text-[13px] font-bold text-[#17342d]"
+                className="inline-flex h-11 items-center whitespace-nowrap rounded-lg bg-[#c6a45c] px-3 text-[13px] font-bold text-[#17342d]"
               >
                 خروج اپراتور
               </button>

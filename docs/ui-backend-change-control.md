@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "36bfec500582467329dc0abf7cd93ab8b05a7d901fca6f9726cba3b3557bcc70",
+  "operational_sha256": "a1ab9f8e4b282b05766dfca793f8c968f7eb23fd5f68983b8df793c938f180e8",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-directed collapsed grade row weight focus (2026-12-31)",
-  "approval_evidence": "Owner (Ilia) directed from screenshot: collapsed sender grade row shows weight prominently where row number was, then grade and size text. Verified locally: react-clients typecheck, build:sender.",
+  "reviewed_by": "Owner-directed uiux terminal header heights item 7 (2026-12-31)",
+  "approval_evidence": "Checklist item 7 on uiux: scanner/scale/printer connection badges, operator name and header buttons all same height (h-11) and aligned. Verified locally: react-clients typecheck, build:terminal.",
   "surfaces": {
     "web": {
       "status": "PASS",
