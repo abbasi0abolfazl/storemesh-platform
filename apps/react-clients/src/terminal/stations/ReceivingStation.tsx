@@ -1438,6 +1438,26 @@ export function ReceivingStation({
               </p>
             )}
 
+            {activeDelivery && activeDelivery.status === 'OPEN' && (
+              <div className="mt-3 rounded-xl border-2 border-[#176b50] bg-[#e4f4ec] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <b className="text-[16px] font-extrabold text-[#17342d]">
+                    {activeDelivery.supplierName || suppliers.find((x: any) => x.code === activeDelivery.supplierCode)?.name || activeDelivery.supplierCode}
+                  </b>
+                  <span className="rounded-md bg-[#176b50] px-2.5 py-1 text-[12px] font-extrabold text-white">محموله باز است — همین را ادامه دهید</span>
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] font-bold text-[#425b52]">
+                  <span className="font-mono" dir="ltr">{activeDelivery.code}</span>
+                  {(Array.isArray(activeDelivery.expectedGradeWeights) ? activeDelivery.expectedGradeWeights : []).map((g: any, i: number) => (
+                    <span key={i} className="rounded bg-white px-1.5 py-0.5 font-extrabold text-[#176b50]">
+                      گرید {gradeName(g.grade)}{g.size ? ` · اندازه ${sizeName(g.size)}` : ''} · {faKg(g.weightKg)} kg
+                    </span>
+                  ))}
+                  <span>دریافت‌شده تا حالا: {faKg(deliveryBaskets.length)} ظرف · {faKg(totalReceivedDeliveryKg)} kg</span>
+                </div>
+              </div>
+            )}
+
             {senderDeclarations.length === 0 && !activeDelivery && (
               <p className={`${terminalMode ? 'mt-2' : 'mt-4'} text-[13px] text-[#4e6059]`}>
                 ارسال ثبت‌شده‌ای در انتظار نیست؛ ابتدا ارسال‌کننده باید بار را در بخش ارسال ثبت کند.
