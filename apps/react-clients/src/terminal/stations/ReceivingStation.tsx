@@ -1564,6 +1564,10 @@ export function ReceivingStation({
                           )}
                         </div>
 
+                        {d.senderName && (
+                          <div className="text-[15px] font-bold text-[#425b52]">فرستنده: {d.senderName}</div>
+                        )}
+
                         <div className="flex items-center justify-between gap-1 border-t border-[#e1ece7] pt-1">
                           <span className="truncate font-mono text-[13px] font-bold text-[#5c726b]" dir="ltr">
                             {d.code}{timeLabel ? ` · ${timeLabel}` : ''}
