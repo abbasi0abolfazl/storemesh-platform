@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "dc00478cf7e4cbc2274c06404e69258ea64fb7955a54cca5e045c33d7113fa94",
+  "operational_sha256": "70a7ed3f3cc2bb1021a5724f6674cf19016fa9c624b0efb7ef27df29ae4a098f",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-directed uiux item 12 bigger shipment cards (2026-12-31)",
-  "approval_evidence": "Checklist item 12 on uiux: shipment cards bigger (two-column terminal grid, more padding), supplier title 24px and weight 28px. Verified locally: typecheck, build:terminal, build:web.",
+  "reviewed_by": "Owner-directed uiux item 13 one-click shipment entry (2026-12-31)",
+  "approval_evidence": "Checklist item 13 on uiux: clicking a shipment card starts the delivery and enters capture directly; the separate start step/button is removed, continue button remains only for an already open delivery. Verified locally: typecheck, build:terminal, build:web.",
   "surfaces": {
     "web": {
       "status": "PASS",

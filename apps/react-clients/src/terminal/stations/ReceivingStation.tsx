@@ -710,6 +710,49 @@ export function ReceivingStation({
     );
   };
 
+  // One click on a shipment card enters it directly (no separate start step).
+  const startFromDeclaration = async (declaration: any) => {
+    if (busy) return;
+    applySenderDeclaration(declaration);
+    const hasOpenDelivery = Boolean(activeDelivery && activeDelivery.status === 'OPEN');
+    if (hasOpenDelivery && activeDelivery) {
+      setNotice({
+        tone: 'warn',
+        text: `یک تحویل باز (${activeDelivery.code}) در این نشست فعال است؛ ابتدا آن را تکمیل یا لغو کنید تا ارسال جدید به آن متصل نشود.`,
+      });
+      return;
+    }
+    if (!declaration.supplierCode) {
+      setNotice({ tone: 'warn', text: 'ابتدا ارسال ثبت‌شده از ارسال‌کننده را انتخاب کنید.' });
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const sid = await ensureSession(undefined, 'RECEIVING');
+      const validExpected = (declaration.expectedGradeWeights ?? [])
+        .filter((x: any) => x.grade && Number(x.weightKg) > 0)
+        .map((x: any) => ({ grade: x.grade, weightKg: Number(x.weightKg), ...(x.size ? { size: x.size } : {}) }));
+      const created = await api.startDelivery({
+        supplierCode: declaration.supplierCode,
+        sessionId: sid,
+        ...(validExpected.length ? { expectedGradeWeights: validExpected } : {}),
+      });
+      await api.useSenderDeclaration(declaration.id, created.id);
+      setSelectedDeclarationId('');
+      setCompletedDeliveryId('');
+      setFulfillment(null);
+      setViewingDeliveryStep(false);
+      setActiveDeliveryId(created.id);
+      setStage('capture');
+      await loadAll();
+    } catch (err) {
+      setNotice({ tone: 'error', text: translateOperationalError(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleStartDelivery = async (e: React.FormEvent) => {
     e.preventDefault();
     const hasOpenDelivery = Boolean(activeDelivery && activeDelivery.status === 'OPEN');
@@ -1490,7 +1533,7 @@ export function ReceivingStation({
                       <button
                         key={d.id}
                         type="button"
-                        onClick={() => applySenderDeclaration(d)}
+                        onClick={() => void startFromDeclaration(d)}
                         aria-pressed={isSelected}
                         className={`group flex cursor-pointer flex-col justify-between gap-2.5 rounded-2xl border-2 border-r-[6px] p-4 text-right transition-all active:scale-[0.98] ${
                           isSelected
@@ -1542,17 +1585,19 @@ export function ReceivingStation({
               </div>
             )}
 
-            <form onSubmit={handleStartDelivery} className={terminalMode ? 'mt-2 space-y-2' : 'mt-4 space-y-4'}>
-              <div className={`terminal-receiving-setup-actions flex justify-end gap-3 ${terminalMode ? 'mt-2' : 'mt-4'}`}>
-                <button
-                  type="submit"
-                  disabled={busy || (!activeDelivery && (!selectedDeclarationId || !supplierCode))}
-                  className="h-12 rounded-lg bg-[#176b50] px-6 text-[14px] font-bold text-white disabled:opacity-40"
-                >
-                  {busy ? 'در حال ثبت...' : 'شروع ثبت ظروف ←'}
-                </button>
-              </div>
-            </form>
+            {activeDelivery && activeDelivery.status === 'OPEN' && (
+              <form onSubmit={handleStartDelivery} className={terminalMode ? 'mt-2 space-y-2' : 'mt-4 space-y-4'}>
+                <div className={`terminal-receiving-setup-actions flex justify-end gap-3 ${terminalMode ? 'mt-2' : 'mt-4'}`}>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="h-12 rounded-lg bg-[#176b50] px-6 text-[14px] font-bold text-white disabled:opacity-40"
+                  >
+                    {busy ? 'در حال ثبت...' : 'ادامه ثبت ظروف ←'}
+                  </button>
+                </div>
+              </form>
+            )}
           </Card>
 
           {!terminalMode && completedDeliveries.length > 0 && (
