@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "c0c9194823e0b6ffb2e7db6ebc39e5c8726cbb24feb616c7014239334f1549b5",
+  "operational_sha256": "0927dea24cf64313ac21853bac89349ba904d7e340d9c387d9fc5a6f30491199",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-directed uiux sender numeric keypad (2026-12-31)",
-  "approval_evidence": "Owner (Ilia) directed checklist item 4 on uiux: weight field opens mobile numeric keypad (text input with inputMode decimal and numeric pattern, Persian/Arabic digits normalized). Verified locally: react-clients typecheck (0 errors), build:sender succeeded.",
+  "reviewed_by": "Owner-directed uiux sender tracking code (2026-12-31)",
+  "approval_evidence": "Owner (Ilia) directed checklist item 5 on uiux and chose adding an origin field to the sender form: tracking code is now sender initials, origin province code, four-digit number (example AM-MZ-0001), IRAN segment removed; migration 097 adds origin columns. Verified locally: domain code generation AM-MZ-0001, sender tests 2/2, contracts parity 183/8, react-clients typecheck, build:sender.",
   "surfaces": {
     "web": {
       "status": "PASS",
