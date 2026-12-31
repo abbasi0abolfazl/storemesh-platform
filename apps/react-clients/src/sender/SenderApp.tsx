@@ -1008,11 +1008,6 @@ export function SenderApp() {
               />
             </label>
 
-            {!allRowsComplete && (
-              <p className="rounded-xl border border-[#f2c6c6] bg-[#fdf2f2] px-3.5 py-2 text-[12px] font-bold text-[#a33] lg:hidden">
-                برای فعال شدن ثبت ارسال، گرید و وزن همه ردیف‌ها را کامل کنید.
-              </p>
-            )}
             <button
               type="submit"
               disabled={busy || !canSubmit}
@@ -1073,7 +1068,7 @@ export function SenderApp() {
 
               {!allRowsComplete && (
                 <p className="rounded-xl border border-[#f2c6c6] bg-[#fdf2f2] px-3 py-2 text-center text-[12px] font-bold text-[#a33]">
-                  برای فعال شدن ثبت ارسال، گرید و وزن همه ردیف‌ها را کامل کنید.
+                  برای فعال شدن همه ردیف‌ها رو کامل کنید
                 </p>
               )}
               {hasDuplicatePair && (
@@ -1103,6 +1098,11 @@ export function SenderApp() {
 
           {/* Mobile sticky submit bar */}
           <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d4e2dc] bg-white/95 px-3 py-2.5 backdrop-blur-sm sm:hidden" dir="rtl">
+            {!allRowsComplete && (
+              <p className="mx-auto mb-2 max-w-[680px] rounded-xl border border-[#f2c6c6] bg-[#fdf2f2] px-3 py-2 text-center text-[13px] font-bold text-[#a33]">
+                برای فعال شدن همه ردیف‌ها رو کامل کنید
+              </p>
+            )}
             <div className="mx-auto flex max-w-[680px] items-center gap-3">
               <div className="min-w-0 flex-1">
                 <span className="block text-[12px] text-[#4e6059]">جمع وزن ({validRows.length.toLocaleString('en-US')} ردیف)</span>

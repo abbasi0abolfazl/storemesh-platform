@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "e16f324f91899e669f77c2971bc681c6e303a24bdbb1340d71fb0ef3fb96b28f",
+  "operational_sha256": "a0a9cd31c84dbfb10c8320e1e0662b71d5fcf207f9c0a8801172e13bdc7912fd",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-directed uiux sender hamburger menu (2026-12-31)",
-  "approval_evidence": "Owner (Ilia) directed checklist item 2 on uiux: hamburger menu replaces logout button in sender portal, menu holds recent declarations (moved off main page) and logout. Verified locally: react-clients typecheck (0 errors), build:sender succeeded.",
+  "reviewed_by": "Owner-directed uiux sender red notice move (2026-12-31)",
+  "approval_evidence": "Owner (Ilia) directed checklist item 3 on uiux: red notice moved above sticky submit bar, shortened to exact requested text, mid-page copy removed. Verified locally: react-clients typecheck (0 errors), build:sender succeeded.",
   "surfaces": {
     "web": {
       "status": "PASS",
