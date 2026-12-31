@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "0c70be8ecfcfe7fc383ce45a883e787c7b124fc0d2c9f9d49db36ba3acf29c15",
+  "operational_sha256": "dc00478cf7e4cbc2274c06404e69258ea64fb7955a54cca5e045c33d7113fa94",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-directed uiux item 11 open shipment details (2026-12-31)",
-  "approval_evidence": "Checklist item 11 on uiux, owner clarified: after back from capture, shipment details were empty because the used declaration disappears; setup now shows the open delivery details with an open-continue badge, back button kept. Verified locally: typecheck, build:terminal, build:web.",
+  "reviewed_by": "Owner-directed uiux item 12 bigger shipment cards (2026-12-31)",
+  "approval_evidence": "Checklist item 12 on uiux: shipment cards bigger (two-column terminal grid, more padding), supplier title 24px and weight 28px. Verified locally: typecheck, build:terminal, build:web.",
   "surfaces": {
     "web": {
       "status": "PASS",

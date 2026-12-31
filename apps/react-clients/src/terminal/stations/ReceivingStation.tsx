@@ -1471,7 +1471,7 @@ export function ReceivingStation({
                   </b>
                   <span className="text-[12px] font-bold text-[#176b50]">یک محموله را انتخاب کنید</span>
                 </div>
-                <div className={`mt-1.5 grid gap-2 ${terminalMode ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
+                <div className={`mt-1.5 grid gap-3 ${terminalMode ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'}`}>
                   {senderDeclarations.slice(0, 6).map((d) => {
                     const isSelected = selectedDeclarationId === d.id;
                     const gradeItems = Array.isArray(d.expectedGradeWeights) ? d.expectedGradeWeights : [];
@@ -1492,25 +1492,25 @@ export function ReceivingStation({
                         type="button"
                         onClick={() => applySenderDeclaration(d)}
                         aria-pressed={isSelected}
-                        className={`group flex cursor-pointer flex-col justify-between gap-1.5 rounded-xl border-2 border-r-[5px] p-2 text-right transition-all active:scale-[0.98] ${
+                        className={`group flex cursor-pointer flex-col justify-between gap-2.5 rounded-2xl border-2 border-r-[6px] p-4 text-right transition-all active:scale-[0.98] ${
                           isSelected
                             ? 'border-[#176b50] border-r-[#0f382f] bg-[#e4f4ec] shadow-[0_4px_12px_rgba(23,107,80,0.18)] ring-2 ring-[#176b50]/20'
                             : 'border-[#c5dad2] border-r-[#176b50] bg-white shadow-[0_2px_8px_rgba(15,56,47,0.08)] hover:border-[#176b50] hover:bg-[#f6fbf8]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1.5">
-                          <span className="truncate text-[15px] font-extrabold text-[#17342d]">
+                          <span className="truncate text-[24px] font-extrabold leading-tight text-[#17342d]">
                             {d.supplierName || d.supplierCode}
                           </span>
-                          <span className="shrink-0 rounded-lg bg-[#0f382f] px-2 py-0.5 font-mono text-[13px] font-extrabold text-[#f2d06b]" dir="ltr">
+                          <span className="shrink-0 rounded-xl bg-[#0f382f] px-3 py-1.5 font-mono text-[28px] font-extrabold leading-none text-[#f2d06b]" dir="ltr">
                             {faKg(d.expectedTotalKg)} kg
                           </span>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1 text-[11px] font-bold text-[#425b52]">
-                          <span className="text-[12px]">{d.productName || d.productCode}</span>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[14px] font-bold text-[#425b52]">
+                          <span className="text-[15px]">{d.productName || d.productCode}</span>
                           {rowChips.slice(0, 4).map((chip: string, chipIdx: number) => (
-                            <span key={chipIdx} className="rounded bg-[#eef5f2] px-1.5 py-0.5 font-extrabold text-[#176b50]">
+                            <span key={chipIdx} className="rounded-lg bg-[#eef5f2] px-2 py-1 font-extrabold text-[#176b50]">
                               {chip}
                             </span>
                           ))}
@@ -1522,7 +1522,7 @@ export function ReceivingStation({
                         </div>
 
                         <div className="flex items-center justify-between gap-1 border-t border-[#e1ece7] pt-1">
-                          <span className="truncate font-mono text-[11px] font-bold text-[#5c726b]" dir="ltr">
+                          <span className="truncate font-mono text-[13px] font-bold text-[#5c726b]" dir="ltr">
                             {d.code}{timeLabel ? ` · ${timeLabel}` : ''}
                           </span>
                           <span
