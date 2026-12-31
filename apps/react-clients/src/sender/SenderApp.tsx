@@ -851,11 +851,13 @@ export function SenderApp() {
                     const sizeName = productSizes.find((x) => x.code === row.size)?.name || row.size;
                     return (
                       <div key={row.id} className="flex items-center justify-between gap-2 rounded-2xl border border-r-4 border-[#d6e4de] border-r-[#176b50] bg-[#fbfdfc] px-3.5 py-2.5">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] font-bold text-[#18302a]">
-                          <span className="rounded-md bg-[#eaf3ef] px-2.5 py-0.5 text-[12px] font-extrabold text-[#176b50]">ردیف {(idx + 1).toLocaleString('en-US')}</span>
-                          <span>{gradeName || '—'}</span>
-                          {sizeName && <span className="text-[#527065]">اندازه {sizeName}</span>}
-                          {Number(row.weightKg) > 0 && <span className="font-mono" dir="ltr">{Number(row.weightKg).toLocaleString('en-US')} kg</span>}
+                        <div className="flex min-w-0 flex-wrap items-center gap-2.5 text-[14px] font-bold text-[#18302a]">
+                          {Number(row.weightKg) > 0 && (
+                            <span className="rounded-lg bg-[#eaf3ef] px-3 py-1 font-mono text-[18px] font-extrabold text-[#176b50]" dir="ltr">
+                              {Number(row.weightKg).toLocaleString('en-US')} kg
+                            </span>
+                          )}
+                          <span>گرید {gradeName || '—'}{sizeName ? ` اندازه ${sizeName}` : ''}</span>
                         </div>
                         <button type="button" onClick={() => setExpandedRowId(row.id)} className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-[#176b50] bg-white px-3 text-[13px] font-bold text-[#176b50] hover:bg-[#eef7f3]">
                           <EditIcon size={15} /> ویرایش
