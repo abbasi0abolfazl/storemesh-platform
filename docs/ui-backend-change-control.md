@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "7a0064a0df2df86591c3d84348d9d8c1a9f637fe2b9f8a8b5e7936137e830524",
+  "operational_sha256": "f4863dd9a7d1fd15b062663c38f74208b4669cba6f9026e5b970f3d293171ab4",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-directed registered baskets four per page (2026-12-31)",
-  "approval_evidence": "Owner screenshot: registered baskets list clipped the top item in a 280px scroll area. List now shows exactly four baskets per page fully, with prev/next pager, newest first, resetting to page one on new basket. Verified locally: typecheck, build:terminal, build:web.",
+  "reviewed_by": "Owner-directed review of sorting entry items 31-36 commit 7c50d6c (2026-12-31)",
+  "approval_evidence": "Reviewed teammate commit 7c50d6c (sorting entry items 31-36) at owner request: typecheck and terminal/web builds pass; frontend-ci was red only for stale UI parity attestation, refreshed here after review. Item 37 not included in that commit.",
   "surfaces": {
     "web": {
       "status": "PASS",
