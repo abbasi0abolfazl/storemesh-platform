@@ -2157,17 +2157,6 @@ export function ReceivingStation({
                 >
                   ظرف یک‌بارمصرف
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    syncSetupFromDelivery(activeDelivery);
-                    setViewingDeliveryStep(true);
-                    setStage('setup');
-                  }}
-                  className="h-12 rounded-xl border border-[#dce5e0] bg-white px-4 text-[14px] font-bold text-[#425b52]"
-                >
-                  بازگشت
-                </button>
                 <div className="min-w-[180px] flex-1">
                   <ActionButton type="submit" disabled={busy} fullWidth>
                     {busy

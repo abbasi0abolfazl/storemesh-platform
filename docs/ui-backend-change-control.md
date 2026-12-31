@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "f1c330d787c9ecfaa6214cf5d099e1ec29be37029fad668c09c9496f1d466599",
+  "operational_sha256": "4c5fefa98d378d83545cf773149ff97ebfe47123381a223e01c96632e43d54ef",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-reported item 13 open shipment not clickable fix (2026-12-31)",
-  "approval_evidence": "Owner reported item 13 incomplete: open shipment panel was not clickable to enter. Whole open-shipment panel is now a button entering capture, with an enter label. Verified locally: typecheck, build:terminal, build:web.",
+  "reviewed_by": "Owner-directed review of items 16-30 commit 5a94f19 plus item 18 fix (2026-12-31)",
+  "approval_evidence": "Reviewed teammate commit 5a94f19 (items 16-30, TMP 4-digit) and 98239e7 at owner request: typecheck and terminal/web/sender builds pass, backend-ci green; frontend-ci was red only for stale UI parity attestation, refreshed here after review. Item 18 bottom back button on basket-scan page was still present and is removed in this commit; item 21 icon operations verified present. Header back remains.",
   "surfaces": {
     "web": {
       "status": "PASS",
