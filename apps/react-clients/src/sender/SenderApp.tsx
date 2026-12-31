@@ -102,6 +102,8 @@ export function SenderApp() {
       ? initialDraft.rows
       : [{ id: 1, grade: '', weightKg: '', size: '' }],
   );
+  const [expandedRowId, setExpandedRowId] = useState<number | null>(null);
+  const [focusRowId, setFocusRowId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [doneId, setDoneId] = useState(() => initialDraft?.doneId || '');
@@ -840,6 +842,24 @@ export function SenderApp() {
               <div className="space-y-3">
                 {rows.map((row, idx) => {
                   const missingGrade = !row.grade && Number(row.weightKg) > 0;
+                  const isExpanded = (expandedRowId ?? rows[rows.length - 1]?.id) === row.id;
+                  if (!isExpanded) {
+                    const gradeName = productGrades.find((g) => g.code === row.grade)?.name || cleanMasterLabel(row.grade, grades);
+                    const sizeName = productSizes.find((x) => x.code === row.size)?.name || row.size;
+                    return (
+                      <div key={row.id} className="flex items-center justify-between gap-2 rounded-2xl border border-r-4 border-[#d6e4de] border-r-[#176b50] bg-[#fbfdfc] px-3.5 py-2.5">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] font-bold text-[#18302a]">
+                          <span className="rounded-md bg-[#eaf3ef] px-2.5 py-0.5 text-[12px] font-extrabold text-[#176b50]">ردیف {(idx + 1).toLocaleString('en-US')}</span>
+                          <span>{gradeName || '—'}</span>
+                          {sizeName && <span className="text-[#527065]">اندازه {sizeName}</span>}
+                          {Number(row.weightKg) > 0 && <span className="font-mono" dir="ltr">{Number(row.weightKg).toLocaleString('en-US')} kg</span>}
+                        </div>
+                        <button type="button" onClick={() => setExpandedRowId(row.id)} className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-[#176b50] bg-white px-3 text-[13px] font-bold text-[#176b50] hover:bg-[#eef7f3]">
+                          <EditIcon size={15} /> ویرایش
+                        </button>
+                      </div>
+                    );
+                  }
                   return (
                   <div
                     key={row.id}
@@ -880,6 +900,7 @@ export function SenderApp() {
                         گرید *
                         <select
                           required
+                          autoFocus={row.id === focusRowId}
                           aria-label={`گرید ${idx + 1}`}
                           value={row.grade}
                           onChange={(e) => {
@@ -954,10 +975,13 @@ export function SenderApp() {
                   if (!canAddRow) return;
                   setError('');
                   const nextPair = unusedPairs[0];
+                  const newRowId = Date.now();
                   setRows((prev) => [
                     ...prev,
-                    { id: Date.now(), grade: nextPair?.grade || '', weightKg: '', size: nextPair?.size || '' },
+                    { id: newRowId, grade: nextPair?.grade || '', weightKg: '', size: nextPair?.size || '' },
                   ]);
+                  setExpandedRowId(newRowId);
+                  setFocusRowId(newRowId);
                 }}
                 className="min-h-[44px] w-full rounded-xl border border-dashed border-[#176b50] bg-[#f4faf7] px-5 text-[14px] font-bold text-[#176b50] transition hover:bg-[#e6f4ed] disabled:cursor-not-allowed disabled:border-[#c9d6d0] disabled:bg-[#f6f8f7] disabled:text-[#869790]"
               >
