@@ -1643,45 +1643,31 @@ export function ReceivingStation({
                       {faKg(totalReceivedDeliveryKg)} / {faKg(effectiveExpectedTotalKg)} kg
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
                     {declaredPairProgress.map((pair, pairIdx) => {
                       const gLabel = gradeName(pair.grade);
                       const sLabel = pair.size ? sizeName(pair.size) : '';
                       const isActive = isDeclaredProductSelected && grade === pair.grade && (!pair.size || size === pair.size);
                       return (
-                        <button
+                        <div
                           key={`${pair.grade}-${pair.size}-${pairIdx}`}
-                          type="button"
-                          onClick={() => {
-                            if (defaultProductCode && product !== defaultProductCode) {
-                              setProduct(defaultProductCode);
-                            }
-                            setGrade(pair.grade);
-                            if (pair.size) setSize(pair.size);
-                          }}
-                          className={`inline-flex !min-h-[30px] items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-[12px] font-bold transition ${
+                          className={`flex aspect-square max-h-[180px] w-full flex-col items-center justify-center gap-1.5 rounded-2xl border-2 p-3 text-center ${
                             isActive
                               ? pair.completed
                                 ? 'border-[#146e48] bg-[#146e48] text-white'
                                 : 'border-[#176b50] bg-[#176b50] text-white'
                               : pair.completed
                                 ? 'border-[#9fd5bc] bg-[#e5f6ee] text-[#146e48]'
-                                : 'border-[#c8dad3] bg-[#f4faf7] text-[#174237] hover:border-[#176b50]'
+                                : 'border-[#c8dad3] bg-[#f4faf7] text-[#174237]'
                           }`}
                         >
-                          {pair.completed ? '✓ ' : ''}
-                          <span>گرید {gLabel}</span>
-                          {sLabel ? (
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-[11px] font-extrabold ${
-                                isActive ? 'bg-white/20 text-white' : 'bg-[#fff1cf] text-[#8a4b08]'
-                              }`}
-                            >
-                              اندازه {sLabel}
-                            </span>
-                          ) : null}
-                          <span className="font-mono tabular-nums" dir="ltr">{faKg(pair.receivedKg)} / {faKg(pair.weightKg)} kg</span>
-                        </button>
+                          <span className="font-mono text-[26px] font-extrabold leading-none tabular-nums" dir="ltr">
+                            {faKg(pair.receivedKg)} / {faKg(pair.weightKg)} kg
+                          </span>
+                          <span className="text-[15px] font-extrabold">
+                            {pair.completed ? '✓ ' : ''}گرید {gLabel}{sLabel ? ` · اندازه ${sLabel}` : ''}
+                          </span>
+                        </div>
                       );
                     })}
                   </div>
