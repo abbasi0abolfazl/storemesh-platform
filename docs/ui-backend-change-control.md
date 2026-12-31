@@ -28,10 +28,10 @@ Single-product acceptance must identify the actual canonical frontend entry/buil
   "status": "PASS",
   "reference_commit": "e53ce4a43030ab07fa2fb510ca98d1e1568419fb",
   "figma_sha256": "7f80f7cec6738fbc8f565b94b9c28dd41d99e376712fb0ce152b951ea7da9926",
-  "operational_sha256": "7f3c74c2e530eb1ac09d6795a7621f3332b00f4ab63bb55051a3b1f979d17276",
+  "operational_sha256": "f1c330d787c9ecfaa6214cf5d099e1ec29be37029fad668c09c9496f1d466599",
   "scope": "UI-REPLACE-01 limited unlocked scope (Web Login + Receiving/MasterData/Containers/Users/System, Terminal Login/StationSelector/RecentDeliveries/Receiving/SortingEntry/SortingExit, PDA 7 tabs, and Sender Portal + edit-after-submit; locked TEST_ONLY_SECTIONS and TEST_TERMINAL_STATIONS remain unchanged)",
-  "reviewed_by": "Owner-directed uiux item 16 declared row tiles (2026-12-31)",
-  "approval_evidence": "Checklist item 16 on uiux: declared rows on basket-scan page are bigger square non-clickable tiles, received/total biggest at 26px. Verified locally: typecheck, build:terminal, build:web.",
+  "reviewed_by": "Owner-reported item 13 open shipment not clickable fix (2026-12-31)",
+  "approval_evidence": "Owner reported item 13 incomplete: open shipment panel was not clickable to enter. Whole open-shipment panel is now a button entering capture, with an enter label. Verified locally: typecheck, build:terminal, build:web.",
   "surfaces": {
     "web": {
       "status": "PASS",

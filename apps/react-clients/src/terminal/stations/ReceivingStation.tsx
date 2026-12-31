@@ -1482,7 +1482,15 @@ export function ReceivingStation({
             )}
 
             {activeDelivery && activeDelivery.status === 'OPEN' && (
-              <div className="mt-3 rounded-xl border-2 border-[#176b50] bg-[#e4f4ec] p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  syncSetupFromDelivery(activeDelivery);
+                  setViewingDeliveryStep(false);
+                  setStage('capture');
+                }}
+                className="mt-3 block w-full cursor-pointer rounded-xl border-2 border-[#176b50] bg-[#e4f4ec] p-3 text-right transition hover:bg-[#d8efe2] active:scale-[0.99]"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <b className="text-[16px] font-extrabold text-[#17342d]">
                     {activeDelivery.supplierName || suppliers.find((x: any) => x.code === activeDelivery.supplierCode)?.name || activeDelivery.supplierCode}
@@ -1498,7 +1506,8 @@ export function ReceivingStation({
                   ))}
                   <span>دریافت‌شده تا حالا: {faKg(deliveryBaskets.length)} ظرف · {faKg(totalReceivedDeliveryKg)} kg</span>
                 </div>
-              </div>
+                <div className="mt-2 text-left text-[14px] font-extrabold text-[#176b50]">ورود به محموله ←</div>
+              </button>
             )}
 
             {senderDeclarations.length === 0 && !activeDelivery && (
